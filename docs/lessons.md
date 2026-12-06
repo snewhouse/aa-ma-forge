@@ -5,6 +5,10 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ---
 
+## L-080 (2026-11-11) — I stated "CI doesn't run pytest" after reading a truncated grep
+**Pattern:** I grepped `pytest` over the workflows with `| head -8`, saw one targeted test and no full run, and told Ste CI had a gap. `security.yml:265-271` runs `pytest tests` in the job named `codemem smoke test`. I also ran the full suite locally on a dependency PR because of the claim (harmless, but wasted time).
+**Rule:** before saying a check, test or gate does not exist, search with no `head`/line cap (or count first), and open the file that would hold it. Treat a job name as a label, not a description of what runs. State "absent" only after both.
+
 ## L-079 (2026-10-30) — A security check that re-implements another tool's parser loses to it
 **Pattern:** scan-untrusted.sh copied how CPython picks a PEP 263 coding cookie, how ShellCheck spots a directive, how gitleaks sniffs file types and how the kernel resolves symlinks. Reviews and the commit hook reproduced a bypass at each copy, and the cookie check alone failed five ways (greedy match, form feed, CR-only, CRLF, a 4 KiB cap) before it called `tokenize.detect_encoding`.
 **Rule:** when a check must agree with how another program reads input, call that program's own code for it (CPython's tokenize, the tool's own output or flag). Where that is impossible, fail closed (UNKNOWN on anything not plainly safe) and plant one test per case that program handles, never only the case you thought of. Cross-ref: L-078.

@@ -5,6 +5,10 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ---
 
+## L-081 (2026-12-06) — I listed a fixed bug as open from a one-line summary
+**Pattern:** the 2026-11-11 P1 summary in `TODOS.md` said the run-evals nested-worktree fix was "still open". The entry it summarised ended "**Done 2026-10-29**", and `scripts/run-evals.sh` already ran from a clean checkout outside the repo (0b80d72a). On 2026-12-06 I repeated the summary to Ste as a P1 to fix and only found the truth when I started the fix.
+**Rule:** before calling a TODO open (in a summary, a backlog list or a recommendation), read its full entry for a Done/fixed marker and check the code or `git log -- <file>` for the fix. A summary line is not evidence; the entry and the code are.
+
 ## L-080 (2026-11-11) — I stated "CI doesn't run pytest" after reading a truncated grep
 **Pattern:** I grepped `pytest` over the workflows with `| head -8`, saw one targeted test and no full run, and told Ste CI had a gap. `security.yml:265-271` runs `pytest tests` in the job named `codemem smoke test`. I also ran the full suite locally on a dependency PR because of the claim (harmless, but wasted time).
 **Rule:** before saying a check, test or gate does not exist, search with no `head`/line cap (or count first), and open the file that would hold it. Treat a job name as a label, not a description of what runs. State "absent" only after both.

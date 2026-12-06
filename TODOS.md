@@ -3,14 +3,13 @@
 ## AA-MA Tooling
 
 ### P1 backlog: revisit at a later session (parked 2026-11-11)
-**What:** six P1 entries are open. None blocks a release; Ste parked them for a later session. Find them with `grep -n 'Priority:\*\* P1' TODOS.md`.
+**What:** five P1 entries are open. None blocks a release; Ste parked them for a later session. Find them with `grep -n 'Priority:\*\* P1' TODOS.md`.
 - Refuse to append AA-MA records through a symlink (all writers, not just fence 3) — security hardening, wants `/aa-ma-plan`.
 - codemem: isolate the rest of its git calls from repo config.
 - Understand density: one `path:line` citation per factual unit.
 - Review other measured-HIGH sources for refuter bypass.
-- run-evals: case discovery walks nested worktrees under the repo. Retro item 1: the v0.18.0 eval summary scored 0 of main's 31 cases. Mitigated for now: the nested `.worktrees/prototype/*` checkouts were removed on 2026-11-11, so `scripts/run-evals.sh` finds none. Any new `.worktrees/` checkout brings the bug back; the fix (skip nested worktrees in case discovery) is still open.
 - `/sole-dev-merge` Stage D: only CRITICAL/HIGH block and restart a merge run.
-**Why:** triage session 2026-11-11, after the archive check showed no open AA-MA plan. **Effort:** varies · **Priority:** P1
+**Why:** triage session 2026-11-11, after the archive check showed no open AA-MA plan. The run-evals nested-worktree item was listed here in error: it was fixed on 2026-10-29 (0b80d72a, clean checkout outside the repo) and re-verified 2026-12-06 with a real `.worktrees/*/evals` case, which the stubbed run never saw. **Effort:** varies · **Priority:** P1
 
 ### CI: the full pytest suite runs inside the job named `codemem smoke test` (2026-11-11)
 **What:** `.github/workflows/security.yml` job `codemem-smoke` (`name: codemem smoke test`) runs `pytest tests` (everything except codemem, perf and goal-synthesis, lines 265-271), so it is the repo's main Python test gate on PRs and main. Its name and its comment ("the steps themselves are fast (~5s end-to-end)") say it is a small smoke test, which hides this from anyone checking whether tests run in CI. Rename the job (for example `pytest + codemem`), fix the comment, and check for branch-protection rules that name the old job before renaming.

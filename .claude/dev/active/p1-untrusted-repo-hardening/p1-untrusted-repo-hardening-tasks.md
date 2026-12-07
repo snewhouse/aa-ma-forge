@@ -16,6 +16,10 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
   - AC 1.3: each of the 12 snippet loops keeps only its `${CLAUDE_HOME:-${HOME}/.claude}/…` candidate, resets its variable to `""` first, and keeps its hard-fail or advisory behaviour.
   - Milestone goal (plan §3): 0 shipped paths source or run AA-MA code from the working repo; 0 un-isolated `python -m`. `CRITICAL_PATH_REVIEW` in provenance before COMPLETE.
 - Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
+- Impact-Explained: claude-code/skills/execute-aa-ma-milestone/references/gate-fences.md — doc drift: its `:22` said "the lib resolves repo-local first, so a clone that has not run install.sh works", false after AC 1.3; rewritten to the CLAUDE_HOME-only rule
+- Impact-Explained: tests/hooks/aa-ma-gate-python.bats — its snippet-parity test extracted the old `for _cand … done` shape (0 sites after AC 1.3); extractor moved to the new 3-line shape (7 identical sites, mutation-checked); setup comment updated
+- Impact-Explained: tests/hooks/test_diagram_verified.bats — setup comment only: said the fence resolves the lib "from the git toplevel", false after AC 1.3
+- Impact-Explained: claude-code/skills/execute-aa-ma-milestone/scripts/impact-verified.sh — co-changes with fence-common.sh, but it only calls `fence_init "$1" "its impact"`, whose signature and exports are unchanged; lib resolution moved inside fence_init (driven end-to-end by test_lib_resolution.bats fence 4 and test_impact_verified.bats)
 
 ### Sub-step 1.1: RED tests — lib-resolution scanner and hostile-files bats
 - Status: COMPLETE

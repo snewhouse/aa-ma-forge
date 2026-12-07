@@ -63,8 +63,15 @@ eliminating the silent-compliance failure mode. Capture `THEMES` here; the
 TS=$(date -Iseconds)
 THEMES="[1,2,5]"  # Whatever the user selected, comma-separated.
 PROTO="M2,M4"     # Milestones flagged in Step 2.5 (or `none`).
-echo "[${TS}] ENG_STANDARDS_DECLARED: themes=${THEMES} prototype=${PROTO}" \
-    >> .claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
+[[ -n "${AA_MA_LIB}" ]] || { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }
+# shellcheck source=/dev/null
+. "${AA_MA_LIB}"
+aa_ma_safe_append "$(git rev-parse --show-toplevel)" ".claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log" \
+  "[${TS}] ENG_STANDARDS_DECLARED: themes=${THEMES} prototype=${PROTO}" \
+  || { echo "BLOCKED: nothing appended to .claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log (reason above)"; exit 1; }
 ```
 
 If the task directory does not yet exist (Phase 5 hasn't run), buffer the entry

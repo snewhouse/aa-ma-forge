@@ -50,3 +50,4 @@
 [2026-12-07T14:42:22+00:00] Sub-step 2.1 COMPLETE — append helpers in aa-ma-log.sh; aa-ma-log.bats 44/44 (16 RED first, +1 glob/newline case); 2 mutations killed
 [2026-12-07T14:49:23+00:00] Sub-step 2.2 COMPLETE — pre-compact/plan-marker/hooks.log appends via aa_ma_safe_append; hooks+integration bats 702/0
 [2026-12-07T14:58:05+00:00] Sub-step 2.3 COMPLETE — aa_ma_trusted_toplevel; chart-guard prechecks; fence scripts + code-intel-refresh via helpers; bats 964/0
+[2026-12-07T15:05:37+00:00] Sub-step 2.4 COMPLETE — 15 snippet appends via aa_ma_safe_append; pytest 3539, bats 966/0

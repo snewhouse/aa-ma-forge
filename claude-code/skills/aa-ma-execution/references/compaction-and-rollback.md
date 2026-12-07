@@ -57,7 +57,15 @@
 
 5. **Document Compaction in Provenance**:
    ```bash
-   echo "[$(date '+%Y-%m-%d %H:%M')] CONTEXT COMPACTED — Session reset — Continuing from TaskID: [task-id]" >> [task-name]-provenance.log
+   AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+   _cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+   if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
+   [[ -n "${AA_MA_LIB}" ]] || { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }
+   # shellcheck source=/dev/null
+   . "${AA_MA_LIB}"
+   aa_ma_safe_append "$(git rev-parse --show-toplevel)" ".claude/dev/active/[task-name]/[task-name]-provenance.log" \
+     "[$(date '+%Y-%m-%d %H:%M')] CONTEXT COMPACTED — Session reset — Continuing from TaskID: [task-id]" \
+     || { echo "BLOCKED: nothing appended to .claude/dev/active/[task-name]/[task-name]-provenance.log (reason above)"; exit 1; }
    ```
 
 ## IX. Validation & Rollback
@@ -131,7 +139,15 @@ For each criterion in acceptance criteria:
 
 5. **Log Rollback**:
    ```bash
-   echo "[$(date '+%Y-%m-%d %H:%M')] ROLLBACK to $(git rev-parse --short HEAD) — Reason: Validation failed at [task-id]" >> [task-name]-provenance.log
+   AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+   _cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+   if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
+   [[ -n "${AA_MA_LIB}" ]] || { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }
+   # shellcheck source=/dev/null
+   . "${AA_MA_LIB}"
+   aa_ma_safe_append "$(git rev-parse --show-toplevel)" ".claude/dev/active/[task-name]/[task-name]-provenance.log" \
+     "[$(date '+%Y-%m-%d %H:%M')] ROLLBACK to $(git rev-parse --short HEAD) — Reason: Validation failed at [task-id]" \
+     || { echo "BLOCKED: nothing appended to .claude/dev/active/[task-name]/[task-name]-provenance.log (reason above)"; exit 1; }
    ```
 
 6. **Report to User**:

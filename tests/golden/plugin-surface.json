@@ -199,6 +199,12 @@
    "src": "hook:aa-ma-parse.sh"
   },
   {
+   "dst": "hook:aa-ma-log.sh",
+   "kind": "hook",
+   "ref_class": "ON_DISK",
+   "src": "hook:aa-ma-plan-marker.sh"
+  },
+  {
    "dst": "skill:aa-ma-plan",
    "kind": "skill",
    "ref_class": "ON_DISK",
@@ -448,6 +454,12 @@
    "dst": "command:goal",
    "kind": "command",
    "ref_class": "DECLARED_EXTERNAL",
+   "src": "skill:aa-ma-execution"
+  },
+  {
+   "dst": "hook:aa-ma-parse.sh",
+   "kind": "hook",
+   "ref_class": "ON_DISK",
    "src": "skill:aa-ma-execution"
   },
   {
@@ -766,6 +778,12 @@
    "dst": "command:goal",
    "kind": "command",
    "ref_class": "DECLARED_EXTERNAL",
+   "src": "skill:execute-aa-ma-full"
+  },
+  {
+   "dst": "hook:aa-ma-parse.sh",
+   "kind": "hook",
+   "ref_class": "ON_DISK",
    "src": "skill:execute-aa-ma-full"
   },
   {

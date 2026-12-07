@@ -30,7 +30,7 @@
 set -Eeuo pipefail
 
 # Installed as ~/.claude/hooks/lib/aa-ma-plan-marker.sh -> <forge>/claude-code/hooks/: resolve the
-# real path so lib/ is the forge's own (as aa-ma-chart-guard.sh does).
+# real path so lib/ is the forge's own (as the charting guard does).
 # shellcheck source=/dev/null
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/aa-ma-log.sh"
 

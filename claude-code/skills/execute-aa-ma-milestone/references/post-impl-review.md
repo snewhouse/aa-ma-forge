@@ -17,6 +17,12 @@ was thin (only SOFT §6.6 simplification review).
 **Grandfathering — when §6.8 does NOT fire:**
 
 ```bash
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
+[[ -n "${AA_MA_LIB}" ]] || { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }
+# shellcheck source=/dev/null
+. "${AA_MA_LIB}"
 # Read plan's Created: front-matter
 PLAN_CREATED=$(grep -m1 "^\*\*Created:\*\*\|^Created:" \
   "${TASK_DIR}/${TASK_NAME}-plan.md" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}')
@@ -30,15 +36,17 @@ PLAN_CREATED=$(grep -m1 "^\*\*Created:\*\*\|^Created:" \
 V080_CUTOVER="2026-05-11"
 
 if [[ -z "${PLAN_CREATED}" ]] || [[ "${PLAN_CREATED}" < "${V080_CUTOVER}" ]]; then
-  echo "[$(date -Iseconds)] §6.8 SKIPPED — pre-v0.8.0 plan (grandfathered)" \
-    >> "${TASK_DIR}/${TASK_NAME}-provenance.log"
+  aa_ma_safe_append "$(git rev-parse --show-toplevel)" "${TASK_DIR}/${TASK_NAME}-provenance.log" \
+    "[$(date -Iseconds)] §6.8 SKIPPED — pre-v0.8.0 plan (grandfathered)" \
+    || { echo "BLOCKED: nothing appended to ${TASK_DIR}/${TASK_NAME}-provenance.log (reason above)"; exit 1; }
   exit 0  # exit this section, continue to §7
 fi
 
 # AA_MA_AUDIT_BUDGET=off explicit skip (auditable bypass)
 if [[ "${AA_MA_AUDIT_BUDGET:-normal}" == "off" ]]; then
-  echo "[$(date -Iseconds)] AUDIT_BUDGET=off — bypassed §6.8" \
-    >> "${TASK_DIR}/${TASK_NAME}-provenance.log"
+  aa_ma_safe_append "$(git rev-parse --show-toplevel)" "${TASK_DIR}/${TASK_NAME}-provenance.log" \
+    "[$(date -Iseconds)] AUDIT_BUDGET=off — bypassed §6.8" \
+    || { echo "BLOCKED: nothing appended to ${TASK_DIR}/${TASK_NAME}-provenance.log (reason above)"; exit 1; }
   exit 0
 fi
 ```

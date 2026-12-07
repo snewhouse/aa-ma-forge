@@ -170,3 +170,17 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
 - 0 CRITICAL; 9 distinct WARNINGs, all fixed RED-first (45d125f0 → ae60bc71). The important one: security W1 — `check_git_config` normalised a steered `core.worktree` to a clean ancestor and checked the ancestor's config. Design rule now: every check reads the repo as given (`git -C repo`, GitMiner's view); the toplevel is only a containment root.
 - Behaviour decisions: a directory git cannot open passes the check (codemem indexes non-git projects; git reads no repo config there). The server keeps measured index shas and takes only `stale`/`stale_reason` from a refusing tool. `GIT_CONFIG` joins GIT_LOCATION in both twins.
 - Deferred: merge `SAFE_GIT` (indexer/incremental plumbing) into `safe_git_env` — TODOS candidate (operator env; plumbing measured inert).
+
+## [2026-12-07] GATE APPROVAL: Milestone 3: codemem git isolation
+- Gate: HARD
+- Approved by: Ste (AskUserQuestion, 2026-12-07)
+- Criteria verified: 7/7 (AC 3.1–3.4, milestone goal, §6.7 fences after last code commit 63660710, §6.8 resolved)
+- Evidence: DIAGRAM 64/64, TESTS passed=3609, IMPACT unexplained=0 (API-Break declared), bats 973/0, perf rc 0; §6.8 rounds 1–3 + automated review, 0 CRITICAL, all WARNINGs fixed RED-first; double-check 2026-12-07T185312Z (only this approval open)
+- Decision: APPROVED
+
+## [2026-12-07] Milestone Completion: Milestone 3: codemem git isolation
+- Outcome: codemem's git-history calls (GitMiner log/blame/log -L, views rev-parse, refresh-commits) refuse a repo whose own config could run commands (allowlist twin of stamp, checked on the repo as given) and run with a scrubbed env, command-scope overrides and /dev/null stdin; blame reads HEAD without textconv. Overridden/inert keys (fsmonitor, hooksPath, showSignature, glab-resolved) keep full results.
+- Commits: e8a29fc5 (3.1 doc; prototype cda0406e on prototype/codemem-git-vectors), 6aff8503→224d6883 (3.2), 8edb750e→2f318da9 (3.3), 8bcfebbc→31c91064 (3.4), §6.8: 45d125f0→ae60bc71, b621030b→0b64fe89, f9490340→63660710; plus AA-MA records.
+- Tests: pytest 3609 (fence 3); bats 973/0; perf rc 0; lint-imports 9/0.
+- Skills used: execute-aa-ma-milestone, impact-analysis, plan-verification (Angle 3 on the PROTOTYPE delta), verify-impl (5 + 2 + 1 agents), double-check. Lessons applied: L-082 (RED committed separately — tdd auditor PASS), L-080/L-081 (agent claims re-verified: matrix re-run, marker files checked). Slips recorded: one `--no-verify` attempt (denied, redone with hooks), one package-wide ruff format (reverted before commit).
+- Next: close-out (PR, CI, squash-merge with Ste's go-ahead, install.sh), then Milestone 4 (tracked symlinks + close-out).

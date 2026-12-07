@@ -29,9 +29,10 @@ XARGS_NO_NUL_RE = re.compile(
 FIND_EXEC_SH_RE = re.compile(r"-exec(?:dir)?\s+(?:ba)?sh\s+-c\b")
 # A value read from a file in the target, typed bare into argv.
 CHANGED_SINCE_BARE_RE = re.compile(r"changed-since\s+<[^>]+>")
-# A repo ref/term placeholder in git argv, unquoted (`git log <tag>..HEAD`).
+# A repo ref/term placeholder in git argv, unquoted (`git log <tag>..HEAD`). `<hex …>` is
+# exempt: a value that is only hex digits cannot carry shell syntax.
 GIT_PLACEHOLDER_RE = re.compile(
-    r"`git\s+(?:log|grep|show|diff|shortlog)\b[^`]*(?<!')<(?!url>)[a-z][^>]*>(?!')"
+    r"`git\s+(?:log|grep|show|diff|shortlog)\b[^`]*(?<!')<(?!url>|hex )[a-z][^>]*>(?!')"
 )
 # A single-quoted placeholder (`sg run -p '<fn>($$$)'`): needs the exclusion nearby.
 SQ_PLACEHOLDER_RE = re.compile(r"'<[^>'`]+>[^'`]*'")
@@ -183,7 +184,7 @@ def test_repo_value_scanner_reports_fixture_lines() -> None:
         "`npm outdated`/`pip list --outdated` ONLY if cheap & offline\n"  # 8: hit
         "unknown — run `npm outdated` (never run by an agent)\n"  # 9: ok
         "`pytest` runs in seconds\n"  # 10: hit
-        "`git clone <url>`\n"  # 11: ok (url is not shell-run by the agent)
+        "`git clone <url>` / `git show --stat <hex sha>`\n"  # 11: ok (url not run; hex is inert)
         "`sg run -p '<fn>($$$)'`\n"  # 12: hit (no exclusion within 2 lines)
         "\n\n\n"  # 13-15
         "`sg run -p '<fn>($$$)'` (a name containing `'` is not searched)\n"  # 16: ok

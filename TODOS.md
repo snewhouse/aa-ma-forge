@@ -430,6 +430,13 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 **What:** the hooks, gate fences and skill snippets sourced `aa-ma-parse.sh` (and ran `uv run` CLIs) from `<toplevel>/claude-code/…` first, so any repo that ships that path ran its own code as the gate.
 **Why:** found by Phase 4.5 Angle 2 of the p1 plan (decided with Ste 2026-12-07). **Effort:** M · **Priority:** P1 — **Done 2026-12-07** (p1-untrusted-repo-hardening M1, merge 2097d5e1: every lib load takes `${CLAUDE_HOME:-~/.claude}/hooks/lib` only, the uv launchers derive the forge root from the installed link, and `tests/test_lib_resolution.py` scans shipped text for repo-tree paths)
 
+### p1 hardening residuals (deferred from M4.3, 2026-12-07)
+**What:**
+- `aa-ma-chart-guard.sh` claim/reclaim still follow a symlinked `.claude/dev/charting/<effort>` dir (the import path prechecks it since M2; claim/reclaim do not).
+- A cwd inside a planted repo symlink makes the hook ROOT its target; a logical-`$PWD` walk (`pwd -L` components checked with `-L`) would refuse it.
+- codemem has two git-env builders, `indexer.SAFE_GIT` (index path) and `safety.safe_git_env()` (history path); fold the first into the second so one helper owns the overrides.
+**Why:** found by §6.8 of p1 M2/M3; each needs a planted symlink or is a refactor, so they were not worth widening M4. **Effort:** S · **Priority:** P2
+
 ### A reusable `secops-ci` template for other repos
 **What:** a drop-in set (security.yml jobs ruff-security / gitleaks / deps, `.gitleaksignore`, `.pip-audit-ignore`, `dependabot.yml`, a pre-commit gitleaks entry) plus a short install note in `Skill(secops)`.
 **Why:** M8's CI gates exist only in aa-ma-forge; new, old and inherited repos get none of them (Ste, 2026-10-13). **Effort:** M · **Priority:** P2

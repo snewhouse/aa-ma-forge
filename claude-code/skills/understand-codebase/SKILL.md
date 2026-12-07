@@ -113,7 +113,9 @@ Order: the incremental check comes first, the currency check before `ONBOARDING.
 and `onboarding.json` last.
 
 - **Incremental re-run** (Standard/Deep). When `.claude/onboarding/onboarding.json` exists, run
-  `aa-ma-analysis changed-since <its stamp sha12> --repo . --onboarding .claude/onboarding/onboarding.json`.
+  `aa-ma-analysis changed-since '<its stamp sha12>' --repo . --onboarding .claude/onboarding/onboarding.json`.
+  The stamp comes from a file in the target: one that is not exactly `[0-9a-f]{12}` means a full run,
+  and `changed-since` is not run.
   The CLI decides whether the pack can be trusted: it refuses (exit 2) a pack git tracks, one reached
   through a symlinked `.claude` or `.claude/onboarding`, or one outside that path — a pack the repo
   ships would pick which of its own deep-dives stay unchecked. `known: true` → regenerate only the

@@ -159,7 +159,7 @@ fi
 # AA-MA files are tracked. No guessing from git history which worktree is worked.
 linked=()   # linked worktree paths, when ROOT is the main checkout
 if [ "$IN_REPO" -eq 1 ]; then
-    if wt_list=$(git -C "$ROOT" worktree list --porcelain 2>/dev/null); then   # why: a failure is reported below
+    if wt_list=$(env -u GIT_DIR -u GIT_WORK_TREE git -C "$ROOT" worktree list --porcelain 2>/dev/null); then   # why: a failure is reported below
         mapfile -t wts < <(sed -n 's/^worktree //p' <<<"$wt_list")
         [[ "${wts[0]:-}" == "$ROOT" ]] && linked=("${wts[@]:1}")   # ROOT is itself a linked worktree: write there
     else

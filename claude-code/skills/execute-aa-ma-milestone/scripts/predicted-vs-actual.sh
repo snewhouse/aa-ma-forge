@@ -49,7 +49,7 @@ git rev-parse --is-inside-work-tree >/dev/null 2>&1 || usage_error "not inside a
 
 # This script's own forge, never the target repo's tree (code-intel-refresh.sh precedent).
 SELF="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"  # why: readlink -f is absent on old macOS; the invoked path still works
-FORGE="$(cd "$(dirname "${SELF}")/../../../.." && pwd)"
+FORGE="$(cd -P "$(dirname "${SELF}")/../../../.." && pwd)"  # -P: the installed skill dir is a link
 AA_MA_LIB="${FORGE}/claude-code/hooks/lib/aa-ma-parse.sh"
 [[ -f "${AA_MA_LIB}" ]] || usage_error "aa-ma-parse.sh not found at ${AA_MA_LIB} — run scripts/install.sh."
 # shellcheck source=/dev/null

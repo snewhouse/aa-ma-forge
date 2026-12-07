@@ -73,6 +73,8 @@ AA_MA_PARSE_SH_LOADED=1
 # checkout pulled before install.sh re-runs may not have aa-ma-log.sh linked there yet.
 # why: one fork (hot path); no `readlink -f` (macOS < 12.3) → the path as sourced, which install.sh's lib/ link serves
 _aa_ma_parse_real="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null)" || _aa_ma_parse_real="${BASH_SOURCE[0]}"
+# Absolute now: a relative spelling would resolve against the cwd of a later call (p1 M4.3).
+[[ "${_aa_ma_parse_real}" == /* ]] || _aa_ma_parse_real="${PWD}/${_aa_ma_parse_real}"
 # shellcheck disable=SC1091  # why: the path is computed at runtime; aa-ma-log.bats covers the source
 . "${_aa_ma_parse_real%/*}/aa-ma-log.sh"
 

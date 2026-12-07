@@ -478,3 +478,71 @@ EOF
     [ "$status" -eq 0 ]
     [ "$(sha256sum < "$PROJ/.claude/dev/active/task-1/task-1-provenance.log")" = "$before" ]
 }
+
+# ---------------------------------------------------------------------------
+# p1 M2.2: the appends themselves go through aa_ma_safe_append, so a file swapped
+# for a symlink AFTER the early skip above (a race, or a check that missed it) is
+# still not written through. A `tail` stub on PATH does the swap mid-run: the
+# snapshot block calls tail after the skip and before the appends.
+# ---------------------------------------------------------------------------
+
+@test "file swapped for a symlink after the early skip → target sha256 unchanged, notice names it, exit 0" {
+    "$FIXTURE" "$BATS_TMP/.claude/dev/active" 1 plain
+    task_dir="$BATS_TMP/.claude/dev/active/task-1"
+    tgt_p="$BATS_TMP_HOME/outside-prov"; tgt_c="$BATS_TMP_HOME/outside-ctx"
+    printf 'P\n' > "$tgt_p"; printf 'C\n' > "$tgt_c"
+    bp=$(sha256sum < "$tgt_p"); bc=$(sha256sum < "$tgt_c")
+    mkdir -p "$BATS_TMP/stub"
+    real_tail=$(command -v tail)
+    cat > "$BATS_TMP/stub/tail" <<STUB
+#!/usr/bin/env bash
+if [ ! -L "$task_dir/task-1-provenance.log" ]; then
+    rm -f "$task_dir/task-1-provenance.log" "$task_dir/task-1-context-log.md"
+    ln -s "$tgt_p" "$task_dir/task-1-provenance.log"
+    ln -s "$tgt_c" "$task_dir/task-1-context-log.md"
+fi
+exec "$real_tail" "\$@"
+STUB
+    chmod +x "$BATS_TMP/stub/tail"
+    cd "$BATS_TMP"
+    HOME="$BATS_TMP_HOME" PATH="$BATS_TMP/stub:$PATH" run bash -c "bash '$HOOK' 2>/dev/null"
+    [ "$status" -eq 0 ]
+    [ -L "$task_dir/task-1-provenance.log" ]   # the stub did swap
+    [ "$(sha256sum < "$tgt_p")" = "$bp" ]
+    [ "$(sha256sum < "$tgt_c")" = "$bc" ]
+    printf '%s' "$output" | jq -e '.systemMessage | test("symlink refused at .*task-1-provenance.log")' >/dev/null
+    printf '%s' "$output" | jq -e '.systemMessage | test("symlink refused at .*task-1-context-log.md")' >/dev/null
+}
+
+@test "user-global task still gets its CHECKPOINT and summary (ROOT = ~/.claude), stdout empty" {
+    "$FIXTURE" "$BATS_TMP_HOME/.claude/dev/active" 1 plain
+    cd "$BATS_TMP"
+    HOME="$BATS_TMP_HOME" run bash -c "bash '$HOOK' 2>/dev/null"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    grep -q 'CHECKPOINT — ActiveStep' "$BATS_TMP_HOME/.claude/dev/active/task-1/task-1-provenance.log"
+    grep -q 'Compaction Summary' "$BATS_TMP_HOME/.claude/dev/active/task-1/task-1-context-log.md"
+}
+
+@test "a submodule checkout: refused as ROOT, and the notice names submodules, not only core.worktree (§6.8 M2 W2)" {
+    git init -q -b main "$BATS_TMP/sub-src"
+    git -C "$BATS_TMP/sub-src" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --allow-empty -m s
+    git init -q -b main "$BATS_TMP/super"
+    git -C "$BATS_TMP/super" -c protocol.file.allow=always submodule -q add "$BATS_TMP/sub-src" sub
+    "$FIXTURE" "$BATS_TMP/super/sub/.claude/dev/active" 1 plain   # a task, so the notice is printed
+    cd "$BATS_TMP/super/sub"
+    HOME="$BATS_TMP_HOME" run bash -c "bash '$HOOK' 2>/dev/null </dev/null"
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" | jq -e '.systemMessage | test("submodule")' >/dev/null
+}
+
+@test "an inherited GIT_DIR with a non-repo cwd is 'not a repo', not 'steered' (§6.8 M2 INFO)" {
+    git init -q -b main "$BATS_TMP/other"
+    "$FIXTURE" "$BATS_TMP/plain/.claude/dev/active" 1 plain   # a task, so notices are printed
+    cd "$BATS_TMP/plain"
+    HOME="$BATS_TMP_HOME" GIT_DIR="$BATS_TMP/other/.git" GIT_CEILING_DIRECTORIES="$BATS_TMP" \
+        run bash -c "bash '$HOOK' 2>/dev/null </dev/null"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"outside it or not a checkout"* ]]
+    [[ "$output" != *"submodule"* ]]
+}

@@ -554,3 +554,21 @@ PASS_RE='Test-Command-Pass-Regex: \[ FAIL 0 \| WARN [0-9]+ \| SKIP [0-9]+ \| PAS
     [ "$status" -eq 0 ] || { cat "$T/t-provenance.log"; false; }
     run ! grep -q $'‮' "$T/t-provenance.log"
 }
+
+# p1 M2.3: the append goes through aa_ma_safe_append, which walks every component —
+# the old re-check tested only the file, so a task dir swapped mid-run was written through.
+@test "task dir swapped for a symlink during the test run → BLOCKED, the outside file untouched" {
+    mkdir -p "$WORK/elsewhere/t"
+    cat > "$R/stub.sh" <<EOF2
+#!/usr/bin/env bash
+cp -r "$T/." "$WORK/elsewhere/t/" && : > "$WORK/elsewhere/t/t-provenance.log"
+rm -rf "$T" && ln -s "$WORK/elsewhere/t" "$T"
+echo '=== 3 passed in 0.1s ==='
+EOF2
+    _run_fence
+    [ -L "$T" ]   # the swap happened
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"BLOCKED"* ]]
+    [[ "$output" == *"symlink"* ]]
+    [ ! -s "$WORK/elsewhere/t/t-provenance.log" ]
+}

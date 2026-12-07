@@ -39,7 +39,8 @@ case "${IMPACT_RC}" in
     0)
         COUNTS="changed=$(field changed) predicted=$(field predicted) cochange=$(field cochange) unexplained=$(field unexplained)"
         # api_diff is recorded too: a skipped API diff must not read as a clean pass (§6.8 A04).
-        echo "[$(date -Iseconds)] IMPACT_VERIFIED — ${MILESTONE_TITLE_LOG} — ${COUNTS} api_diff=$(field api_diff)" >> "${PROV}"
+        aa_ma_safe_append "${PWD}" "${PROV}" "[$(date -Iseconds)] IMPACT_VERIFIED — ${MILESTONE_TITLE_LOG} — ${COUNTS} api_diff=$(field api_diff)" \
+            || blocked "nothing written to ${PROV} (reason above); no IMPACT_VERIFIED line was recorded."
         echo "IMPACT-GATE: PASS — ${COUNTS} api_diff=$(field api_diff)"
         ;;
     5)  # = aa_ma.impact.EXIT_NOT_APPLICABLE

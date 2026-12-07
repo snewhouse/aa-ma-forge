@@ -586,3 +586,82 @@ _base_repo() {
     [ "${lines[2]}" = "plain.txt" ]
     [ "$(grep -c 'WARN .*aa_ma_sanitize_lines' "$CLAUDE_HOOK_LOG")" -eq 1 ]
 }
+
+# --- aa_ma_trusted_toplevel (p1 M2.3) ---------------------------------------------------
+# The toplevel of cwd only when it is this checkout's own: a repo-local core.worktree (a
+# tarball, an embedded gitdir) can name an ancestor or another project as the toplevel.
+
+_tt_git() { git -c user.name=t -c user.email=t@t -c commit.gpgsign=false "$@"; }
+
+_tt_repo() {   # _tt_repo <dir> — a repo with one commit
+    mkdir -p "$1"
+    _tt_git -C "$1" init -q -b main
+    : > "$1/f"
+    _tt_git -C "$1" add f
+    _tt_git -C "$1" commit -q -m init
+}
+
+@test "trusted_toplevel: a normal repo, from its top and from a subdirectory" {
+    load_helper
+    _tt_repo "$BATS_TMP/r"; mkdir -p "$BATS_TMP/r/a/b"
+    top=$(cd -P "$BATS_TMP/r" && pwd)
+    cd "$BATS_TMP/r"; run aa_ma_trusted_toplevel
+    [ "$status" -eq 0 ]; [ "$output" = "$top" ]
+    cd "$BATS_TMP/r/a/b"; run aa_ma_trusted_toplevel
+    [ "$status" -eq 0 ]; [ "$output" = "$top" ]
+}
+
+@test "trusted_toplevel: a linked worktree is accepted" {
+    load_helper
+    _tt_repo "$BATS_TMP/r"
+    _tt_git -C "$BATS_TMP/r" worktree add -q "$BATS_TMP/wt" -b wt
+    wt=$(cd -P "$BATS_TMP/wt" && pwd)
+    cd "$BATS_TMP/wt"; run aa_ma_trusted_toplevel
+    [ "$status" -eq 0 ]; [ "$output" = "$wt" ]
+}
+
+@test "trusted_toplevel: a nested repo with core.worktree=../../.. is refused" {
+    load_helper
+    mkdir -p "$BATS_TMP/outer/x/y/z"
+    _tt_repo "$BATS_TMP/outer/x/y/z"
+    _tt_git -C "$BATS_TMP/outer/x/y/z" config core.worktree ../../..
+    cd "$BATS_TMP/outer/x/y/z"
+    [ "$(git rev-parse --show-toplevel)" != "$(pwd -P)" ]   # git is steered at an ancestor
+    run aa_ma_trusted_toplevel
+    [ "$status" -eq 1 ]; [ -z "$output" ]
+}
+
+@test "trusted_toplevel: steered at an outer real repo (its own .git dir) is still refused" {
+    load_helper
+    _tt_repo "$BATS_TMP/outer"
+    mkdir -p "$BATS_TMP/outer/v/n"
+    _tt_repo "$BATS_TMP/outer/v/n"
+    _tt_git -C "$BATS_TMP/outer/v/n" config core.worktree ../..
+    cd "$BATS_TMP/outer/v/n"; run aa_ma_trusted_toplevel
+    [ "$status" -eq 1 ]
+}
+
+@test "trusted_toplevel: a forged .git file pointing at another repo's git dir is refused" {
+    load_helper
+    _tt_repo "$BATS_TMP/victim"
+    mkdir -p "$BATS_TMP/evil"
+    printf 'gitdir: %s\n' "$(cd -P "$BATS_TMP/victim/.git" && pwd)" > "$BATS_TMP/evil/.git"
+    cd "$BATS_TMP/evil"; run aa_ma_trusted_toplevel
+    [ "$status" -eq 1 ]
+}
+
+@test "trusted_toplevel: GIT_DIR / GIT_WORK_TREE in the environment are ignored" {
+    load_helper
+    _tt_repo "$BATS_TMP/r"; _tt_repo "$BATS_TMP/other"
+    top=$(cd -P "$BATS_TMP/r" && pwd)
+    cd "$BATS_TMP/r"
+    GIT_DIR="$BATS_TMP/other/.git" GIT_WORK_TREE="$BATS_TMP/other" run aa_ma_trusted_toplevel
+    [ "$status" -eq 0 ]; [ "$output" = "$top" ]
+}
+
+@test "trusted_toplevel: not a repo → 1, nothing on stdout" {
+    load_helper
+    mkdir -p "$BATS_TMP/plain"; cd "$BATS_TMP/plain"
+    GIT_CEILING_DIRECTORIES="$BATS_TMP" run aa_ma_trusted_toplevel
+    [ "$status" -eq 1 ]; [ -z "$output" ]
+}

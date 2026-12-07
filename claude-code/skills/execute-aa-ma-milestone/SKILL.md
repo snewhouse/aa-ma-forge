@@ -333,8 +333,9 @@ elif [[ "${INDEX_UNKNOWN}" -gt 0 ]]; then
   echo "Run \`codemem build\`, then re-run this check."
   exit 1
 else
-  echo "[$(date -Iseconds)] DIAGRAM_VERIFIED — ${MILESTONE_TITLE} — edges=${EDGES} checked=${CHECKED} phantom=0 unknown=${UNKNOWN}" \
-    >> "${TASK_DIR}/${TASK_NAME}-provenance.log"
+  aa_ma_safe_append "$(git rev-parse --show-toplevel)" "${TASK_DIR}/${TASK_NAME}-provenance.log" \
+    "[$(date -Iseconds)] DIAGRAM_VERIFIED — ${MILESTONE_TITLE} — edges=${EDGES} checked=${CHECKED} phantom=0 unknown=${UNKNOWN}" \
+    || { echo "BLOCKED: nothing appended to ${TASK_DIR}/${TASK_NAME}-provenance.log (reason above)"; exit 1; }
   echo "DIAGRAM-GATE: PASS — edges=${EDGES} checked=${CHECKED} phantom=0 unknown=${UNKNOWN}"
 fi
 ```

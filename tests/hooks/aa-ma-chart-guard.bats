@@ -323,3 +323,84 @@ _chart_fences() {  # <effort>
     [ ! -e "${WORK}/proj/.claude/dev/charting/fogless-effort" ]
     [ -f "${WORK}/proj/.claude/dev/charting/other/other-map.md" ]
 }
+
+# --- p1 M2.3: symlink pre-checks before anything moves ---------------------------------
+# The provenance arg is checked before readlink -f resolves it, and the destination before
+# mkdir/mv: a refusal leaves the map where it was and nothing staged.
+
+_import() {  # _import <repo> <prov> [env...]
+    run bash -c "cd '$1' && ${3:-} bash '$GUARD' import .claude/dev/charting/demo-effort/demo-effort-map.md demo-task '$2'"
+}
+
+_unmoved() {  # _unmoved <repo>
+    [ -e "$1/.claude/dev/charting/demo-effort/demo-effort-map.md" ]
+    [ -z "$(git -C "$1" diff --cached --name-only)" ]
+}
+
+@test "import: a symlinked provenance file → 'refused:', exit 1, map unmoved and unstaged, target untouched" {
+    r="$(_repo)"
+    printf 'orig\n' > "${WORK}/outside"; before="$(sha256sum < "${WORK}/outside")"
+    rm "$r/.claude/dev/active/demo-task/demo-task-provenance.log"
+    ln -s "${WORK}/outside" "$r/.claude/dev/active/demo-task/demo-task-provenance.log"
+    _import "$r" .claude/dev/active/demo-task/demo-task-provenance.log
+    [ "$status" -eq 1 ]
+    [[ "$output" == "refused: "*symlink* ]]
+    _unmoved "$r"
+    [ "$(sha256sum < "${WORK}/outside")" = "$before" ]
+}
+
+@test "import: a symlinked destination task dir → 'refused:', exit 1, map unmoved and unstaged" {
+    r="$(_repo)"
+    mkdir -p "$r/.claude/dev/active/other" "${WORK}/elsewhere"
+    : > "$r/.claude/dev/active/other/other-provenance.log"
+    rm -rf "$r/.claude/dev/active/demo-task"
+    ln -s "${WORK}/elsewhere" "$r/.claude/dev/active/demo-task"
+    _import "$r" .claude/dev/active/other/other-provenance.log
+    [ "$status" -eq 1 ]
+    [[ "$output" == "refused: "*symlink* ]]
+    _unmoved "$r"
+    [ -z "$(ls -A "${WORK}/elsewhere")" ]
+}
+
+@test "import: a repo whose core.worktree steers the toplevel → refused, nothing moved" {
+    r="$(_repo)"
+    mkdir -p "$r/inner"
+    git -C "$r/inner" init -q
+    git -C "$r/inner" config core.worktree ../..   # relative to inner/.git: the outer repo
+    mkdir -p "$r/inner/.claude/dev/charting/demo-effort" "$r/inner/.claude/dev/active/demo-task"
+    cp "${FIXDIR}/clear-map.md" "$r/inner/.claude/dev/charting/demo-effort/demo-effort-map.md"
+    : > "$r/inner/.claude/dev/active/demo-task/demo-task-provenance.log"
+    _import "$r/inner" .claude/dev/active/demo-task/demo-task-provenance.log
+    [ "$status" -eq 1 ]
+    [[ "$output" == refused:* ]]
+    [ -e "$r/inner/.claude/dev/charting/demo-effort/demo-effort-map.md" ]
+    [ ! -e "$r/.claude/dev/active/demo-task/demo-task-map.md" ]
+}
+
+@test "import: AA_MA_HOOKS_DISABLE=1 says 'symlink pre-checks NOT run'" {
+    r="$(_repo)"
+    _import "$r" .claude/dev/active/demo-task/demo-task-provenance.log AA_MA_HOOKS_DISABLE=1
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"symlink pre-checks NOT run"* ]]
+}
+
+@test "import: a symlinked <map> → 'refused:', the operator file it points at is neither moved nor staged (§6.8 M2 security W)" {
+    r="$(_repo)"
+    mkdir -p "${WORK}/victim"
+    cp "${FIXDIR}/clear-map.md" "${WORK}/victim/demo-effort-map.md"
+    before="$(sha256sum < "${WORK}/victim/demo-effort-map.md")"
+    rm "$r/.claude/dev/charting/demo-effort/demo-effort-map.md"
+    ln -s "${WORK}/victim/demo-effort-map.md" "$r/.claude/dev/charting/demo-effort/demo-effort-map.md"
+    _import "$r" .claude/dev/active/demo-task/demo-task-provenance.log
+    [ "$status" -eq 1 ]
+    [[ "$output" == "refused: "*symlink* ]]
+    [ "$(sha256sum < "${WORK}/victim/demo-effort-map.md")" = "$before" ]
+    [ -z "$(git -C "$r" diff --cached --name-only)" ]
+    [ ! -e "$r/.claude/dev/active/demo-task/demo-task-map.md" ]
+}
+
+@test "import: the kill-switch line says the append itself is still checked (§6.8 M2 INFO)" {
+    r="$(_repo)"
+    _import "$r" .claude/dev/active/demo-task/demo-task-provenance.log AA_MA_HOOKS_DISABLE=1
+    [[ "$output" == *"symlink pre-checks NOT run"*"append itself is still checked"* ]]
+}

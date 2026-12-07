@@ -67,6 +67,18 @@ warn_append() {
     append_failures=$((append_failures + 1))
 }
 
+# append_audit <what> <root> <file> <text> — append through aa_ma_safe_append (p1 M2): a
+# file swapped for a symlink after the early skip below is refused, not written through.
+# Fail-open: a refusal or write failure is logged, counted and named; never fatal.
+append_audit() {
+    local why
+    # shellcheck disable=SC2310  # why: the helper's rc is the answer; set -e must not act on it
+    why=$(aa_ma_safe_append "$2" "$3" "$4" 2>&1) && return 0
+    log_warn "$HOOK" "$why"
+    [[ "$why" == *": symlink at "* ]] && notices+=("symlink refused at $3")
+    warn_append "$1" "$3"
+}
+
 # Master kill switch honoured.
 if aa_ma_is_disabled; then
     log_info "$HOOK" "disabled via AA_MA_HOOKS_DISABLE=1"
@@ -91,11 +103,10 @@ readonly STDIN_READ_TIMEOUT_S=2
 # a clone) can point it at another project, whose AA-MA files this hook would
 # then append to.
 root_of() {
-    local top real
-    top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || return 1   # why: not a repo is the caller's case
-    real=$(cd "$1" 2>/dev/null && pwd -P) || return 1   # why: an unreadable dir reads as not a repo
-    [[ "$real/" == "$top/"* && -e "$top/.git" ]] || return 2
-    printf '%s\n' "$top"
+    # Inherited GIT_DIR / GIT_WORK_TREE dropped, as aa_ma_trusted_toplevel drops them.
+    env -u GIT_DIR -u GIT_WORK_TREE git -C "$1" rev-parse --git-dir > /dev/null 2>&1 || return 1   # why: not a repo is the caller's case
+    # aa_ma_trusted_toplevel (aa-ma-parse.sh): the toplevel must contain <dir> and own its git dir
+    (cd "$1" 2>/dev/null && aa_ma_trusted_toplevel) || return 2   # why: an unreadable dir is refused like a steered one
 }
 
 base=$PWD   # the directory whose toplevel becomes ROOT
@@ -134,8 +145,8 @@ if [ "$rc" -eq 0 ]; then
     ROOT=$top
     IN_REPO=1
 elif [ "$rc" -eq 2 ]; then
-    log_warn "$HOOK" "the git toplevel of $base is outside it or not a checkout (core.worktree?); using pwd, linked-worktree check skipped"
-    notices+=("the git toplevel of $base is outside it or not a checkout, so pwd was used and the linked-worktree check was skipped")
+    log_warn "$HOOK" "the git toplevel of $base is outside it or not its own checkout (a submodule, or a steered core.worktree); using pwd, linked-worktree check skipped"
+    notices+=("the git toplevel of $base is outside it or not its own checkout (a submodule, or a steered core.worktree), so pwd was used and the linked-worktree check was skipped")
 elif [ "$from_stdin" -eq 1 ]; then
     log_warn "$HOOK" "stdin cwd $cwd is not in a git repo; using pwd"
     notices+=("stdin cwd is not in a git repo, so pwd was used")
@@ -264,17 +275,19 @@ for task_dir in "${TASKS[@]}"; do
 
     prov_file="${task_dir}/${task_name}-provenance.log"
     ctx_file="${task_dir}/${task_name}-context-log.md"
+    # ROOT for the append check: ~/.claude for a user-global task (also ROOT = $HOME, whose
+    # ~/.claude may be a dotfiles symlink), else the repo toplevel.
+    append_root="$ROOT"
+    [[ "$task_dir" == "$HOME/.claude/"* ]] && append_root="$HOME/.claude"
 
     # Fail-open (compaction must proceed) but never silently: each lost audit-trail
     # entry is named in hooks.log and counted for the user-visible message at exit.
-    if [ -f "$prov_file" ]; then
-        # shellcheck disable=SC2310  # why: fail-open by design — set -e is meant to be off here; a failed append is counted, not fatal
-        {
-            printf '[%s] Context compacted — Snapshot saved, active step: %s\n' \
+    if [ -f "$prov_file" ] || [ -L "$prov_file" ]; then
+        append_audit checkpoint "$append_root" "$prov_file" "$(
+            printf '[%s] Context compacted — Snapshot saved, active step: %s\n' "$(ts)" "$active_step"
+            printf '[%s] CHECKPOINT — ActiveStep: %s — NextAction: "Resume from active step" — ContextLoaded: REFERENCE,TASKS — TokenUsage: N/A' \
                 "$(ts)" "$active_step"
-            printf '[%s] CHECKPOINT — ActiveStep: %s — NextAction: "Resume from active step" — ContextLoaded: REFERENCE,TASKS — TokenUsage: N/A\n' \
-                "$(ts)" "$active_step"
-        } 2>/dev/null >> "$prov_file" || warn_append checkpoint "$prov_file"
+        )"
     fi
 
     # context-log.md is committed (often to a public repo): name the snapshot as ~/…, never
@@ -283,14 +296,14 @@ for task_dir in "${TASKS[@]}"; do
     # shellcheck disable=SC2088  # why: a literal "~" is the point — it is text for a reader, not a path to expand
     [[ "$snapshot_shown" == "$HOME"/* ]] && snapshot_shown="~/${snapshot_shown#"$HOME"/}"
 
-    if [ -f "$ctx_file" ]; then
-        # shellcheck disable=SC2310  # why: fail-open by design — set -e is meant to be off here; a failed append is counted, not fatal
-        {
+    if [ -f "$ctx_file" ] || [ -L "$ctx_file" ]; then
+        # The leading blank line: $( ) strips trailing newlines only, so it survives.
+        append_audit "compaction summary" "$append_root" "$ctx_file" "$(
             printf '\n## [%s] Compaction Summary (auto-generated by hook)\n' "$(ts)"
             printf -- '- Active step at compaction: %s\n' "$active_step"
             printf -- '- Snapshot saved to: %s\n' "$snapshot_shown"
-            printf -- '- Note: Context compacted. Reload AA-MA files to resume.\n'
-        } 2>/dev/null >> "$ctx_file" || warn_append "compaction summary" "$ctx_file"
+            printf -- '- Note: Context compacted. Reload AA-MA files to resume.'
+        )"
     fi
 done
 

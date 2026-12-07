@@ -85,7 +85,15 @@ TIMESTAMP=$(date -Iseconds)
 MILESTONE_ID="[milestone-id]"
 
 # Append milestone completion to provenance log
-echo "[$TIMESTAMP] MILESTONE COMPLETE — $MILESTONE_ID — Commit: $COMMIT_HASH — Criteria: [X/X] verified" >> .claude/dev/active/$TASK_NAME/${TASK_NAME}-provenance.log
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
+[[ -n "${AA_MA_LIB}" ]] || { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }
+# shellcheck source=/dev/null
+. "${AA_MA_LIB}"
+aa_ma_safe_append "$(git rev-parse --show-toplevel)" ".claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log" \
+  "[$TIMESTAMP] MILESTONE COMPLETE — $MILESTONE_ID — Commit: $COMMIT_HASH — Criteria: [X/X] verified" \
+  || { echo "BLOCKED: nothing appended to .claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log (reason above)"; exit 1; }
 ```
 
 **Session Checkpoint (on compaction or session end):** If context compaction is triggered during milestone execution, also write a CHECKPOINT entry for reliable session resume:
@@ -95,7 +103,15 @@ echo "[$TIMESTAMP] MILESTONE COMPLETE — $MILESTONE_ID — Commit: $COMMIT_HASH
 ACTIVE_STEP="[current-step-id]"
 NEXT_ACTION="[description of next action]"
 TOKEN_USAGE="[estimated %]"
-echo "[$TIMESTAMP] CHECKPOINT — ActiveStep: $ACTIVE_STEP — NextAction: \"$NEXT_ACTION\" — ContextLoaded: REFERENCE,TASKS — TokenUsage: $TOKEN_USAGE%" >> .claude/dev/active/$TASK_NAME/${TASK_NAME}-provenance.log
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
+[[ -n "${AA_MA_LIB}" ]] || { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }
+# shellcheck source=/dev/null
+. "${AA_MA_LIB}"
+aa_ma_safe_append "$(git rev-parse --show-toplevel)" ".claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log" \
+  "[$TIMESTAMP] CHECKPOINT — ActiveStep: $ACTIVE_STEP — NextAction: \"$NEXT_ACTION\" — ContextLoaded: REFERENCE,TASKS — TokenUsage: $TOKEN_USAGE%" \
+  || { echo "BLOCKED: nothing appended to .claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log (reason above)"; exit 1; }
 ```
 
 ### 8.4 Commit Provenance Update

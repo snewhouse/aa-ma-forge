@@ -361,7 +361,15 @@ _Last Updated: YYYY-MM-DD HH:MM_
 
 **After each git commit**:
 ```bash
-echo "[$(date '+%Y-%m-%d %H:%M')] Commit $(git rev-parse --short HEAD) — TaskID: [task-id] — Status: [status] — Tests: [PASS/FAIL/SKIP]" >> [task-name]-provenance.log
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
+[[ -n "${AA_MA_LIB}" ]] || { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }
+# shellcheck source=/dev/null
+. "${AA_MA_LIB}"
+aa_ma_safe_append "$(git rev-parse --show-toplevel)" ".claude/dev/active/[task-name]/[task-name]-provenance.log" \
+  "[$(date '+%Y-%m-%d %H:%M')] Commit $(git rev-parse --short HEAD) — TaskID: [task-id] — Status: [status] — Tests: [PASS/FAIL/SKIP]" \
+  || { echo "BLOCKED: nothing appended to .claude/dev/active/[task-name]/[task-name]-provenance.log (reason above)"; exit 1; }
 ```
 
 **Example log**:

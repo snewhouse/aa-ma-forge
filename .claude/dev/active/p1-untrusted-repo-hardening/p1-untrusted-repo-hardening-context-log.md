@@ -137,3 +137,23 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
 - Tests: pytest 3539 passed / 2 skipped; bats 943/943 (at 2c5ad693); §6.7 fences PASS; §6.8 v4 PASS after 3 BLOCKED rounds (5 CRITICALs accepted and fixed).
 - Skills used: execute-aa-ma-milestone, impact-analysis, verify-impl (5 spec-driven agents × 4 rounds), double-check. Lessons applied: L-079 (scanner fixtures per form), L-080/L-081 (verify agent claims), L-1352 (corrected an inferred count in provenance), L-073 (Status + Result Log in one edit).
 - Next: close-out (PR, CI, squash-merge with Ste's go-ahead, install.sh), then Milestone 2. Dependencies: Milestone 1.
+
+## [2026-12-07] Milestone 2 §6.8 round 1 — decisions
+- Verdict: PASS_WITH_WARNINGS. 1 CRITICAL (tdd-sequence: RED tests and fix in one commit per sub-step) — Ste: **Dispute + adopt rule** → lesson L-082 (RED tests committed separately from M3 on); 5 WARNINGs all fixed RED-first (957ba6c4 tests, 226c23ae fixes); full pytest 3545 / bats 972 at 226c23ae.
+- Trade-off recorded (code W2): pre-compact refuses a submodule as ROOT. A submodule's gitdir (`.git/modules/<n>`) holds a repo-local `core.worktree` pointing at the checkout — the same shape as the steering attack — and has no worktree back-link, so `aa_ma_trusted_toplevel` cannot tell it from one without trusting superproject config. Effect: in a submodule, ROOT = $PWD and the linked-worktree check is skipped; the notice now says "a submodule, or a steered core.worktree". Revisit only if a submodule user reports it.
+- Design note (code W1): an absolute FILE given to `aa_ma_append_target_ok` is matched by spelling (under ROOT as given, or its physical path), never resolved — resolving it would follow the links the check exists to refuse. All current callers pass relative or ROOT-spelled paths.
+- Deferred INFOs: chart-guard claim/reclaim via a symlinked charting dir and cwd-inside-a-planted-symlink → Sub-step 4.3 / TODOS P2 residuals; `..` in CLAUDE_HOOK_LOG now refused → CHANGELOG at M4.2.
+
+## [2026-12-07] GATE APPROVAL: Milestone 2: Safe appends
+- Gate: HARD
+- Approved by: Ste (AskUserQuestion, 2026-12-07)
+- Criteria verified: 7/7 (AC 2.1–2.5, §6.7 fences after last code commit 46837f0b, §6.8 resolved)
+- Evidence: DIAGRAM 64/64, TESTS passed=3546, IMPACT unexplained=0, bats 973/0; §6.8 r1 1 CRITICAL disputed (L-082) + 5 WARNING fixed, r2 0 CRITICAL + 3 test gaps fixed; double-check report 2026-12-07T160349Z (Partially verified → only this approval open)
+- Decision: APPROVED
+
+## [2026-12-07] Milestone Completion: Milestone 2: Safe appends
+- Outcome: no AA-MA log append writes through a symlink planted below its ROOT (24 sites: 8 shell + 15 snippets + codemem refresh.log); `aa_ma_trusted_toplevel` refuses steered toplevels; hooks warn and skip, gates/fences/snippets/chart-guard fail closed.
+- Commits: f72c5e25 (2.1), 7957830f (2.2), 5a89897b (2.3), d38094ae (2.4), eb02a99a (2.5), 957ba6c4 + 226c23ae (§6.8 r1 RED/fix), 46837f0b (§6.8 r2 tests), plus AA-MA records.
+- Tests: pytest 3546 (fence 3 at 46837f0b); bats 973/0; §6.7 fences PASS; §6.8 PASS after 2 rounds.
+- Skills used: execute-aa-ma-milestone, impact-analysis, verify-impl (5 spec agents r1 + 2 r2), double-check. Lessons applied: L-079 (deny-list + fixtures), L-080/L-081 (agent claims verified before acting — the W1 repeated-slash case was only RED as an alias, and two vacuous tests were tightened). New lesson: L-082.
+- Next: close-out (PR, CI, squash-merge with Ste's go-ahead, install.sh), then Milestone 3 — Dependencies: Milestone 2 (Gate: HARD; Prototype-Required: YES).

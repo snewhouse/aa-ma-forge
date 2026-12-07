@@ -29,18 +29,13 @@ if ! [[ "${TASK_NAME}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ && "${TASK_NAME}" != *..*
 fi
 TASK_DIR=".claude/dev/active/${TASK_NAME}"
 PROV="${TASK_DIR}/${TASK_NAME}-provenance.log"
-# The line carries the repo's own heading text: never append it through a symlink.
-for _p in .claude .claude/dev .claude/dev/active "${TASK_DIR}" "${PROV}"; do
-    [[ -L "${_p}" ]] && blocked "${_p} is a symlink; refusing to write provenance through it."
-done
-[[ ! -e "${PROV}" || -f "${PROV}" ]] || blocked "${PROV} is not a regular file."
 
 TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || blocked "not inside a git repo."  # why: git's message is replaced by this one
 HEAD_SHA="$(git rev-parse HEAD 2>/dev/null)" || blocked "no HEAD commit."  # why: as above
 [[ "${HEAD_SHA}" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || blocked "HEAD is not a 40- or 64-hex SHA."
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"  # why: readlink -f is absent on old macOS; the invoked path still works
-FORGE="$(cd "$(dirname "${SELF}")/../../../.." && pwd)"
+FORGE="$(cd -P "$(dirname "${SELF}")/../../../.." && pwd)"   # -P: without readlink -f, still physical (p1 M1 follow-up)
 WORKER="${FORGE}/claude-code/codemem/hooks/post-commit.sh"
 [[ -f "${WORKER}" ]] || blocked "post-commit.sh not found at ${WORKER} — run scripts/install.sh."
 
@@ -50,6 +45,9 @@ AA_MA_LIB="${FORGE}/claude-code/hooks/lib/aa-ma-parse.sh"
 [[ -f "${AA_MA_LIB}" ]] || blocked "aa-ma-parse.sh not found at ${AA_MA_LIB} — run scripts/install.sh."
 # shellcheck source=/dev/null
 . "${AA_MA_LIB}"
+# The line carries the repo's own heading text: never append it through a symlink below the
+# top level (cwd). Checked again at the append, after the long refresh (p1 M2).
+aa_ma_append_target_ok "${PWD}" "${PROV}" || blocked "refusing to write provenance to ${PROV} (reason above)."
 GATE_KV=$(aa_ma_gate "${TASK_DIR}/${TASK_NAME}-tasks.md") || {
     printf '%s\n' "${GATE_KV}" | sed -n 's/^error=/  - /p'
     blocked "cannot read the milestone being refreshed."
@@ -93,7 +91,5 @@ if [[ "${DRY_RUN}" -eq 1 ]]; then
     printf '%s\n' "${LINE}"
     exit 0
 fi
-[[ ! -L "${PROV}" && ( ! -e "${PROV}" || -f "${PROV}" ) ]] \
-    || blocked "${PROV} became a symlink or a non-file during the run; nothing written."
-printf '%s\n' "${LINE}" >> "${PROV}" || blocked "cannot write ${PROV}."
+aa_ma_safe_append "${PWD}" "${PROV}" "${LINE}" || blocked "nothing written to ${PROV} (reason above)."
 printf '%s\n' "${LINE}"

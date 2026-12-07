@@ -169,3 +169,25 @@ STUB
     run ! grep -q $'‮' "$T/t-provenance.log"
 }
 
+
+# p1 M2.3: a task dir swapped for a symlink while aa-ma-impact runs is not written through.
+@test "task dir swapped for a symlink during aa-ma-impact → BLOCKED, the outside file untouched" {
+    echo 'A = 2' > "$R/src/a.py"   # a passing milestone, as in the "pass:" case
+    mkdir -p "$WORK/elsewhere"
+    cat > "$WORK/codemem-swap" <<EOF2
+#!/usr/bin/env bash
+if [ ! -L "$T" ]; then
+    cp -r "$T" "$WORK/elsewhere/t" && : > "$WORK/elsewhere/t/t-provenance.log"
+    rm -rf "$T" && ln -s "$WORK/elsewhere/t" "$T"
+fi
+exec "${REPO_ROOT}/.venv/bin/codemem" "\$@"
+EOF2
+    chmod +x "$WORK/codemem-swap"
+    _iv_fence > "$WORK/fence.sh"
+    CODEMEM_BIN="$WORK/codemem-swap" run bash -c 'cd "$R" && TASK_NAME=t bash "$WORK/fence.sh"'
+    [ -L "$T" ]   # the swap happened
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"BLOCKED"* ]]
+    [[ "$output" == *"symlink at"* ]]
+    [ ! -s "$WORK/elsewhere/t/t-provenance.log" ]
+}

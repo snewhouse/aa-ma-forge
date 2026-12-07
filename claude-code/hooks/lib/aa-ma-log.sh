@@ -9,6 +9,16 @@
 #     fail_open_notice <hook-name> <msg>            -> stdout {"systemMessage": "<hook-name>: <msg>"} + a WARN line
 #     mask_secrets <text>                           -> stdout: <text> capped, control characters → space, secrets → [REDACTED:<rule id>]
 #     AA_MA_LOG_SH_LOADED                           -> set to 1 once sourced (re-source guard)
+#     aa_ma_append_target_ok ROOT FILE              -> 0 if FILE is safe to append to under ROOT, else 1
+#     aa_ma_safe_append ROOT FILE TEXT              -> 0 appended TEXT + newline to FILE, else 1
+#
+# The two append functions are the only functions that return non-zero (callers use `if` / `||`).
+# A refusal is 1, exactly one stderr line, empty stdout, and no log_* call. FILE is refused for an
+# empty ROOT, a `..` component, a path outside ROOT (boundary-aware), any symlink strictly below
+# ROOT (FILE included), or an existing non-regular FILE. ROOT itself is never tested: a symlinked
+# ~/.claude or repo parent is the user's choice; what lies below it may come from a repo (p1 M2).
+# An absolute FILE must be spelled under ROOT as given or under its physical path: it is never
+# resolved itself, since resolving it would follow the very links being checked.
 #
 # Log file: ${CLAUDE_HOOK_LOG:-$HOME/.claude/logs/hooks.log} (the logging-and-comments contract);
 # with neither set, lines go to stderr — never to a shared directory.
@@ -21,7 +31,7 @@
 # Why fail_open_notice is the only thing on stdout: hook stdout is parsed as JSON, and stderr on
 # exit 0 is never shown to the user (L-1319), so a notice the user must see is a systemMessage.
 # Nothing here may fail its caller: hooks run under `set -e`, often with stdout or stderr closed
-# (EPIPE), so every write has a fallback and every function returns 0.
+# (EPIPE), so every write has a fallback and every function but the two append functions returns 0.
 
 # shellcheck disable=SC2317  # why: `return` / `exit` fallback both unreachable by design
 if [ "${AA_MA_LOG_SH_LOADED:-0}" = "1" ]; then
@@ -114,8 +124,9 @@ _aa_ma_log() {
     dir="${log%/*}"
     [ "${dir}" = "${log}" ] && dir=.
     # why: the shell's own redirection error is replaced by the one-line notice that follows
-    # umask 077 in a subshell: a new hooks.log is 600 in a 700 dir; an existing file keeps its mode
-    ( umask 077; { [ -d "${dir}" ] || mkdir -p "${dir}"; } && printf '%s\n' "${line}" >> "${log}" ) 2>/dev/null \
+    # umask 077 in a subshell: a new hooks.log is 600 in a 700 dir; an existing file keeps its mode.
+    # ROOT is the log's own dir (the user's choice, may be a link); a symlinked hooks.log is refused (p1 M2).
+    ( umask 077; { [ -d "${dir}" ] || mkdir -p "${dir}"; } && aa_ma_safe_append "${dir}" "${log}" "${line}" ) 2>/dev/null \
         || printf 'aa-ma-log: cannot append to %s\n' "${log}" >&2 2>/dev/null || :   # why: stderr may be closed; must not trip set -e
     if [ "${level}" = "DEBUG" ]; then
         printf '%s\n' "${line}" >&2 2>/dev/null || :   # why: debug echo is best-effort; the log line is the record
@@ -149,4 +160,58 @@ fail_open_notice() {
             || log_error aa-ma-log "could not write the systemMessage for ${hook} (stdout closed?)"
     fi
     return 0
+}
+
+# _aa_ma_append_refuse <file> <reason> — the one refusal line; returns 1.
+_aa_ma_append_refuse() {
+    local line   # the reason can quote a repo path too: flatten the whole line, not just <file>
+    line="$(_aa_ma_log_oneline "aa-ma: refused append to ${1-}: ${2-}")"
+    printf '%s\n' "${line:0:${_AA_MA_LOG_MAX_CHARS}}" >&2 2>/dev/null || :   # why: stderr may be closed; the status carries the refusal
+    return 1
+}
+
+aa_ma_append_target_ok() {
+    local root="${1-}" file="${2-}" root_p f rel cur part
+    [ -n "${root}" ] || { _aa_ma_append_refuse "${file}" "empty ROOT"; return 1; }
+    case "/${file}/" in */../*) _aa_ma_append_refuse "${file}" "'..' in path"; return 1 ;; esac
+    # why: a missing ROOT is reported by the refusal line, not by cd
+    root_p="$(cd "${root}" 2>/dev/null && pwd -P)" || { _aa_ma_append_refuse "${file}" "ROOT not a directory"; return 1; }
+    while [[ "${root}" == */ && "${root}" != / ]]; do root="${root%/}"; done   # `x//` is `x` (§6.8 M2 W1)
+    case "${file}" in
+        /*) f="${file}" ;;
+        *) f="$(pwd -P)/${file}" ;;
+    esac
+    # Re-anchor on the physical ROOT: the given (possibly logical) ROOT first, then ROOT_P.
+    if [[ -n "${root}" && "${f}" == "${root}"/* ]]; then
+        rel="${f#"${root}"/}"
+    elif [[ "${f}" == "${root_p%/}"/* ]]; then
+        rel="${f#"${root_p%/}"/}"
+    else
+        _aa_ma_append_refuse "${file}" "outside ${root_p}"; return 1
+    fi
+    cur="${root_p%/}"
+    # why: parameter expansion, not `for part in ${rel}` — that would glob a `*` component
+    while [ -n "${rel}" ]; do
+        part="${rel%%/*}"
+        rel="${rel#"${part}"}"
+        rel="${rel#/}"
+        [ -n "${part}" ] || continue
+        cur="${cur}/${part}"
+        if [ -L "${cur}" ]; then
+            _aa_ma_append_refuse "${file}" "symlink at ${cur}"; return 1
+        fi
+    done
+    if [ -e "${cur}" ] && [ ! -f "${cur}" ]; then
+        _aa_ma_append_refuse "${file}" "not a regular file"; return 1
+    fi
+    # ponytail: check-then-append, and hardlinks (link count > 1) pass; an attacker racing the
+    # gap or pre-linking needs write access below ROOT at run time, not just a committed tree.
+    return 0
+}
+
+aa_ma_safe_append() {
+    aa_ma_append_target_ok "${1-}" "${2-}" || return 1
+    # why: the shell's redirection error is replaced by the one refusal-shaped line below
+    { printf '%s\n' "${3-}" >> "${2}"; } 2>/dev/null && return 0   # append-sites: helper
+    _aa_ma_append_refuse "${2}" "write failed"
 }

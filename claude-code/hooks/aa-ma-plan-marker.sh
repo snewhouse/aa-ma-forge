@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Event: none — helper run by the /aa-ma-plan skill, linked into hooks/lib, not a registered hook
 # Mode: Advisory — never blocks a tool call
-# Exit: 0 marker appended · 2 usage error (bad arguments) · other non-zero if the append fails (set -e)
-# Fail-open: none — it creates the runtime log if absent; argument errors and a failed append fail loudly on stderr
+# Exit: 0 marker appended, or 0 with a stderr line on a refused append (symlink, write failure; p1 M2) · 2 usage error (bad arguments)
+# Fail-open: a refused append is one stderr line and exit 0 (the marker is advisory); argument errors fail loudly with exit 2
 #
 # aa-ma-plan-marker.sh — append a well-formed phase marker to the active
 # /aa-ma-plan runtime log.
@@ -22,11 +22,25 @@
 #       [<ISO8601-ts>] PHASE_<id> <STATUS> — <key>=<value> [<key>=<value> ...]
 #   - Validates SKIPPED has reason=; warns to stderr otherwise (still appends).
 #   - Idempotent on directory creation; concurrent writes use append-only I/O.
-#   - Exits 0 on successful append; non-zero only on argument errors.
+#   - Exits 0 on append or refused append; non-zero only on argument errors.
+#   - Appends via aa_ma_safe_append with ROOT ${HOME:-/tmp}/.claude: a symlink below it is refused.
 #
 # Reference grammar: docs/spec/plan-marker-grammar.md
 
 set -Eeuo pipefail
+
+# Installed as ~/.claude/hooks/lib/aa-ma-plan-marker.sh -> <forge>/claude-code/hooks/: resolve the
+# real path so lib/ is the forge's own (as the charting guard does).
+# why: 2>/dev/null — readlink -f is absent on old macOS; then a one-level readlink (install.sh
+# links straight to the forge file, possibly by a relative target), else the path as invoked
+if ! SELF="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null)" || [ -z "${SELF}" ]; then
+    SELF="${BASH_SOURCE[0]}"
+    if _link="$(readlink "${SELF}" 2>/dev/null)"; then   # why: not a link → keep the invoked path
+        case "${_link}" in /*) SELF="${_link}" ;; *) SELF="$(dirname "${SELF}")/${_link}" ;; esac
+    fi
+fi
+# shellcheck source=/dev/null
+. "$(dirname "${SELF}")/lib/aa-ma-log.sh"
 
 if [ "$#" -lt 3 ]; then
     printf 'aa-ma-plan-marker: usage: %s <slug> <phase_id> <status> [key=value ...]\n' "$(basename "$0")" >&2
@@ -96,4 +110,4 @@ else
     LINE="[${TS}] PHASE_${PHASE_ID} ${STATUS} —"
 fi
 
-printf '%s\n' "$LINE" >> "$LOGFILE"
+aa_ma_safe_append "${HOME:-/tmp}/.claude" "$LOGFILE" "$LINE" || true   # why: a refusal already printed its one stderr line; the marker is advisory

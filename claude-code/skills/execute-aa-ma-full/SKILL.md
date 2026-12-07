@@ -315,7 +315,15 @@ Tests: [status]
 # Update provenance log
 COMMIT_HASH=$(git rev-parse --short HEAD)
 TIMESTAMP=$(date -Iseconds)
-echo "[$TIMESTAMP] Commit $COMMIT_HASH — MilestoneID: $MILESTONE_ID — Status: COMPLETE" >> .claude/dev/active/$TASK_NAME/${TASK_NAME}-provenance.log
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
+[[ -n "${AA_MA_LIB}" ]] || { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }
+# shellcheck source=/dev/null
+. "${AA_MA_LIB}"
+aa_ma_safe_append "$(git rev-parse --show-toplevel)" ".claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log" \
+  "[$TIMESTAMP] Commit $COMMIT_HASH — MilestoneID: $MILESTONE_ID — Status: COMPLETE" \
+  || { echo "BLOCKED: nothing appended to .claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log (reason above)"; exit 1; }
 
 # Commit provenance update
 git add .claude/dev/active/$TASK_NAME/${TASK_NAME}-provenance.log
@@ -369,12 +377,22 @@ git push --tags
 
 ```bash
 TIMESTAMP=$(date -Iseconds)
-echo "[$TIMESTAMP] PLAN COMPLETE — Tag: ${TASK_NAME}-complete — All milestones COMPLETE" >> .claude/dev/active/$TASK_NAME/${TASK_NAME}-provenance.log
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
+[[ -n "${AA_MA_LIB}" ]] || { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }
+# shellcheck source=/dev/null
+. "${AA_MA_LIB}"
+aa_ma_safe_append "$(git rev-parse --show-toplevel)" ".claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log" \
+  "[$TIMESTAMP] PLAN COMPLETE — Tag: ${TASK_NAME}-complete — All milestones COMPLETE" \
+  || { echo "BLOCKED: nothing appended to .claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log (reason above)"; exit 1; }
 
 # If a /goal was bound at §2.5, capture the final verdict.
 # Query /goal status (no args) and parse the evaluator's last reason.
 # Format: GOAL_FINAL — verdict=<MET|UNMET|TURN_CAP_HIT|CLEARED> turns=<N> reason='<short>'
-echo "[$TIMESTAMP] GOAL_FINAL — verdict=[MET|UNMET|TURN_CAP_HIT|CLEARED|NOT_BOUND] turns=[N] reason='[short]'" >> .claude/dev/active/$TASK_NAME/${TASK_NAME}-provenance.log
+aa_ma_safe_append "$(git rev-parse --show-toplevel)" ".claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log" \
+  "[$TIMESTAMP] GOAL_FINAL — verdict=[MET|UNMET|TURN_CAP_HIT|CLEARED|NOT_BOUND] turns=[N] reason='[short]'" \
+  || { echo "BLOCKED: nothing appended to .claude/dev/active/${TASK_NAME}/${TASK_NAME}-provenance.log (reason above)"; exit 1; }
 
 # Commit provenance log
 git add .claude/dev/active/$TASK_NAME/${TASK_NAME}-provenance.log

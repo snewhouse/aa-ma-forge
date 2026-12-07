@@ -5,6 +5,10 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ---
 
+## L-082 (2026-12-07) — My RED tests shared a commit with the fix, so git could not prove tests-first
+**Pattern:** in p1 M2 I ran each sub-step's RED tests, watched them fail, implemented, and then committed tests and implementation together (2.1–2.5). The §6.8 tdd-sequence auditor returned CRITICAL: the first `tests/` and first `claude-code/` commit were the same commit, and the RED evidence existed only in Result Logs I wrote myself. Ste disputed the finding but adopted the rule below.
+**Rule:** during AA-MA execution, commit the RED tests on their own (`test(...): RED for …`, noting they fail until the next commit) before the implementation commit, so the order is in git and not only in my Result Log.
+
 ## L-081 (2026-12-06) — I listed a fixed bug as open from a one-line summary
 **Pattern:** the 2026-11-11 P1 summary in `TODOS.md` said the run-evals nested-worktree fix was "still open". The entry it summarised ended "**Done 2026-10-29**", and `scripts/run-evals.sh` already ran from a clean checkout outside the repo (0b80d72a). On 2026-12-06 I repeated the summary to Ste as a P1 to fix and only found the truth when I started the fix.
 **Rule:** before calling a TODO open (in a summary, a backlog list or a recommendation), read its full entry for a Done/fixed marker and check the code or `git log -- <file>` for the fix. A summary line is not evidence; the entry and the code are.

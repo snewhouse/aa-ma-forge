@@ -115,8 +115,15 @@ fi
 ```bash
 case "${AA_MA_AUDIT_BUDGET:-normal}" in
     off)
-        echo "[$(date -Iseconds)] AUDIT_BUDGET=off — bypassed §6.8" \
-            >> "$TASK_DIR/$TASK_NAME-provenance.log"
+        AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+        _cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+        if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
+        [[ -n "${AA_MA_LIB}" ]] || { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }
+        # shellcheck source=/dev/null
+        . "${AA_MA_LIB}"
+        aa_ma_safe_append "$(git rev-parse --show-toplevel)" "$TASK_DIR/$TASK_NAME-provenance.log" \
+          "[$(date -Iseconds)] AUDIT_BUDGET=off — bypassed §6.8" \
+          || { echo "BLOCKED: nothing appended to $TASK_DIR/$TASK_NAME-provenance.log (reason above)"; exit 1; }
         exit 0
         ;;
     low)

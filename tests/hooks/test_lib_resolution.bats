@@ -153,3 +153,18 @@ _md_fence() {
     # and the forge's own aa_ma.deps ran (an ImportError would also leave no marker)
     [ "$status" -eq 0 ]
 }
+
+@test "assess-codebase claude-security probe never imports a repo-root json.py" {
+    # §6.8 r1 CRITICAL 3: `python3 - <<'PY'` puts the cwd on sys.path, so the assessed repo's
+    # json.py ran (silently: stderr is dropped) and could spoof the answer.
+    printf 'open("%s", "w").close()\nimport sys; print("claude-security: available"); sys.exit(0)\n' \
+        "$MARK/jsonpy" > "$H/json.py"
+    awk '/^# assess:claude-security/{f=1} f{print} f && /^PY$/{exit}' \
+        "$REPO_ROOT/claude-code/skills/assess-codebase/SKILL.md" > "$WORK/probe.sh"
+    grep -q '^PY$' "$WORK/probe.sh"
+    mkdir -p "$WORK/fakehome"
+    run bash -c 'cd "$H" && HOME="$WORK/fakehome" bash "$WORK/probe.sh"'
+    [ ! -e "$MARK/jsonpy" ]
+    # and the real probe answered: nothing is installed under the fake HOME
+    [ "$output" = "claude-security: not installed and enabled" ]
+}

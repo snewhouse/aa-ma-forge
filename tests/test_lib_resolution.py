@@ -1,11 +1,16 @@
 """Shipped AA-MA code never loads or runs code from the working repo's tree (p1 M1).
 
-A repo we did not write can commit ``claude-code/hooks/lib/aa-ma-parse.sh`` (or a
-repo-root ``aa_ma/`` package). Any lookup that tries ``$(git rev-parse --show-toplevel)/
-claude-code/...`` first, and any ``python -m`` run without ``-I`` (which puts the cwd on
-``sys.path``), then executes that repo's code inside a gate. These scanners pin both
-holes shut over every shipped ``claude-code/**/*.{md,sh}`` file. The behavioural
-counterpart, which plants the hostile files, is ``tests/hooks/test_lib_resolution.bats``.
+A repo we did not write can commit ``claude-code/hooks/lib/aa-ma-parse.sh``, a repo-root
+``aa_ma/`` or ``codemem/`` package, a stdlib-named module (``json.py``) or a pyproject with its
+own ``aa-ma-gate`` script. Three things then run that repo's code from shipped AA-MA text:
+a lib/script path built from the working repo; a ``python`` run in a mode that puts the cwd
+on ``sys.path`` (``-m``, ``-c``, ``-`` or stdin) without ``-I``; and ``uv run`` of an AA-MA
+CLI without ``--project`` (uv then resolves the cwd's project). These scanners pin all
+three shut over every shipped ``claude-code/**/*.{md,sh}`` file.
+
+They are deny-lists of the spellings known to do this (L-079: each form has a fixture
+line below); a new spelling can still slip past. The behavioural backstop, which plants
+the hostile files and drives the entry points, is ``tests/hooks/test_lib_resolution.bats``.
 """
 
 from __future__ import annotations
@@ -18,39 +23,74 @@ SHIPPED = REPO_ROOT / "claude-code"
 
 # A candidate path built from the working repo's top level (snippet loops use
 # `$(git rev-parse --show-toplevel)/claude-code/…`; fence-common.sh used `${_top}/claude-code/…`).
-REPO_TREE_RE = re.compile(r"show-toplevel[^)]*\)/claude-code/|\$\{_top\}/claude-code/")
-# `python -m`, `python3.13 -X utf8 -m`: group 1 holds the options (and their arguments)
-# before -m. Wider than the plan's `python3? (-[A-Za-z]+ )*-m ` so an option that takes an
-# argument (`-X utf8`, `-W ignore`) cannot hide a run from the scan (L-079).
-PYTHON_M_RE = re.compile(r"\bpython[0-9.]* ((?:-\S+ (?:[^\s-]\S* )?)*?)-m ")
+REPO_TREE_RE = re.compile(
+    r"show-toplevel[^)]*\)/claude-code/"  # "$(git rev-parse --show-toplevel)/claude-code/…"
+    r"|\$\(pwd\)/claude-code/"  # "$(pwd)/claude-code/…"
+    r"|(?:^|[;&|(]\s*)(?:\.|source)\s+[\"']?(?:\./)?claude-code/"  # `. claude-code/…` (cwd-relative)
+)
+# `${VAR}/claude-code/(hooks|skills)/` is fine only when VAR is the script's own forge root
+# (derived from its own readlink -f path) or a test's checkout; any other variable may hold
+# the working repo's top level (`TOP=$(git rev-parse --show-toplevel)` then `$TOP/…`).
+VAR_TREE_RE = re.compile(
+    r"\$\{?([A-Za-z_][A-Za-z0-9_]*)[^}/\s]*\}?/claude-code/(?:hooks|skills)/"
+)
+OWN_FORGE_VARS = frozenset({"FORGE", "FORGE_ROOT", "_forge", "REPO_ROOT"})
+# A python run whose mode puts the cwd (or '') first on sys.path: `-m`, `-c`, `-` (stdin)
+# or no script at all with stdin redirected (`python3 <<'PY'`). Group 1 holds the options
+# (and their arguments) before the mode, so `-X utf8` / `-W ignore` cannot hide one (L-079).
+_PY_OPTS = r"((?:\s-\S+(?:\s[^\s<|-]\S*)?)*?)"
+PYTHON_RUN_RE = re.compile(
+    r"\bpython[0-9.]*" + _PY_OPTS + r"(?:\s(?:-m|-c|-)(?=\s|$)|\s*(?:<<|<\s))"
+    # bare `… | python3` at end of line; a markdown "```python" fence or `python <path>` is not a run
+    r"|\|\s*python[0-9.]*" + _PY_OPTS + r"\s*$"
+)
+# `uv run` of an AA-MA / codemem CLI or python: without --project uv resolves the cwd's
+# project, so a hostile pyproject's own `aa-ma-gate` script (or venv) runs instead.
+UV_RUN_RE = re.compile(r"\buv run\b(.*?)\b(?:aa-ma-[a-z-]+|codemem|python[0-9.]*)\b")
 COMMENT_RE = re.compile(r"^\s*#")
 
 
 def repo_tree_lookups(text: str) -> list[tuple[int, str]]:
-    """Lines (1-based number, text) that build a lib/script path from the working repo."""
-    return [
-        (n, line)
-        for n, line in enumerate(text.splitlines(), 1)
-        if REPO_TREE_RE.search(line)
-    ]
-
-
-def unisolated_python_m(text: str) -> list[tuple[int, str]]:
-    """Non-comment lines running ``python -m`` with no ``-I`` among the flags before ``-m``."""
+    """Non-comment lines (1-based number, text) that build a lib/script path from the working repo."""
     hits = []
     for n, line in enumerate(text.splitlines(), 1):
         if COMMENT_RE.match(line):
             continue
-        for m in PYTHON_M_RE.finditer(line):
+        if REPO_TREE_RE.search(line) or any(
+            m.group(1) not in OWN_FORGE_VARS for m in VAR_TREE_RE.finditer(line)
+        ):
+            hits.append((n, line))
+    return hits
+
+
+def unisolated_python_m(text: str) -> list[tuple[int, str]]:
+    """Non-comment lines running python in a cwd-on-sys.path mode (``-m``, ``-c``, ``-``,
+    stdin) with no ``-I`` among the options before that mode."""
+    hits = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if COMMENT_RE.match(line):
+            continue
+        for m in PYTHON_RUN_RE.finditer(line):
             opts = [
                 t
-                for t in m.group(1).split()
+                for t in (m.group(1) or m.group(2) or "").split()
                 if t.startswith("-") and not t.startswith("--")
             ]
             if not any("I" in opt for opt in opts):
                 hits.append((n, line))
                 break
     return hits
+
+
+def uv_run_without_project(text: str) -> list[tuple[int, str]]:
+    """Non-comment lines running an AA-MA CLI, codemem or python via ``uv run`` without
+    ``--project`` between ``uv run`` and the command."""
+    return [
+        (n, line)
+        for n, line in enumerate(text.splitlines(), 1)
+        if not COMMENT_RE.match(line)
+        and any("--project" not in m.group(1) for m in UV_RUN_RE.finditer(line))
+    ]
 
 
 def _shipped_files() -> list[Path]:
@@ -78,9 +118,14 @@ def test_no_repo_tree_candidate() -> None:
 
 def test_python_m_is_isolated() -> None:
     hits = _scan(unisolated_python_m)
-    assert hits == [], "`python -m` without -I (cwd lands on sys.path):\n" + "\n".join(
-        hits
+    assert hits == [], (
+        "python -m/-c/-/stdin without -I (cwd lands on sys.path):\n" + "\n".join(hits)
     )
+
+
+def test_uv_run_names_the_project() -> None:
+    hits = _scan(uv_run_without_project)
+    assert hits == [], "`uv run` of an AA-MA CLI without --project:\n" + "\n".join(hits)
 
 
 # --- negative self-tests: each scanner reports a fixture line ---------------
@@ -93,8 +138,16 @@ def test_repo_tree_scanner_reports_fixture_lines() -> None:
         '  "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/${_s}" \\\n'
         '        "${_top}/claude-code/hooks/lib/aa-ma-parse.sh" \\\n'
         '  "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"; do\n'
+        'TOP=$(git rev-parse --show-toplevel); . "$TOP/claude-code/hooks/lib/x.sh"\n'  # 6: hit
+        '. "${top:-.}/claude-code/skills/s/scripts/y.sh"\n'  # 7: hit
+        'AA_MA_LIB="${FORGE}/claude-code/hooks/lib/aa-ma-parse.sh"\n'  # 8: own forge
+        'AA_MA_LIB="${_forge}/claude-code/hooks/lib/aa-ma-parse.sh"\n'  # 9: own forge
+        '. "$(pwd)/claude-code/hooks/lib/x.sh"\n'  # 10: hit
+        "source claude-code/hooks/lib/x.sh\n"  # 11: hit (cwd-relative)
+        "#     source claude-code/hooks/lib/aa-ma-footer.sh\n"  # 12: comment
+        'ln -s "$REPO_ROOT/claude-code/hooks/lib/x.sh" "$H/x"\n'  # 13: test checkout
     )
-    assert [n for n, _ in repo_tree_lookups(fixture)] == [2, 3, 4]
+    assert [n for n, _ in repo_tree_lookups(fixture)] == [2, 3, 4, 6, 7, 10, 11]
 
 
 def test_python_m_scanner_reports_fixture_lines() -> None:
@@ -109,5 +162,36 @@ def test_python_m_scanner_reports_fixture_lines() -> None:
         "python3.13 -W ignore -m pkg\n"  # 8: hit (versioned binary, option with argument)
         "python -sIB -m pkg\n"  # 9: isolated (combined short options)
         "python -X importtime -m pkg\n"  # 10: hit (the I is in an argument, not an option)
+        "own=$(uv run --project \"$R\" python -c 'import codemem')\n"  # 11: hit (-c)
+        "uv run --project \"$R\" python -I -c 'import codemem'\n"  # 12: isolated
+        "python3 - <<'PY' 2>/dev/null || echo no\n"  # 13: hit (stdin -)
+        "python3 -I - <<'PY'\n"  # 14: isolated
+        "python3 <<'PY'\n"  # 15: hit (bare stdin)
+        "printf x | python3\n"  # 16: hit (bare stdin, end of line)
+        "python3 -I scripts/x.py\n"  # 17: script mode (its own dir, not cwd)
+        "python3 scripts/x.py\n"  # 18: script mode
     )
-    assert [n for n, _ in unisolated_python_m(fixture)] == [1, 2, 7, 8, 10]
+    assert [n for n, _ in unisolated_python_m(fixture)] == [
+        1,
+        2,
+        7,
+        8,
+        10,
+        11,
+        13,
+        15,
+        16,
+    ]
+
+
+def test_uv_run_scanner_reports_fixture_lines() -> None:
+    fixture = (
+        "`uv run aa-ma-gate <task>-tasks.md --format kv | grep ^pending_steps=`\n"  # 1: hit
+        'uv run --quiet --project "$root" aa-ma-gate "$@"\n'  # 2: ok
+        "uv run --quiet codemem build\n"  # 3: hit
+        'uv run --quiet --project "$R" python -I -c x\n'  # 4: ok
+        "uv run python -I -m aa_ma.deps\n"  # 5: hit (cwd project's venv)
+        'TEST_CMD="uv run pytest"\n'  # 6: ok (fence 3 runs the repo's tests by design)
+        "# uv run aa-ma-gate x\n"  # 7: comment
+    )
+    assert [n for n, _ in uv_run_without_project(fixture)] == [1, 3, 5]

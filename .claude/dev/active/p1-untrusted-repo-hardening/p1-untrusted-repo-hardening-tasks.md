@@ -128,11 +128,11 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Result Log: Mode: AFK — auto-dispatched. RED first: 16 new cases in `tests/hooks/aa-ma-log.bats` failed (28-43). GREEN: `aa_ma_append_target_ok` + `aa_ma_safe_append` (+ private `_aa_ma_append_refuse`) in `aa-ma-log.sh`; header names them as the only non-zero returners. 44/44 bats (incl. a 17th case added for glob `*` and newline components, which caught two real bugs: `for part in ${rel}` globbing, and an unflattened reason line letting a repo newline forge a second stderr line). Mutation: boundary `"${root}"/*`→`"${root}"*` kills "boundary-aware"; `-L` check disabled kills 4. Neighbours: parse/pre-compact/plan-marker bats 90/90. shellcheck clean.
 
 ### Sub-step 2.2: Hooks warn and skip (pre-compact, plan-marker, aa-ma-log)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.1
 - Acceptance Criteria: AC 2.2 — `pre-compact-aa-ma.sh:277,293` with ROOT per task (repo toplevel or `${HOME}/.claude`), file swapped after the `:160-208` early skip leaves target sha256 unchanged, `warn_append` + systemMessage `symlink refused at <path>`, exit 0, "stdout stays empty" cases pass; `aa-ma-plan-marker.sh:99` with ROOT `${HOME:-/tmp}/.claude`, sources `aa-ma-log.sh` via `readlink -f "${BASH_SOURCE[0]}"`, header changed to "0 with a stderr line on a refused append", bats through a symlinked install path; `aa-ma-log.sh:118` with ROOT `${log%/*}`, symlinked hooks.log not followed, `aa-ma-log: cannot append to …` written.
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. pre-compact: `append_audit` wraps `aa_ma_safe_append` (ROOT `~/.claude` for tasks under it — covers user-global and ROOT=$HOME dotfiles links — else the toplevel); refusal → log_warn + `warn_append` + notice `symlink refused at <path>`, exit 0. RED: `tail` stub swaps prov+ctx for symlinks after the early skip → failed before, passes after (targets sha256 unchanged, both paths named). User-global CHECKPOINT+summary case passes. plan-marker: sources `aa-ma-log.sh` via `readlink -f "${BASH_SOURCE[0]}"`, ROOT `${HOME:-/tmp}/.claude`, header "0 with a stderr line on a refused append"; RED 2/3 then 13/13 (incl. symlinked install path). aa-ma-log.sh:118 → `aa_ma_safe_append "${dir}" …` in the umask subshell; symlinked hooks.log refused with `aa-ma-log: cannot append to …`, symlinked log dir still written; aa-ma-log.bats 46/46. pre-compact 35/35; tests/integration/test_marker_lifecycle.bats 6/6; full hooks+integration bats 702 ok / 0 not ok. shellcheck clean.
 
 ### Sub-step 2.3: Fail-closed sites — chart-guard, fence scripts, code-intel-refresh
 - Status: PENDING

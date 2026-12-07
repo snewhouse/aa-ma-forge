@@ -478,3 +478,48 @@ EOF
     [ "$status" -eq 0 ]
     [ "$(sha256sum < "$PROJ/.claude/dev/active/task-1/task-1-provenance.log")" = "$before" ]
 }
+
+# ---------------------------------------------------------------------------
+# p1 M2.2: the appends themselves go through aa_ma_safe_append, so a file swapped
+# for a symlink AFTER the early skip above (a race, or a check that missed it) is
+# still not written through. A `tail` stub on PATH does the swap mid-run: the
+# snapshot block calls tail after the skip and before the appends.
+# ---------------------------------------------------------------------------
+
+@test "file swapped for a symlink after the early skip → target sha256 unchanged, notice names it, exit 0" {
+    "$FIXTURE" "$BATS_TMP/.claude/dev/active" 1 plain
+    task_dir="$BATS_TMP/.claude/dev/active/task-1"
+    tgt_p="$BATS_TMP_HOME/outside-prov"; tgt_c="$BATS_TMP_HOME/outside-ctx"
+    printf 'P\n' > "$tgt_p"; printf 'C\n' > "$tgt_c"
+    bp=$(sha256sum < "$tgt_p"); bc=$(sha256sum < "$tgt_c")
+    mkdir -p "$BATS_TMP/stub"
+    real_tail=$(command -v tail)
+    cat > "$BATS_TMP/stub/tail" <<STUB
+#!/usr/bin/env bash
+if [ ! -L "$task_dir/task-1-provenance.log" ]; then
+    rm -f "$task_dir/task-1-provenance.log" "$task_dir/task-1-context-log.md"
+    ln -s "$tgt_p" "$task_dir/task-1-provenance.log"
+    ln -s "$tgt_c" "$task_dir/task-1-context-log.md"
+fi
+exec "$real_tail" "\$@"
+STUB
+    chmod +x "$BATS_TMP/stub/tail"
+    cd "$BATS_TMP"
+    HOME="$BATS_TMP_HOME" PATH="$BATS_TMP/stub:$PATH" run bash -c "bash '$HOOK' 2>/dev/null"
+    [ "$status" -eq 0 ]
+    [ -L "$task_dir/task-1-provenance.log" ]   # the stub did swap
+    [ "$(sha256sum < "$tgt_p")" = "$bp" ]
+    [ "$(sha256sum < "$tgt_c")" = "$bc" ]
+    printf '%s' "$output" | jq -e '.systemMessage | test("symlink refused at .*task-1-provenance.log")' >/dev/null
+    printf '%s' "$output" | jq -e '.systemMessage | test("symlink refused at .*task-1-context-log.md")' >/dev/null
+}
+
+@test "user-global task still gets its CHECKPOINT and summary (ROOT = ~/.claude), stdout empty" {
+    "$FIXTURE" "$BATS_TMP_HOME/.claude/dev/active" 1 plain
+    cd "$BATS_TMP"
+    HOME="$BATS_TMP_HOME" run bash -c "bash '$HOOK' 2>/dev/null"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    grep -q 'CHECKPOINT — ActiveStep' "$BATS_TMP_HOME/.claude/dev/active/task-1/task-1-provenance.log"
+    grep -q 'Compaction Summary' "$BATS_TMP_HOME/.claude/dev/active/task-1/task-1-context-log.md"
+}

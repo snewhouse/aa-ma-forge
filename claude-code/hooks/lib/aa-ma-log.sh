@@ -122,8 +122,9 @@ _aa_ma_log() {
     dir="${log%/*}"
     [ "${dir}" = "${log}" ] && dir=.
     # why: the shell's own redirection error is replaced by the one-line notice that follows
-    # umask 077 in a subshell: a new hooks.log is 600 in a 700 dir; an existing file keeps its mode
-    ( umask 077; { [ -d "${dir}" ] || mkdir -p "${dir}"; } && printf '%s\n' "${line}" >> "${log}" ) 2>/dev/null \
+    # umask 077 in a subshell: a new hooks.log is 600 in a 700 dir; an existing file keeps its mode.
+    # ROOT is the log's own dir (the user's choice, may be a link); a symlinked hooks.log is refused (p1 M2).
+    ( umask 077; { [ -d "${dir}" ] || mkdir -p "${dir}"; } && aa_ma_safe_append "${dir}" "${log}" "${line}" ) 2>/dev/null \
         || printf 'aa-ma-log: cannot append to %s\n' "${log}" >&2 2>/dev/null || :   # why: stderr may be closed; must not trip set -e
     if [ "${level}" = "DEBUG" ]; then
         printf '%s\n' "${line}" >&2 2>/dev/null || :   # why: debug echo is best-effort; the log line is the record

@@ -436,3 +436,22 @@ _ok() {
     [ "$(printf '%s\n' "$stderr" | wc -l)" -eq 1 ]   # the newline in the path is flattened
     _ok "$R" "$R/dA/f"
 }
+
+@test "hooks.log: a symlinked hooks.log is not followed; 'cannot append' on stderr, status 0" {
+    . "$LIB"
+    mkdir -p "$WORK/logs"; printf 'orig\n' > "$WORK/outside"
+    before=$(sha256sum < "$WORK/outside")
+    ln -s "$WORK/outside" "$CLAUDE_HOOK_LOG"
+    run --separate-stderr log_warn h "msg"
+    [ "$status" -eq 0 ]; [ -z "$output" ]
+    [ "$stderr" = "aa-ma-log: cannot append to $CLAUDE_HOOK_LOG" ]
+    [ "$(sha256sum < "$WORK/outside")" = "$before" ]
+}
+
+@test "hooks.log: a symlinked CLAUDE_HOOK_LOG directory is the user's choice → still written" {
+    . "$LIB"
+    mkdir -p "$WORK/reallogs"; ln -s "$WORK/reallogs" "$WORK/linklogs"
+    CLAUDE_HOOK_LOG="$WORK/linklogs/hooks.log" run --separate-stderr log_info h "via link"
+    [ "$status" -eq 0 ]; [ -z "$stderr" ]
+    grep -q 'INFO h: via link' "$WORK/reallogs/hooks.log"
+}

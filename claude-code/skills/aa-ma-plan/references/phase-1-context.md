@@ -13,14 +13,12 @@ decides whether the way is clear; this command never re-implements that check.
 
 ```bash
 # Parse "$@" for --from-map <effort> and --dry-run. Same `_cand` resolution as
-# /aa-ma-chart — never a literal ~/.claude path (fake-CLAUDE_HOME bats + non-installed checkouts).
+# /aa-ma-chart — never a literal ~/.claude path (fake-CLAUDE_HOME bats), never the repo's own copy.
 EFFORT="<effort>"
 [[ "$EFFORT" =~ ^[a-z0-9-]+$ ]] || { echo "--from-map: effort must be [a-z0-9-]+"; exit 2; }
-for _cand in \
-  "$(git rev-parse --show-toplevel)/claude-code/hooks/lib/aa-ma-chart-guard.sh" \
-  "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-chart-guard.sh"; do
-  [ -f "$_cand" ] && GUARD="$_cand" && break
-done 2>/dev/null
+GUARD=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-chart-guard.sh"
+if [ -f "$_cand" ]; then GUARD="${_cand}"; fi
 : "${GUARD:?aa-ma-chart-guard.sh not found — run scripts/install.sh}"
 MAP=".claude/dev/charting/${EFFORT}/${EFFORT}-map.md"
 [ -f "$MAP" ] || { echo "--from-map: no map at $MAP — run /aa-ma-chart chart ${EFFORT} first"; exit 1; }

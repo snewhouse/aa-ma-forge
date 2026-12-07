@@ -116,7 +116,7 @@ installed and enabled:
 
 ```bash
 # assess:claude-security — offer only when installed AND enabled (user settings)
-python3 - <<'PY' 2>/dev/null || echo "claude-security: not installed and enabled"
+python3 -I - <<'PY' 2>/dev/null || echo "claude-security: not installed and enabled"
 import json, pathlib
 home = pathlib.Path.home() / ".claude"
 def load(path):
@@ -149,7 +149,7 @@ beside the argv:
 This list is not exhaustive: every runner the `run` gate allows executes code from the repo. For
 a repo you do not trust, suggest running the whole assessment in a throwaway container or clone.
 On yes:
-`AA aa-ma-analysis run --repo <path> --cmd "<command>"` — exit 0 all verified; otherwise read
+`AA aa-ma-analysis run --repo <path> --cmd '<command>'` (repo-sourced: single quotes, and one containing `'`, `$` or a backtick is `not_run`) — exit 0 all verified; otherwise read
 each check's `status`. The result (`tests: verified — <cmd>`) goes to the tests_deps judge.
 Declined, `failed`, `timeout`, `not_run` or `refused` → test health is **unknown**, never passing.
 

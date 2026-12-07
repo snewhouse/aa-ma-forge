@@ -16,7 +16,7 @@
 #     aa_ma_gate <file> [--milestone N] [--step N.M] -> kv lines from the Python SSoT gate; rc 0-4, 127 if it cannot run  (ENFORCING)
 #     aa_ma_gate_field <key>  (stdin: kv)     -> value after the first `=`, verbatim
 #     aa_ma_has_gate_approval <log> <title>  -> rc 0 iff the LAST "GATE APPROVAL: <title>" block says Decision: APPROVED  (ENFORCING)
-#     aa_ma_deps <graph|check|advisory> <tasks.md> -> `python -m aa_ma.deps` output; rc passed through  (ADVISORY — never a gate)
+#     aa_ma_deps <graph|check|advisory> <tasks.md> -> `python -I -m aa_ma.deps` output; rc passed through  (ADVISORY — never a gate)
 #     aa_ma_lint_views <plan.md> [args...] -> `aa-ma-lint-views` output; rc 0/1 passed through, 127 if it cannot run  (read by the §6.7 diagram item)
 #     aa_ma_codemem_bin <forge-root>     -> stdout: the codemem binary to run ($CODEMEM_BIN, else the forge venv's, else PATH) (rc 0), nothing when none is executable (rc 1)
 #     aa_ma_codemem_dir <repo-top>       -> stdout: the codemem index dir ($CODEMEM_DB's, else the XDG cache dir; M16) (rc 0), nothing when it cannot be computed (rc 1)
@@ -74,6 +74,17 @@ AA_MA_PARSE_SH_LOADED=1
 _aa_ma_parse_real="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null)" || _aa_ma_parse_real="${BASH_SOURCE[0]}"
 # shellcheck disable=SC1091  # why: the path is computed at runtime; aa-ma-log.bats covers the source
 . "${_aa_ma_parse_real%/*}/aa-ma-log.sh"
+
+# _aa_ma_forge_root — stdout: the forge checkout the uv launchers below pass as --project.
+#   Derived from _aa_ma_parse_real (resolved once above), never from the cwd and never from a
+#   second `readlink -f` (a failed one gives dirname "" = ".", i.e. a project three levels above
+#   the cwd; §6.8 r2). With readlink -f this is the forge. Without it (macOS < 12.3)
+#   _aa_ma_parse_real is the installed per-file link, so the root is CLAUDE_HOME's parent: fixed,
+#   operator-owned, no forge there, so the launcher fails closed (BLOCKED) rather than running
+#   anything the working repo controls. Called lazily, so sourcing adds no fork (hot path).
+_aa_ma_forge_root() {
+    cd -P "$(dirname "${_aa_ma_parse_real}")/../../.." && pwd
+}
 
 # -----------------------------------------------------------------------------
 # aa_ma_is_disabled — returns 0 (true) if the master kill switch is set.
@@ -319,7 +330,7 @@ aa_ma_gate() {
 _aa_ma_uv_kv_cli() {
     local prog="$1" root out rc
     shift
-    root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
+    root="$(_aa_ma_forge_root)"
     if ! command -v uv > /dev/null 2>&1; then  # why: a presence probe; the BLOCKED line says it
         echo "BLOCKED: ${prog} needs uv on PATH and it is missing — refusing, not skipping" >&2
         return 127
@@ -388,13 +399,15 @@ aa_ma_has_gate_approval() {
 
 # -----------------------------------------------------------------------------
 # aa_ma_deps <graph|check|advisory> <tasks.md>
-#   `python -m aa_ma.deps` from the plugin checkout, located as aa_ma_gate does.
+#   `python -I -m aa_ma.deps` from the plugin checkout, located as aa_ma_gate does.
+#   -I (isolated): no cwd on sys.path, so a repo-root aa_ma/ package cannot shadow
+#   the forge's own (p1 M1); it also ignores PYTHON* env vars and the user site.
 #   Planning-time and advisory only (diagram-generation M7, map Ticket 16): the
 #   exit code is passed through and the CALLER decides; nothing here blocks.
 # -----------------------------------------------------------------------------
 aa_ma_deps() {
     local root
-    root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
+    root="$(_aa_ma_forge_root)"
     if ! command -v uv >/dev/null 2>&1; then
         echo "aa_ma_deps: uv not on PATH — dependency check skipped" >&2
         return 127
@@ -402,9 +415,9 @@ aa_ma_deps() {
     # A padded tasks.md must not hang a command. coreutils `timeout` where present
     # (stock macOS lacks it); AA_MA_DEPS_TIMEOUT seconds, default 30.
     if command -v timeout >/dev/null 2>&1; then
-        timeout "${AA_MA_DEPS_TIMEOUT:-30}" uv run --quiet --project "$root" python -m aa_ma.deps "$@"
+        timeout "${AA_MA_DEPS_TIMEOUT:-30}" uv run --quiet --project "$root" python -I -m aa_ma.deps "$@"
     else
-        uv run --quiet --project "$root" python -m aa_ma.deps "$@"
+        uv run --quiet --project "$root" python -I -m aa_ma.deps "$@"
     fi
 }
 
@@ -417,7 +430,7 @@ aa_ma_deps() {
 # -----------------------------------------------------------------------------
 aa_ma_lint_views() {
     local root out rc
-    root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
+    root="$(_aa_ma_forge_root)"
     if ! command -v uv >/dev/null 2>&1; then
         echo "BLOCKED: aa-ma-lint-views needs uv on PATH and it is missing — refusing, not skipping" >&2
         return 127

@@ -140,7 +140,7 @@ Environment variables, all optional, operator-set (defaults and validation: the 
 - `CI_POLL_TIMEOUT`: the CI watch cap.
 - `CI_APPEAR_TIMEOUT_S` and `CI_APPEAR_INTERVAL_S`: the wait for checks to appear.
 - `AA_MA_PLAN_DIR`: adds the plan context line.
-- `AA_MA_FOOTER_HELPER`: the footer helper for the auto-fix commit; else the repo's copy,
-  else `${CLAUDE_HOME:-~/.claude}/hooks/lib/aa-ma-footer.sh`, else `[ad-hoc]`.
+- `AA_MA_FOOTER_HELPER`: the footer helper for the auto-fix commit; else the copy in the
+  forge `sdm.sh` itself lives in, else `[ad-hoc]`. Never the working repo's copy.
 
 History: the stage-block design this replaces is ADR-0008; why one script is ADR-0024.

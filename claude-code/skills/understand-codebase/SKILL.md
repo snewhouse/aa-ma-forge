@@ -313,7 +313,8 @@ living_doc() {
   fi
   local codemem=(uv run --quiet --project "${AA_MA_ROOT}")
   local own
-  own=$("${codemem[@]}" python -c 'from pathlib import Path; from codemem.draw.views import STAMP_RE, registered_paths
+  # -I: `-c` would put the target repo (cwd) first on sys.path, ahead of the forge's codemem
+  own=$("${codemem[@]}" python -I -c 'from pathlib import Path; from codemem.draw.views import STAMP_RE, registered_paths
 r = Path.cwd()
 for p in registered_paths(r):
     if p.is_file() and not STAMP_RE.match((p.read_text(encoding="utf-8", errors="replace").splitlines() or [""])[0]):

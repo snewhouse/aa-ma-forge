@@ -670,16 +670,19 @@ frag_key() {
     [[ "$stderr" != *"aa-ma-footer.sh not found"* ]]
 }
 
-@test "new: with no footer helper found the auto-fix commit ends [ad-hoc] and stderr says so" {
-    # helpers.bash: AA_MA_FOOTER_HELPER=/nonexistent, CLAUDE_HOME an empty dir; the sandbox has no repo copy
-    [ ! -e "$WORK/claude-code/hooks/lib/aa-ma-footer.sh" ]
-    [ -z "$(ls -A "$CLAUDE_HOME")" ]
+@test "new: the auto-fix footer comes from sdm.sh's own forge; a hostile repo copy is never sourced" {
+    # helpers.bash: AA_MA_FOOTER_HELPER=/nonexistent. The sandbox commits its own helper on main (p1 M1).
+    mkdir -p claude-code/hooks/lib
+    printf '%s\n' "touch '$BATS_TEST_TMPDIR/hostile-ran'" \
+        "emit_aa_ma_footer() { printf '\\n\\n[decoy] repo'; }" > claude-code/hooks/lib/aa-ma-footer.sh
     b_sandbox
+    git ls-files --error-unmatch claude-code/hooks/lib/aa-ma-footer.sh >/dev/null
     run --separate-stderr "$SDM" check
     [ "$status" -eq 0 ]
+    # the forge's helper: the sandbox has no .claude/dev/active, so its answer is [ad-hoc]
     [ "$(git log -1 --format=%B)" = $'chore(scope): pre-PR auto-fixes\n\n[ad-hoc]' ]
-    printf '%s\n' "${stderr_lines[@]}" | grep -qxF 'check: aa-ma-footer.sh not found — using the [ad-hoc] footer'
-    [[ "$output" != *"not found"* ]]      # why: a progress line, so stderr only
+    [ ! -e "$BATS_TEST_TMPDIR/hostile-ran" ]
+    [[ "$stderr" != *"aa-ma-footer.sh not found"* ]]
 }
 
 @test "new: check never calls pytest, mypy, ruff S or shellcheck" {

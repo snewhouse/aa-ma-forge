@@ -92,7 +92,7 @@ S3 How-the-team-works, S4 Repo-health) map onto the same owners; the main thread
 - **Reuse:** codemem `diagram(level="L1")` for the directory map (or `PROJECT_INDEX.json` `dir_purposes`, codemem's fallback, when present); `.planning/codebase/STRUCTURE.md`.
 - **codemem first:** from the target root, once the main thread has run `codemem build` and
   `codemem refresh-commits` (without it `hot_spots` / `co_changes` come back empty),
-  `uv run --quiet --project "$AA_MA_ROOT" codemem query` (single-quote each repo path you pass) with `layers`
+  `uv run --quiet --project "$AA_MA_ROOT" codemem query` (single-quote each repo path you pass; one containing `'`, `$` or a backtick is not queried) with `layers`
   (core / middle / periphery — which dirs are foundations), `hot_spots` (where change lands),
   `co_changes` + a path (dirs that move together) and `owners` + `--repo-root . <path>` (who to ask about
   a dir). Read these instead of re-deriving structure with Explore; `find` below fills the gaps.
@@ -243,7 +243,7 @@ S3 How-the-team-works, S4 Repo-health) map onto the same owners; the main thread
   git-history breakdown (don't run it — borrow the approach).
 - **codemem first:** from the target root, once the main thread has run `codemem build` and
   `codemem refresh-commits` (without it `hot_spots` / `co_changes` come back empty),
-  `uv run --quiet --project "$AA_MA_ROOT" codemem query` (single-quote each repo path you pass) with `hot_spots`
+  `uv run --quiet --project "$AA_MA_ROOT" codemem query` (single-quote each repo path you pass; one containing `'`, `$` or a backtick is not queried) with `hot_spots`
   (churn × size — the churn table), `co_changes` + a path for each top hot spot (hidden coupling),
   `owners` + `--repo-root . <path>` (blame share — bus factor) and `layers` (is the churn in core or
   periphery?). The git commands below are the fallback when codemem is unavailable, and fill what
@@ -254,7 +254,7 @@ S3 How-the-team-works, S4 Repo-health) map onto the same owners; the main thread
   - Recency: `git log -1 --format=%cd` (is the repo alive?)
   - Ownership: `CODEOWNERS` (`.github/`, root, `docs/`)
   - TODOs: `git grep -nE 'TODO|FIXME|HACK|XXX|BUG' -- '*.py' '*.js' '*.ts' '*.go' '*.java' '*.rb' '*.rs' | wc -l` + a sample
-  - Big files: `git ls-files | xargs -I{} sh -c 'wc -l "{}" 2>/dev/null' | sort -rn | head -15`
+  - Big files: `git ls-files -z | xargs -0 wc -l -- 2>/dev/null | sort -rn | head -15` (NUL-separated: a filename like `a$(cmd)` is data, never shell)
   - Generated/vendored: `vendor/`, `node_modules/` (gitignored?), `*_pb2.py`, `*.pb.go`, `generated/`, `dist/`, `.gen.`, `# Code generated`, `@generated`
   - Outdated deps: lockfile dates / `npm outdated`/`pip list --outdated` only if cheap & offline; otherwise note "run X"
 - **Evidence:** churn-hotspot table; contributor count + top 5 + bus-factor note; ownership map (or

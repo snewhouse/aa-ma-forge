@@ -19,7 +19,9 @@ milestone was a hand-written markdown parser whose accepted-string set was decid
 not measurement; ADR-0009 records what three reviews found in it. So bash asks, Python answers:
 `aa_ma_gate` is a launcher, not a parser; `aa-ma-gate` (`src/aa_ma/gate.py`) answers all seven
 questions over `grammar.py` + `enforce.py` + `plan_parsers.py` and refuses on ambiguity rather
-than choosing. The lib resolves repo-local first, so a clone that has not run install.sh works.
+than choosing. The lib comes from `${CLAUDE_HOME:-~/.claude}` only, never the working repo's tree:
+a repo that commits `claude-code/hooks/lib/aa-ma-parse.sh` would otherwise run inside the gate
+(p1-untrusted-repo-hardening M1). A clone that has not run install.sh is BLOCKED, not trusted.
 Exit codes fail closed: 0 one ACTIVE and every enforced field readable · 1 no ACTIVE ·
 2 unreadable (missing file, unclosed fence, invalid field, orphan sub-step) · 3 ambiguous
 (2+ ACTIVE, duplicate heading) · 127 the gate could not run (`aa_ma_gate` then prints only a

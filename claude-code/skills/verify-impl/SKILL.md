@@ -63,11 +63,9 @@ TASK_DIR=".claude/dev/active/$TASK_NAME"
 # ABORT — an empty block was previously reported downstream as
 # `Audit-Profile: MISSING`, which is the fail-open shape.
 MILESTONE_ID="M$N"
-for _cand in \
-  "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/hooks/lib/aa-ma-parse.sh" \
-  "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"; do
-  [ -f "${_cand}" ] && AA_MA_LIB="${_cand}" && break
-done
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [ -f "${_cand}" ]; then AA_MA_LIB="${_cand}"; fi
 # shellcheck source=/dev/null
 . "${AA_MA_LIB:?aa-ma-parse.sh not found — run scripts/install.sh}"
 

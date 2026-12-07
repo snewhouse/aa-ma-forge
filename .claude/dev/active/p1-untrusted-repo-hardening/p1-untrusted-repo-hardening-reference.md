@@ -11,6 +11,7 @@ _These are non-negotiable facts extracted from the plan (revision 4), the handov
 ### Trust Boundary
 
 - The hardening assumes Claude Code has **not** trusted the workspace. A trusted repo's committed `.claude/settings.json` can set `env` (`CLAUDE_HOME`, `AA_MA_LIB`, `PATH`, `GIT_DIR` …) and ship its own hooks; that is out of scope. Stated in `SECURITY.md` (M4.2). [valid: 2026-12-07]
+- Running the gate still runs the repo's own code where that is the point: fence 3's default `Test-Command` is `uv run pytest` (`tests-verified.sh:79`), which builds the repo and runs its conftest. M1 stops AA-MA's own code (libs, fence scripts, guard, footer, `aa_ma`/`codemem` packages, AA-MA CLIs) from being resolved from the repo; it does not make gating an untrusted repo safe. (§6.8 r1 INFO; SECURITY.md text in M4.2.) [valid: 2026-12-07]
 - Hooks warn and skip on a refused append (exit 0, stdout JSON untouched); gates, fence scripts, the 15 snippets and the chart-guard map import fail closed. [valid: 2026-12-07]
 - Residuals not fixed here (plan §8): Edit/Write tool writes follow symlinks (`TODOS.md`, P2); `sole-dev-merge/SKILL.md:14-17` runs the branch's own `sdm.sh` inside aa-ma-forge; shipped bash git calls just before `git commit` (e.g. `security-static-check.sh:169-180`) honour a tarball's `core.fsmonitor`; codemem `post-commit.sh:124` opens `<gitdir>/codemem-post-commit.lock` through a symlink without writing. [valid: 2026-12-07]
 
@@ -19,6 +20,20 @@ _These are non-negotiable facts extracted from the plan (revision 4), the handov
 - `scripts/install.sh` always installs `main` into the pinned plugin worktree `~/.local/share/codemem-plugin-wt` (ADR-0025, `install.sh:116`). Branch edits are never live; each milestone goes live at squash-merge plus `scripts/install.sh`. While this plan runs, each gate runs the previous milestone's merged code. [valid: 2026-12-07]
 - `aa-ma-plan-marker.sh` is installed as `~/.claude/hooks/lib/aa-ma-plan-marker.sh -> …/claude-code/hooks/aa-ma-plan-marker.sh`; it must source `aa-ma-log.sh` via `$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/aa-ma-log.sh`, as `aa-ma-chart-guard.sh:39` does (eng review finding 2). [valid: 2026-12-07]
 - Forge self-resolution pattern: `FORGE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../../.." && pwd)"`, as `code-intel-refresh.sh:46-49` does. [valid: 2026-12-07]
+
+### M1 Outcomes (facts for M2+)
+
+- `aa-ma-parse.sh` `_aa_ma_forge_root` (private, lazy): the forge root for the uv launchers (`_aa_ma_uv_kv_cli`, `aa_ma_deps`, `aa_ma_lint_views`), derived from `_aa_ma_parse_real` with `cd -P`. Without `readlink -f` it yields CLAUDE_HOME's parent and fails closed. M2's snippet lib loads and appends must not add a second root derivation. [valid: 2026-12-07]
+- Snippet lib-load shape (enforced by `aa-ma-gate-python.bats` parity, 7 sites): `AA_MA_LIB=""` / `_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"` / `if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi`. M2.4's 15 snippet lib loads use it verbatim. [valid: 2026-12-07]
+- `tests/test_lib_resolution.py` deny-list scanners over `claude-code/**/*.{md,sh}`:
+  - repo-tree paths (incl. non-own-forge `${VAR}/claude-code/`; own-forge vars `FORGE`, `FORGE_ROOT`, `_forge`, not `REPO_ROOT`)
+  - python `-m`/`-c`/`-`/stdin without `-I`
+  - `uv run` of AA-MA CLIs/python without `--project`
+  - xargs into `sh -c`
+  - "single-quote each" without the `'` exclusion; `--cmd "`
+  New shipped text must pass all of them. [valid: 2026-12-07]
+- The rules autoload ratchet is 20072 bytes; the rules are at 20055 after M1. Any rule addition in M2–M4 must stay within it. [valid: 2026-12-07]
+- Follow-ups: the `cd -P` sweep for `code-intel-refresh.sh:42-43` (M2.3), `predicted-vs-actual.sh:51-52` and codemem `post-commit.sh:43-44`. Sub-step 4.3 is the shell-quoting audit of the codebase-analysis skills. [valid: 2026-12-07]
 
 ### Shell APIs (new in M2)
 

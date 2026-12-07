@@ -271,6 +271,12 @@
    "src": "hook:security-static-check.sh"
   },
   {
+   "dst": "hook:aa-ma-parse.sh",
+   "kind": "hook",
+   "ref_class": "ON_DISK",
+   "src": "rule:aa-ma"
+  },
+  {
    "dst": "skill:aa-ma-chart",
    "kind": "skill",
    "ref_class": "ON_DISK",

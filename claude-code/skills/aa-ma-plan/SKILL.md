@@ -346,11 +346,9 @@ graph** — derived from tasks.md, never hand-authored — append it to plan.md'
 `## 13. Architecture View`, and fix every `UNRESOLVED_DEPENDENCY` before Step 5.7:
 
 ```bash
-for _cand in \
-  "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/hooks/lib/aa-ma-parse.sh" \
-  "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"; do
-  [[ -f "${_cand}" ]] && AA_MA_LIB="${_cand}" && break
-done
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
 # shellcheck source=/dev/null
 . "${AA_MA_LIB:?aa-ma-parse.sh not found — run scripts/install.sh}"
 aa_ma_deps graph "${TASK_DIR}/${TASK_NAME}-tasks.md"   # prints '### Milestone graph' + mermaid → append to §13

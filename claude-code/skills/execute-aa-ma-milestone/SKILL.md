@@ -56,11 +56,9 @@ See [context-and-todos.md](references/context-and-todos.md#45-quality-standards-
 
 ```bash
 TASKS_MD=".claude/dev/active/${TASK_NAME}/${TASK_NAME}-tasks.md"
-for _cand in \
-  "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/hooks/lib/aa-ma-parse.sh" \
-  "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"; do
-  [[ -f "${_cand}" ]] && AA_MA_LIB="${_cand}" && break
-done
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
 # shellcheck source=/dev/null
 [[ -n "${AA_MA_LIB:-}" ]] && . "${AA_MA_LIB}"
 aa_ma_deps advisory "${TASKS_MD}" 2>/dev/null || echo "(dependency advisory unavailable — continuing)"
@@ -88,11 +86,9 @@ true
    # variables reads them as empty when run in a fresh shell (the awk gate
    # failed exactly that way — "GATE was always empty").
    TASKS_MD=".claude/dev/active/${TASK_NAME}/${TASK_NAME}-tasks.md"
-   for _cand in \
-     "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/hooks/lib/aa-ma-parse.sh" \
-     "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"; do
-     [[ -f "${_cand}" ]] && AA_MA_LIB="${_cand}" && break
-   done
+   AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+   _cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+   if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
    # shellcheck source=/dev/null
    . "${AA_MA_LIB:?aa-ma-parse.sh not found — run scripts/install.sh}"
    STEP_KV=$(aa_ma_gate "${TASKS_MD}" --milestone "${MILESTONE_NUMBER}" --step "${STEP_ID}")
@@ -195,12 +191,10 @@ if [[ "${DIRTY_AA_MA}" -ne 0 ]]; then
 fi
 
 # --- Gate preamble: every reading below comes from the Python SSoT (ADR-0009) ---
-# bash asks, Python answers; repo-local lib first. Rationale: references/gate-fences.md.
-for _cand in \
-  "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/hooks/lib/aa-ma-parse.sh" \
-  "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"; do
-  [[ -f "${_cand}" ]] && AA_MA_LIB="${_cand}" && break
-done
+# bash asks, Python answers; installed lib only. Rationale: references/gate-fences.md.
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
 if [[ -z "${AA_MA_LIB:-}" ]]; then
   echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh."
   echo "Refusing to evaluate the gate with no way to run it:"
@@ -293,11 +287,9 @@ if ! [[ "${TASK_NAME:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ && "${TASK_NAME}" != *.
   exit 1
 fi
 TASK_DIR=".claude/dev/active/${TASK_NAME}"
-for _cand in \
-  "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/hooks/lib/aa-ma-parse.sh" \
-  "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"; do
-  [[ -f "${_cand}" ]] && AA_MA_LIB="${_cand}" && break
-done
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
 # shellcheck source=/dev/null
 . "${AA_MA_LIB:?aa-ma-parse.sh not found — run scripts/install.sh}"
 GATE_KV=$(aa_ma_gate "${TASK_DIR}/${TASK_NAME}-tasks.md") || {
@@ -357,11 +349,9 @@ See [gate-fences.md](references/gate-fences.md#fence-3--tests_verified) — inpu
 # Fence 3 — TESTS_VERIFIED. All logic is in the skill's scripts/tests-verified.sh (bats-tested).
 _s=skills/execute-aa-ma-milestone/scripts/tests-verified.sh
 TV=""   # never run an inherited TV
-# why: stderr dropped — outside a repo the first candidate is simply absent
-for _tv in "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/${_s}" \
-           "${CLAUDE_HOME:-${HOME}/.claude}/${_s}"; do
-  [[ -f "${_tv}" ]] && TV="${_tv}" && break
-done
+# The installed copy only, never the working repo's tree (p1 M1).
+_tv="${CLAUDE_HOME:-${HOME}/.claude}/${_s}"
+if [[ -f "${_tv}" ]]; then TV="${_tv}"; fi
 bash "${TV:?tests-verified.sh not found — run scripts/install.sh}" "${TASK_NAME:-}"
 ```
 
@@ -373,11 +363,9 @@ See [gate-fences.md](references/gate-fences.md#fence-4--impact_verified) and [im
 # Fence 4 — IMPACT_VERIFIED. All logic is in the skill's scripts/impact-verified.sh (bats-tested).
 _s=skills/execute-aa-ma-milestone/scripts/impact-verified.sh
 IV=""   # never run an inherited IV
-# why: stderr dropped — outside a repo the first candidate is simply absent
-for _iv in "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/${_s}" \
-           "${CLAUDE_HOME:-${HOME}/.claude}/${_s}"; do
-  [[ -f "${_iv}" ]] && IV="${_iv}" && break
-done
+# The installed copy only, never the working repo's tree (p1 M1).
+_iv="${CLAUDE_HOME:-${HOME}/.claude}/${_s}"
+if [[ -f "${_iv}" ]]; then IV="${_iv}"; fi
 bash "${IV:?impact-verified.sh not found — run scripts/install.sh}" "${TASK_NAME:-}"
 ```
 
@@ -410,11 +398,9 @@ Before marking the milestone COMPLETE and creating git checkpoint, execute this 
 # cannot drift; two awks could, which is why the old comment forbade this.
 TASK_DIR=".claude/dev/active/${TASK_NAME}"
 TASKS_MD="${TASK_DIR}/${TASK_NAME}-tasks.md"
-for _cand in \
-  "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/hooks/lib/aa-ma-parse.sh" \
-  "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"; do
-  [[ -f "${_cand}" ]] && AA_MA_LIB="${_cand}" && break
-done
+AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+if [[ -f "${_cand}" ]]; then AA_MA_LIB="${_cand}"; fi
 # shellcheck source=/dev/null
 . "${AA_MA_LIB:?aa-ma-parse.sh not found — run scripts/install.sh}"
 GATE_KV=$(aa_ma_gate "${TASKS_MD}") || {

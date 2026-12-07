@@ -181,4 +181,8 @@ _md_fence() {
     [ -s "$WORK/uv-project" ]                     # the stub uv ran and saw --project
     proj="$(cat "$WORK/uv-project")"
     [[ "$(cd -P "$proj" && pwd)" != "$(cd -P "$H" && pwd)"* ]] || { echo "project from cwd: $proj" >&2; false; }
+    # The fallback contract (§6.8 r3): install.sh links the lib FILE into a real hooks/lib/
+    # dir, so with no readlink -f the root is CLAUDE_HOME's parent — fixed, operator-owned,
+    # holds no forge, so the launcher fails closed. Pinned so "safe" cannot hide "anywhere".
+    [ "$(cd -P "$proj" && pwd)" = "$(cd -P "$CLAUDE_HOME/.." && pwd)" ]
 }

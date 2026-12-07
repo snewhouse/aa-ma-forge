@@ -51,6 +51,12 @@ UV_RUN_RE = re.compile(r"\buv run\b(.*?)\b(?:aa-ma-[a-z-]+|codemem|python[0-9.]*
 # `xargs … sh -c '… {} …'`: xargs pastes each input line (a repo filename) into the shell
 # script, so a committed `a$(cmd)` runs cmd; quoting "{}" does not stop `$(…)` (§6.8 r2).
 XARGS_SH_RE = re.compile(r"\bxargs\b[^|]*\b(?:ba)?sh\s+-c\s+(['\"]).*?\{\}.*?\1")
+# Agent instructions that quote repo data (§6.8 r3). Single quotes stop `$(…)` only until the
+# data holds a `'`: `'m'$(cmd)'.py'` runs cmd. So a "single-quote each … path" instruction
+# must name the `'` exclusion (understand-codebase/SKILL.md's rule), and a repo command is
+# never handed over in double quotes (`--cmd "<command>"` expands before the gate sees it).
+QUOTE_EACH_RE = re.compile(r"single-quote each", re.IGNORECASE)
+DOUBLE_QUOTED_CMD_RE = re.compile(r'--cmd\s+"')
 COMMENT_RE = re.compile(r"^\s*#")
 
 
@@ -106,6 +112,17 @@ def xargs_into_shell(text: str) -> list[tuple[int, str]]:
     ]
 
 
+def unsafe_repo_data_quoting(text: str) -> list[tuple[int, str]]:
+    """Lines telling the agent to single-quote repo data without the `'` exclusion, or to
+    pass a repo command in double quotes."""
+    return [
+        (n, line)
+        for n, line in enumerate(text.splitlines(), 1)
+        if (QUOTE_EACH_RE.search(line) and "`'`" not in line)
+        or DOUBLE_QUOTED_CMD_RE.search(line)
+    ]
+
+
 def _shipped_files() -> list[Path]:
     files = sorted(
         p for ext in ("*.md", "*.sh") for p in SHIPPED.rglob(ext) if p.is_file()
@@ -139,6 +156,11 @@ def test_python_m_is_isolated() -> None:
 def test_no_filename_pasted_into_a_shell() -> None:
     hits = _scan(xargs_into_shell)
     assert hits == [], "xargs pastes repo filenames into sh -c:\n" + "\n".join(hits)
+
+
+def test_repo_data_quoting_names_the_quote_exclusion() -> None:
+    hits = _scan(unsafe_repo_data_quoting)
+    assert hits == [], "repo data quoted without the ' exclusion:\n" + "\n".join(hits)
 
 
 def test_uv_run_names_the_project() -> None:
@@ -224,3 +246,14 @@ def test_uv_run_scanner_reports_fixture_lines() -> None:
         "# uv run aa-ma-gate x\n"  # 7: comment
     )
     assert [n for n, _ in uv_run_without_project(fixture)] == [1, 3, 5]
+
+
+def test_quoting_scanner_reports_fixture_lines() -> None:
+    fixture = (
+        "`codemem query` (single-quote each repo path you pass) with `layers`\n"  # 1: hit
+        "single-quote each path; one containing `'`, `$` or a backtick is not passed\n"  # 2: ok
+        'aa-ma-analysis run --repo <path> --cmd "<command>"\n'  # 3: hit
+        "aa-ma-analysis run --repo . --cmd '<c>' [--cmd …]\n"  # 4: ok
+        "Single-Quote Each name\n"  # 5: hit (case)
+    )
+    assert [n for n, _ in unsafe_repo_data_quoting(fixture)] == [1, 3, 5]

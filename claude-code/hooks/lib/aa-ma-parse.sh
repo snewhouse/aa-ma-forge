@@ -694,10 +694,6 @@ aa_ma_sha_behind() {
     printf '%s' "$n"
 }
 
-# -----------------------------------------------------------------------------
-# End of aa-ma-parse.sh
-# -----------------------------------------------------------------------------
-
 # aa_ma_trusted_toplevel — cwd's git toplevel, only when git was not steered (p1 M2). A repo-local
 # core.worktree (a tarball, an embedded gitdir) makes a nested .git claim an ancestor or another
 # project as its toplevel, whose AA-MA files a hook would then write. Accepted: the toplevel
@@ -730,3 +726,7 @@ aa_ma_trusted_toplevel() {
     [[ "${back}" == "${top}/.git" ]] || return 1
     printf '%s\n' "${top}"
 }
+
+# -----------------------------------------------------------------------------
+# End of aa-ma-parse.sh
+# -----------------------------------------------------------------------------

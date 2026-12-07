@@ -103,7 +103,8 @@ readonly STDIN_READ_TIMEOUT_S=2
 # a clone) can point it at another project, whose AA-MA files this hook would
 # then append to.
 root_of() {
-    git -C "$1" rev-parse --git-dir > /dev/null 2>&1 || return 1   # why: not a repo is the caller's case
+    # Inherited GIT_DIR / GIT_WORK_TREE dropped, as aa_ma_trusted_toplevel drops them.
+    env -u GIT_DIR -u GIT_WORK_TREE git -C "$1" rev-parse --git-dir > /dev/null 2>&1 || return 1   # why: not a repo is the caller's case
     # aa_ma_trusted_toplevel (aa-ma-parse.sh): the toplevel must contain <dir> and own its git dir
     (cd "$1" 2>/dev/null && aa_ma_trusted_toplevel) || return 2   # why: an unreadable dir is refused like a steered one
 }
@@ -144,8 +145,8 @@ if [ "$rc" -eq 0 ]; then
     ROOT=$top
     IN_REPO=1
 elif [ "$rc" -eq 2 ]; then
-    log_warn "$HOOK" "the git toplevel of $base is outside it or not a checkout (core.worktree?); using pwd, linked-worktree check skipped"
-    notices+=("the git toplevel of $base is outside it or not a checkout, so pwd was used and the linked-worktree check was skipped")
+    log_warn "$HOOK" "the git toplevel of $base is outside it or not its own checkout (a submodule, or a steered core.worktree); using pwd, linked-worktree check skipped"
+    notices+=("the git toplevel of $base is outside it or not its own checkout (a submodule, or a steered core.worktree), so pwd was used and the linked-worktree check was skipped")
 elif [ "$from_stdin" -eq 1 ]; then
     log_warn "$HOOK" "stdin cwd $cwd is not in a git repo; using pwd"
     notices+=("stdin cwd is not in a git repo, so pwd was used")

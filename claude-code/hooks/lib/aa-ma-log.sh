@@ -17,6 +17,8 @@
 # empty ROOT, a `..` component, a path outside ROOT (boundary-aware), any symlink strictly below
 # ROOT (FILE included), or an existing non-regular FILE. ROOT itself is never tested: a symlinked
 # ~/.claude or repo parent is the user's choice; what lies below it may come from a repo (p1 M2).
+# An absolute FILE must be spelled under ROOT as given or under its physical path: it is never
+# resolved itself, since resolving it would follow the very links being checked.
 #
 # Log file: ${CLAUDE_HOOK_LOG:-$HOME/.claude/logs/hooks.log} (the logging-and-comments contract);
 # with neither set, lines go to stderr — never to a shared directory.
@@ -174,7 +176,7 @@ aa_ma_append_target_ok() {
     case "/${file}/" in */../*) _aa_ma_append_refuse "${file}" "'..' in path"; return 1 ;; esac
     # why: a missing ROOT is reported by the refusal line, not by cd
     root_p="$(cd "${root}" 2>/dev/null && pwd -P)" || { _aa_ma_append_refuse "${file}" "ROOT not a directory"; return 1; }
-    root="${root%/}"
+    while [[ "${root}" == */ && "${root}" != / ]]; do root="${root%/}"; done   # `x//` is `x` (§6.8 M2 W1)
     case "${file}" in
         /*) f="${file}" ;;
         *) f="$(pwd -P)/${file}" ;;

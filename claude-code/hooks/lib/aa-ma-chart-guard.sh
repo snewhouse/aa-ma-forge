@@ -226,8 +226,12 @@ do_import() {  # <map> <task> <provenance>
     dest=".claude/dev/active/${task}/${task}-map.md"
     # Symlink pre-checks, before readlink -f resolves <provenance> and before anything moves.
     if aa_ma_is_disabled; then
-        echo "symlink pre-checks NOT run (AA_MA_HOOKS_DISABLE=1)"
+        echo "symlink pre-checks NOT run (AA_MA_HOOKS_DISABLE=1); the append itself is still checked"
     else
+        # <map> too: a committed link there would make readlink -f below hand mv an operator
+        # file outside the repo, which would then be staged (§6.8 M2 security W).
+        precheck "$top" "$1" || return 1
+        [ -f "$1" ] || { echo "refused: $1 is not a regular file"; return 1; }
         precheck "$top" "$prov" || return 1
         precheck "$top" "$top/$dest" || return 1
     fi

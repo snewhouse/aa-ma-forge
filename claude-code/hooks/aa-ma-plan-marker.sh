@@ -31,8 +31,16 @@ set -Eeuo pipefail
 
 # Installed as ~/.claude/hooks/lib/aa-ma-plan-marker.sh -> <forge>/claude-code/hooks/: resolve the
 # real path so lib/ is the forge's own (as the charting guard does).
+# why: 2>/dev/null — readlink -f is absent on old macOS; then a one-level readlink (install.sh
+# links straight to the forge file, possibly by a relative target), else the path as invoked
+if ! SELF="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null)" || [ -z "${SELF}" ]; then
+    SELF="${BASH_SOURCE[0]}"
+    if _link="$(readlink "${SELF}" 2>/dev/null)"; then   # why: not a link → keep the invoked path
+        case "${_link}" in /*) SELF="${_link}" ;; *) SELF="$(dirname "${SELF}")/${_link}" ;; esac
+    fi
+fi
 # shellcheck source=/dev/null
-. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/aa-ma-log.sh"
+. "$(dirname "${SELF}")/lib/aa-ma-log.sh"
 
 if [ "$#" -lt 3 ]; then
     printf 'aa-ma-plan-marker: usage: %s <slug> <phase_id> <status> [key=value ...]\n' "$(basename "$0")" >&2

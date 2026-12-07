@@ -7,7 +7,7 @@ Dispatch: 5 general-purpose agents, each following its `claude-code/agents/<name
 - CRITICAL: 3 findings (3 accepted, 0 disputed, 0 deferred)
 - WARNING: 3 findings
 - INFO: 15 findings
-- Overall: BLOCKED (v1) — remediation is Sub-step 1.4; §6.8 re-runs after it
+- Overall: BLOCKED (v1, v2) — remediation Sub-steps 1.4 and 1.5; §6.8 re-runs after 1.5
 
 | Agent                     | CRITICAL | WARNING | INFO | Verdict |
 |---------------------------|:--------:|:-------:|:----:|---------|
@@ -101,6 +101,36 @@ None.
 
 ---
 
+## Round 2 (window d1e144e5..6ff16f2e, delta 8b76a579..6ff16f2e)
+
+| Agent                     | CRITICAL | WARNING | INFO | Verdict |
+|---------------------------|:--------:|:-------:|:----:|---------|
+| code-reviewer             |    0     |    1    |  10  | WARN    |
+| security-auditor          |    1     |    2    |  4   | BLOCKED |
+| tdd-sequence-auditor      |    0     |    0    |  0   | PASS    |
+| context7-evidence-auditor |    0     |    0    |  0   | PASS    |
+| future-proofing-auditor   |    0     |    1    |  4   | WARN    |
+| TOTAL                     |    1     |    4    |  18  | BLOCKED |
+
+All three r1 CRITICALs fixed. The security auditor reproduced each against the new text with an old-text control; both r1 code-review WARNINGs are fixed (`cd -P`, corrected why). TDD: 1.4 RED 17ca8d5f precedes GREEN 12a50424/beb42aae.
+
+- [CRITICAL] (security) `agents/codebase-onboarding-health.md:47`, `understand-codebase/references/DIMENSIONS.md:257`: `git ls-files | xargs -I{} sh -c 'wc -l "{}"'` in the target repo executes a committed filename such as `a$(cmd)`. Predates M1 (29e106b7). Lead reproduced it; `git ls-files -z | xargs -0 wc -l --` does not execute.
+- [WARNING] (code-reviewer + future-proofing, independently) `tests/test_lib_resolution.py` `OWN_FORGE_VARS` allow-lists `REPO_ROOT`, but shipped `codemem/hooks/post-commit.sh:181` sets `REPO_ROOT` to the working repo; the scan only reads `claude-code/`, so the test-checkout reason does not apply. Lead verified (0 shipped uses today).
+- [WARNING] (security W1) `rules/aa-ma.md:39`: "from the installed `hooks/lib/aa-ma-parse.sh`" has no absolute path since the budget trim, so an agent could read it as cwd-relative.
+- [WARNING] (security W2) `hooks/lib/aa-ma-parse.sh:322` (`_aa_ma_uv_kv_cli`), and by lead sweep also `:399` (`aa_ma_deps`) and `:422`: `readlink -f` without fallback, so `dirname ""` = `.` and the root becomes 3 levels above the cwd. Reproduced by the auditor with a failing readlink shim. The lib already computes a safe `_aa_ma_parse_real` at `:74`.
+- [INFO] living_doc's `-I` is scanner-enforced only (no planted-codemem bats); scanner gaps with no instance (`uvx`, `uv tool run`, `uv --directory`, `--project "$(git rev-parse --show-toplevel)"`); unqualified "run scripts/install.sh" hints (follow-up: M4.2 docs); fence 3 `uv run pytest` already documented; rules budget at 20056/20072 (ratchet may be lowered to 20056); `unisolated_python_m` name lags its scope; one commit (12a50424) had the budget test red.
+
+### User Override Decisions (round 2)
+
+| Severity | Finding | Decision | Rationale |
+|---|---|---|---|
+| CRITICAL | `xargs -I{} sh -c 'wc -l "{}"'` over repo filenames | accept | Ste, 2026-12-07: fix in M1 (Sub-step 1.5) |
+
+The 3 WARNINGs are fixed in 1.5 as well (in M1 scope, verified).
+
+---
+
 ## Revision History
 
 - v1: 2026-12-07 — Initial impl review: 3 CRITICAL, 3 WARNING, 15 INFO → BLOCKED (3 accepted)
+- v2: 2026-12-07 — Re-run after 1.4: 1 CRITICAL, 4 WARNING, 18 INFO → BLOCKED (1 accepted; remediation 1.5)

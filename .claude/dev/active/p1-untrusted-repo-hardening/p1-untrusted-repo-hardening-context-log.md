@@ -103,3 +103,11 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
 - The lead verified each site and reproduced both python mechanisms in a scratch dir.
 - Decision (Ste, AskUserQuestion): all 3 **accept**; fix inside M1 as Sub-step 1.4, test-first (widen the scanner, then fix), then re-run §6.8.
 - Lesson candidate: a scanner pinned to the spellings found during planning re-implements "what puts cwd on sys.path" (L-079). The widened scanner covers every interpreter mode that does so.
+
+## [2026-12-07] §6.8 round 2 BLOCKED — Milestone 1: Installed-lib trust
+- All 3 r1 CRITICALs are confirmed fixed by reproduction against the new text.
+- New CRITICAL, pre-existing (29e106b7): `xargs -I{} sh -c 'wc -l "{}"'` over repo filenames runs `$(…)` in names. Ste: **accept**, fix in M1 (Sub-step 1.5).
+- WARNINGs fixed in the same sub-step:
+  - REPO_ROOT allowlist (shipped REPO_ROOT means the working repo).
+  - The rule's lib path became ambiguous after the budget trim (my own regression in beb42aae).
+  - Launcher roots in aa-ma-parse.sh re-run readlink -f without fallback.

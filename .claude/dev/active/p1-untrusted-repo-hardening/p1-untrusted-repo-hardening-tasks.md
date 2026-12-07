@@ -65,6 +65,14 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
   - Fix in beb42aae. After it: pytest 3535 passed/2 skipped (full), `aa-ma-parse.bats` 47/47 (the only bats suite that reads the rule; comment reference).
   - Follow-up, not in M1 Contract: the same inaccurate why and logical `cd` remain in `code-intel-refresh.sh:42-43` (M2 Contract), `predicted-vs-actual.sh:51-52` and codemem `post-commit.sh:43-44`. Apply the `cd -P` sweep in M2.3 (code-intel-refresh is already in scope there).
 
+### Sub-step 1.5: [§6.8 r2 remediation] filename injection, REPO_ROOT allowlist, rule path, launcher roots
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.4
+- Source: p1-untrusted-repo-hardening-impl-review.md v2 (CRITICAL accepted by Ste 2026-12-07; 3 WARNINGs)
+- Acceptance Criteria: RED first — `tests/test_lib_resolution.py` reports `xargs … sh -c` with `{}` inside the script (fixture + the 2 shipped sites), drops `REPO_ROOT` from `OWN_FORGE_VARS` (fixture `${REPO_ROOT}/claude-code/hooks/lib/x.sh` becomes a hit); a bats case runs `aa_ma_gate` with a failing `readlink` from a cwd 3 levels inside a hostile project and asserts its script never runs. GREEN — `codebase-onboarding-health.md:47` and `DIMENSIONS.md:257` use `git ls-files -z | xargs -0 wc -l --`; `rules/aa-ma.md:39` names `~/.claude/hooks/lib/aa-ma-parse.sh` (within the autoload ratchet); `aa-ma-parse.sh` `:322,:399,:422` derive root from `_aa_ma_parse_real` with `cd -P`. Full pytest + bats green; §6.8 re-run clean.
+- Result Log:
+
 ---
 
 ## Milestone 2: Safe appends

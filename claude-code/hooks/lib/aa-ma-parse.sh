@@ -319,7 +319,11 @@ aa_ma_gate() {
 _aa_ma_uv_kv_cli() {
     local prog="$1" root out rc
     shift
-    root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
+    # The forge that ships this file, from the path resolved once at source time (:74, which
+    # falls back to the sourced path); never `readlink -f` again here: when it fails, dirname ""
+    # is "." and the project would be three levels above the cwd (§6.8 r2). cd -P resolves a
+    # symlinked directory on the way.
+    root="$(cd -P "$(dirname "${_aa_ma_parse_real}")/../../.." && pwd)"
     if ! command -v uv > /dev/null 2>&1; then  # why: a presence probe; the BLOCKED line says it
         echo "BLOCKED: ${prog} needs uv on PATH and it is missing — refusing, not skipping" >&2
         return 127
@@ -396,7 +400,11 @@ aa_ma_has_gate_approval() {
 # -----------------------------------------------------------------------------
 aa_ma_deps() {
     local root
-    root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
+    # The forge that ships this file, from the path resolved once at source time (:74, which
+    # falls back to the sourced path); never `readlink -f` again here: when it fails, dirname ""
+    # is "." and the project would be three levels above the cwd (§6.8 r2). cd -P resolves a
+    # symlinked directory on the way.
+    root="$(cd -P "$(dirname "${_aa_ma_parse_real}")/../../.." && pwd)"
     if ! command -v uv >/dev/null 2>&1; then
         echo "aa_ma_deps: uv not on PATH — dependency check skipped" >&2
         return 127
@@ -419,7 +427,11 @@ aa_ma_deps() {
 # -----------------------------------------------------------------------------
 aa_ma_lint_views() {
     local root out rc
-    root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
+    # The forge that ships this file, from the path resolved once at source time (:74, which
+    # falls back to the sourced path); never `readlink -f` again here: when it fails, dirname ""
+    # is "." and the project would be three levels above the cwd (§6.8 r2). cd -P resolves a
+    # symlinked directory on the way.
+    root="$(cd -P "$(dirname "${_aa_ma_parse_real}")/../../.." && pwd)"
     if ! command -v uv >/dev/null 2>&1; then
         echo "BLOCKED: aa-ma-lint-views needs uv on PATH and it is missing — refusing, not skipping" >&2
         return 127

@@ -254,7 +254,7 @@ S3 How-the-team-works, S4 Repo-health) map onto the same owners; the main thread
   - Recency: `git log -1 --format=%cd` (is the repo alive?)
   - Ownership: `CODEOWNERS` (`.github/`, root, `docs/`)
   - TODOs: `git grep -nE 'TODO|FIXME|HACK|XXX|BUG' -- '*.py' '*.js' '*.ts' '*.go' '*.java' '*.rb' '*.rs' | wc -l` + a sample
-  - Big files: `git ls-files | xargs -I{} sh -c 'wc -l "{}" 2>/dev/null' | sort -rn | head -15`
+  - Big files: `git ls-files -z | xargs -0 wc -l -- 2>/dev/null | sort -rn | head -15` (NUL-separated: a filename like `a$(cmd)` is data, never shell)
   - Generated/vendored: `vendor/`, `node_modules/` (gitignored?), `*_pb2.py`, `*.pb.go`, `generated/`, `dist/`, `.gen.`, `# Code generated`, `@generated`
   - Outdated deps: lockfile dates / `npm outdated`/`pip list --outdated` only if cheap & offline; otherwise note "run X"
 - **Evidence:** churn-hotspot table; contributor count + top 5 + bus-factor note; ownership map (or

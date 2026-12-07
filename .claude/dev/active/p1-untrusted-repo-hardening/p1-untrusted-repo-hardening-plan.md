@@ -477,11 +477,28 @@ Files:
   Modify  packages/codemem-mcp/src/codemem/indexer.py   # discover_files: skip outward links (git + rglob paths), dedupe, count line
   Modify  claude-code/codemem/README.md                 # refresh-commits exit 2
   Modify  docs/codemem/install-zero-config.md
-  Create  docs/adr/NNNN-stamp-allows-overridden-git-keys.md
+  Create  docs/adr/0028-stamp-allows-overridden-git-keys.md
+  Modify  docs/adr/INDEX.md                             # 0028 row
   Modify  TODOS.md
   Modify  SECURITY.md                                   # rewrite :70; residual Edit/Write note
   Modify  CHANGELOG.md                                  # ## Unreleased
   Test    tests/codemem/test_indexer.py
+  # Sub-step 4.3 (added from M1 §6.8 after planning; Contract clarification 2026-12-07)
+  Modify  claude-code/agents/codebase-onboarding-health.md
+  Modify  claude-code/agents/codebase-onboarding-conventions.md
+  Modify  claude-code/agents/codebase-onboarding-synthesizer.md
+  Modify  claude-code/skills/understand-codebase/       # SKILL.md + references/: safe forms for repo data
+  Modify  claude-code/skills/assess-codebase/SKILL.md   # "not passed; record it as not_run"
+  Modify  claude-code/hooks/lib/aa-ma-parse.sh          # _aa_ma_parse_real absolute at source time
+  Modify  claude-code/hooks/pre-compact-aa-ma.sh        # worktree list drops inherited GIT_DIR
+  Modify  claude-code/skills/execute-aa-ma-milestone/scripts/predicted-vs-actual.sh   # cd -P
+  Test    tests/test_shell_quoting.py
+  Test    tests/test_lib_resolution.py
+  Test    tests/test_prompt_size.py                     # DEEPDIVE-TEMPLATES leaves TOC_ALLOWLIST
+  Test    tests/hooks/test_shell_quoting.bats
+  Test    tests/hooks/test_lib_resolution.bats
+  Test    tests/hooks/pre-compact.bats
+  Test    tests/hooks/predicted-vs-actual.bats
 ```
 
 ## Review Focus

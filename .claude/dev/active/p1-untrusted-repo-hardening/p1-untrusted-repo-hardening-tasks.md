@@ -105,7 +105,7 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 ---
 
 ## Milestone 2: Safe appends
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 1
 - Complexity: 45%
 - Gate: HARD
@@ -121,11 +121,11 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
 
 ### Sub-step 2.1: RED bats, then `aa_ma_append_target_ok` and `aa_ma_safe_append`
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: None
 - Acceptance Criteria: AC 2.1 — bats in `tests/hooks/aa-ma-log.bats` cover each refusal kind, `..`, `ROOT=/x/repo FILE=/x/repo-evil/f` (refused), symlinked ROOT alias (`/x/repo2 -> /x/repo` re-anchors), empty ROOT (refused), symlinked `~/.claude`, symlinked `CLAUDE_HOOK_LOG` dir, logical `$PWD` ROOT, path with spaces, relative FILE from a subdirectory, cwd through a symlinked parent, absent file under real dirs (ok), 0444 file (status 1), empty stdout on refusal; header names the two functions as the only non-zero returners.
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED first: 16 new cases in `tests/hooks/aa-ma-log.bats` failed (28-43). GREEN: `aa_ma_append_target_ok` + `aa_ma_safe_append` (+ private `_aa_ma_append_refuse`) in `aa-ma-log.sh`; header names them as the only non-zero returners. 44/44 bats (incl. a 17th case added for glob `*` and newline components, which caught two real bugs: `for part in ${rel}` globbing, and an unflattened reason line letting a repo newline forge a second stderr line). Mutation: boundary `"${root}"/*`→`"${root}"*` kills "boundary-aware"; `-L` check disabled kills 4. Neighbours: parse/pre-compact/plan-marker bats 90/90. shellcheck clean.
 
 ### Sub-step 2.2: Hooks warn and skip (pre-compact, plan-marker, aa-ma-log)
 - Status: PENDING

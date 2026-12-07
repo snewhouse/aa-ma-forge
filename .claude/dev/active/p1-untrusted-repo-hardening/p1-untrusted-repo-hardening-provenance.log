@@ -85,3 +85,4 @@
 [2026-12-07T18:48:14+00:00] DIAGRAM_VERIFIED — Milestone 3: codemem git isolation — edges=64 checked=64 phantom=0 unknown=0
 [2026-12-07T18:50:34+00:00] TESTS_VERIFIED — Milestone 3: codemem git isolation — passed=3609 cmd=uv run pytest
 [2026-12-07T18:52:56+00:00] CRITICAL_PATH_REVIEW — Milestone 3: codemem git isolation — hook-modification — files: src/aa_ma/gitutil.py (one line, stdin=subprocess.DEVNULL, keeping it identical bar docstring to its codemem twin per tests/test_gitutil_contract.py; covered by test_no_codemem_or_stamp_git_call_reads_our_stdin) — supersedes the 18:47:58 line, whose path token carried a trailing colon the gate does not match
+[2026-12-07T18:52:57+00:00] IMPACT_VERIFIED — Milestone 3: codemem git isolation — changed=22 predicted=17 cochange=0 unexplained=0 api_diff=aa_ma,codemem

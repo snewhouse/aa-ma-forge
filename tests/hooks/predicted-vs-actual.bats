@@ -202,3 +202,14 @@ EOF
     [ "$(_unpredicted)" = "old.py" ]
     [[ "$output" == *"cochange=1"* ]]
 }
+
+@test "run through the installed skill link with no readlink -f, it still finds the forge lib (p1 M4.3)" {
+    mkdir -p "$WORK/bin" "$WORK/claude-home/skills"
+    printf '#!/bin/sh\nexit 1\n' > "$WORK/bin/readlink"
+    chmod +x "$WORK/bin/readlink"
+    ln -s "$FORGE/claude-code/skills/execute-aa-ma-milestone" "$WORK/claude-home/skills/execute-aa-ma-milestone"
+    cd "$R"
+    PATH="$WORK/bin:$PATH" run --separate-stderr \
+        bash "$WORK/claude-home/skills/execute-aa-ma-milestone/scripts/predicted-vs-actual.sh" t
+    [[ "$stderr" != *"aa-ma-parse.sh not found"* ]] || { echo "$stderr" >&2; false; }
+}

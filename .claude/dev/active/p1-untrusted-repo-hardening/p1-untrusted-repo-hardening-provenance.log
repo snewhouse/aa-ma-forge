@@ -6,3 +6,5 @@
 [2026-12-07T10:44:26+00:00] PLAN_REVIEW — plan-eng-review FULL_REVIEW: 7 issues folded in
 [2026-12-07T10:44:26+00:00] PLAN_VERIFIED — automated, revision 4, PASS WITH WARNINGS (see verification.md)
 [2026-12-07T10:44:26+00:00] AA-MA artifacts created
+[2026-12-07T11:22:43+00:00] M1 START — branch feat/p1-m1-lib-trust from d1e144e5; preconditions E1-E6 re-run OK; Tier 2 validator skipped (no aa-ma-validator agent type registered)
+[2026-12-07T11:22:43+00:00] Sub-step 1.1 COMPLETE — RED: pytest 2 failed (14 + 2 sites), bats 6 entry points each leave own marker; self-tests green

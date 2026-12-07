@@ -3,7 +3,7 @@
 _Hierarchical Task Planning roadmap with dependencies and state tracking._
 
 ## Milestone 1: Installed-lib trust
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: None
 - Complexity: 35%
 - Gate: HARD
@@ -18,11 +18,11 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
 
 ### Sub-step 1.1: RED tests — lib-resolution scanner and hostile-files bats
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: None
 - Acceptance Criteria: AC 1.1 — `tests/test_lib_resolution.py` fails RED with 14 repo-tree matches and 2 un-isolated `python -m` code lines (comments `:19,:391` excluded), each test with a negative self-test; `tests/hooks/test_lib_resolution.bats` plants hostile `aa-ma-parse.sh`, `aa-ma-chart-guard.sh`, `aa-ma-footer.sh`, `tests-verified.sh`, `impact-verified.sh` and repo-root `aa_ma/__init__.py` and drives the 5 entry points (harnesses: `_run_fence` in `test_tests_verified.bats`; `tests/hooks/aa-ma-footer.bats:171,179`).
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED proven. `uv run pytest tests/test_lib_resolution.py`: 2 failed, 2 passed. `test_no_repo_tree_candidate` lists exactly the 14 reference.md sites; `test_python_m_is_isolated` lists `aa-ma-parse.sh:405,407` (comments excluded); both fixture self-tests pass. Deviation (L-079): the `python -m` regex is wider than the plan's, so `-X utf8`, `-W ignore`, `python3.13` and combined `-sIB` cannot hide a run; 10-line fixture. `bats tests/hooks/test_lib_resolution.bats`: 2 self-tests ok, 6 entry points not ok, each leaving its own marker (fence_init→parse, sdm_footer→footer, fence 3→tv, fence 4→iv, chart guard→guard, aa_ma_deps check→py). Addition: fence 4 (`SKILL.md:377`) is driven too, so the impact-verified marker is exercised (6 entry points, not 5).
 
 ### Sub-step 1.2: Scripts resolve from their own real path; `aa_ma_deps` isolated
 - Status: PENDING

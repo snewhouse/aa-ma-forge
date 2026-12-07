@@ -74,3 +74,4 @@
 [2026-12-07T17:57:40+00:00] Sub-step 3.2 COMPLETE — stamp accepts overridden keys + remote.*.glab-resolved; RED 6aff8503 → GREEN; tests/analysis 574 passed
 [2026-12-07T18:01:15+00:00] Sub-step 3.3 COMPLETE — codemem.safety git-config twin + stamp UnsafeRepo.key_classes; RED 8edb750e → GREEN; parity 133, codemem 1143, import contracts 9/0
 [2026-12-07T18:10:24+00:00] Sub-step 3.4 COMPLETE — GitMiner/tools/CLI/views/server wired to codemem.safety; RED 8bcfebbc → GREEN; codemem 1159, perf rc 0
+[2026-12-07T18:10:47+00:00] CODE_INTEL_REFRESH — Milestone 3: codemem git isolation — codemem=31c91064139b736fa1aa5713cf42d4e6817e948c graphify=31c91064139b736fa1aa5713cf42d4e6817e948c

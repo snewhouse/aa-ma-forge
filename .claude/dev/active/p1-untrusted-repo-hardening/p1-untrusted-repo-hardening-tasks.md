@@ -181,6 +181,11 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
   - AC 3.4: `GitMiner.__init__` checks once; blame is `blame --no-textconv --line-porcelain HEAD -- <rel>` (scope change after M3.1, Ste 2026-12-07: second guard against attribute drivers; uncommitted lines no longer count); `owners`/`symbol_history` return the `unsafe_repo` envelope (no config value); `refresh-commits` exits 2, commits count unchanged; `hot_spots`/`co_changes` keep empty-table payload; symbol tools return ≥ 1 result; `core.hooksPath` fixture `owners` ≥ 1 row; `uv run pytest -m perf` exits 0.
   - Milestone goal (plan §3): 0 config-named commands run under codemem's git-history calls; allowlisted/overridden repos keep full results.
 - Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
+- Impact-Explained: claude-code/codemem/mcp/server.py — the plugin server merged `{**result, **fresh}`, overwriting the `unsafe_repo` freshness AC 3.4 requires owners/symbol_history to return; it now keeps a tool's own verdict when the result carries `stale_reason` (server-level test)
+- Impact-Explained: tests/codemem/test_draw_check.py — AC 3.4's `views.py:279` regression: `_head_sha` ignores an inherited GIT_DIR
+- Impact-Explained: tests/codemem/test_mcp_server_integration.py — AC 3.4 regression through the server: owners' `unsafe_repo` envelope survives the freshness merge
+- Impact-Explained: packages/codemem-mcp/src/codemem/incremental.py — Contract row conditional ("only if M3.1 marks a plumbing vector `ran`"); M3.1: 0 of 90 plumbing cells ran, so unchanged
+- Impact-Explained: packages/codemem-mcp/src/codemem/indexer.py — same conditional row; unchanged for the same reason
 
 ### Sub-step 3.1: Prototype — git attack matrix (Prototype-Required: YES)
 - Status: COMPLETE

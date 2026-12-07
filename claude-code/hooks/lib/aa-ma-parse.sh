@@ -75,6 +75,17 @@ _aa_ma_parse_real="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null)" || _aa_ma_par
 # shellcheck disable=SC1091  # why: the path is computed at runtime; aa-ma-log.bats covers the source
 . "${_aa_ma_parse_real%/*}/aa-ma-log.sh"
 
+# _aa_ma_forge_root — stdout: the forge checkout the uv launchers below pass as --project.
+#   Derived from _aa_ma_parse_real (resolved once above), never from the cwd and never from a
+#   second `readlink -f` (a failed one gives dirname "" = ".", i.e. a project three levels above
+#   the cwd; §6.8 r2). With readlink -f this is the forge. Without it (macOS < 12.3)
+#   _aa_ma_parse_real is the installed per-file link, so the root is CLAUDE_HOME's parent: fixed,
+#   operator-owned, no forge there, so the launcher fails closed (BLOCKED) rather than running
+#   anything the working repo controls. Called lazily, so sourcing adds no fork (hot path).
+_aa_ma_forge_root() {
+    cd -P "$(dirname "${_aa_ma_parse_real}")/../../.." && pwd
+}
+
 # -----------------------------------------------------------------------------
 # aa_ma_is_disabled — returns 0 (true) if the master kill switch is set.
 # -----------------------------------------------------------------------------
@@ -319,11 +330,7 @@ aa_ma_gate() {
 _aa_ma_uv_kv_cli() {
     local prog="$1" root out rc
     shift
-    # The forge that ships this file, from the path resolved once at source time (:74, which
-    # falls back to the sourced path); never `readlink -f` again here: when it fails, dirname ""
-    # is "." and the project would be three levels above the cwd (§6.8 r2). cd -P resolves a
-    # symlinked directory on the way.
-    root="$(cd -P "$(dirname "${_aa_ma_parse_real}")/../../.." && pwd)"
+    root="$(_aa_ma_forge_root)"
     if ! command -v uv > /dev/null 2>&1; then  # why: a presence probe; the BLOCKED line says it
         echo "BLOCKED: ${prog} needs uv on PATH and it is missing — refusing, not skipping" >&2
         return 127
@@ -400,11 +407,7 @@ aa_ma_has_gate_approval() {
 # -----------------------------------------------------------------------------
 aa_ma_deps() {
     local root
-    # The forge that ships this file, from the path resolved once at source time (:74, which
-    # falls back to the sourced path); never `readlink -f` again here: when it fails, dirname ""
-    # is "." and the project would be three levels above the cwd (§6.8 r2). cd -P resolves a
-    # symlinked directory on the way.
-    root="$(cd -P "$(dirname "${_aa_ma_parse_real}")/../../.." && pwd)"
+    root="$(_aa_ma_forge_root)"
     if ! command -v uv >/dev/null 2>&1; then
         echo "aa_ma_deps: uv not on PATH — dependency check skipped" >&2
         return 127
@@ -427,11 +430,7 @@ aa_ma_deps() {
 # -----------------------------------------------------------------------------
 aa_ma_lint_views() {
     local root out rc
-    # The forge that ships this file, from the path resolved once at source time (:74, which
-    # falls back to the sourced path); never `readlink -f` again here: when it fails, dirname ""
-    # is "." and the project would be three levels above the cwd (§6.8 r2). cd -P resolves a
-    # symlinked directory on the way.
-    root="$(cd -P "$(dirname "${_aa_ma_parse_real}")/../../.." && pwd)"
+    root="$(_aa_ma_forge_root)"
     if ! command -v uv >/dev/null 2>&1; then
         echo "BLOCKED: aa-ma-lint-views needs uv on PATH and it is missing — refusing, not skipping" >&2
         return 127

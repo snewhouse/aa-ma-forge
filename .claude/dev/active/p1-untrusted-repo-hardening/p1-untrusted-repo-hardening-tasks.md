@@ -3,7 +3,7 @@
 _Hierarchical Task Planning roadmap with dependencies and state tracking._
 
 ## Milestone 1: Installed-lib trust
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: None
 - Complexity: 35%
 - Gate: HARD

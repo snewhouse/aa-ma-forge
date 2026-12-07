@@ -118,3 +118,22 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
 - Circuit breaker: each round's full-tree sweep surfaced a new pre-existing item of a class different from M1's lib-trust fix, so the review was not converging.
 - Decision (Ste, AskUserQuestion): fix this one in M1 (Sub-step 1.6, with the code-reviewer's 3 WARNINGs), and add **Sub-step 4.3**, a whole-surface shell-quoting audit of the codebase-analysis skills. §6.8 round 4 is scoped to M1's delta; further pre-existing findings go to 4.3.
 - Scope change: M4 gains Sub-step 4.3. The M4 Contract will need rows for the audited files when M4 is planned in detail.
+
+## [2026-12-07] GATE APPROVAL: Milestone 1: Installed-lib trust
+- Gate: HARD
+- Approved by: Ste (AskUserQuestion, 2026-12-07)
+- Criteria verified: 5/5 (AC 1.1 scanners, AC 1.1 hostile-repo bats, AC 1.2, AC 1.3, milestone goal + CRITICAL_PATH_REVIEW)
+- Evidence: pytest 3539 passed; bats 943/943 at 2c5ad693; §6.7 fences PASS (TESTS_VERIFIED 3539, IMPACT_VERIFIED unexplained=0, DIAGRAM 64/64); §6.8 v4 PASS (0 CRITICAL / 0 WARNING); double-check report .claude/reports/double-check/2026-12-07T131345Z-p1-untrusted-repo-hardening-milestone-1.md
+- Decision: APPROVED
+
+## [2026-12-07] Milestone Completion: Milestone 1: Installed-lib trust
+- Status: COMPLETE (HARD gate approved by Ste)
+- Key outcome: shipped AA-MA code no longer sources or runs AA-MA code from the working repo:
+  - fence_init and sdm_footer use their own forge (`cd -P`); `aa_ma_deps` runs `-I`; the 12 snippet loops read CLAUDE_HOME only.
+  - §6.8 remediations: the rule asks the installed gate; living_doc and the assess probe run `python -I`; no filenames go into `sh -c`; quote-breaking repo paths are skipped; the launcher root comes from one helper.
+- Artifacts:
+  - Modified: claude-code/hooks/lib/aa-ma-parse.sh, execute-aa-ma-milestone/{scripts/fence-common.sh,SKILL.md,references/gate-fences.md}, sole-dev-merge/{scripts/sdm.sh,SKILL.md}, the aa-ma-chart, aa-ma-plan (+phase-1-context), plan-verification, verify-impl, understand-codebase (+DIMENSIONS) and assess-codebase skills, agents/codebase-onboarding-health.md, rules/aa-ma.md, docs/architecture/*, tests/golden/plugin-surface.json.
+  - Tests: new tests/test_lib_resolution.py and tests/hooks/test_lib_resolution.bats; edited aa-ma-footer.bats, sdm/check.bats, aa-ma-gate-python.bats, test_diagram_verified.bats.
+- Tests: pytest 3539 passed / 2 skipped; bats 943/943 (at 2c5ad693); §6.7 fences PASS; §6.8 v4 PASS after 3 BLOCKED rounds (5 CRITICALs accepted and fixed).
+- Skills used: execute-aa-ma-milestone, impact-analysis, verify-impl (5 spec-driven agents × 4 rounds), double-check. Lessons applied: L-079 (scanner fixtures per form), L-080/L-081 (verify agent claims), L-1352 (corrected an inferred count in provenance), L-073 (Status + Result Log in one edit).
+- Next: close-out (PR, CI, squash-merge with Ste's go-ahead, install.sh), then Milestone 2. Dependencies: Milestone 1.

@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import indexer
-from ..safety import safe_git_env
+from ..safety import CHECK_TIMEOUT_S, safe_git_env
 from . import captions as cap
 from . import io_sinks
 from .cut import Level, cut
@@ -282,8 +282,10 @@ def _head_sha(repo_root: Path) -> str:
             text=True,
             check=True,
             env=safe_git_env(),  # an inherited GIT_DIR must not name another repo's HEAD (p1 M3)
+            stdin=subprocess.DEVNULL,
+            timeout=CHECK_TIMEOUT_S,  # a FIFO .git/config must not hang `codemem draw` (§6.8 M3)
         ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return NO_SHA
     return out or NO_SHA
 

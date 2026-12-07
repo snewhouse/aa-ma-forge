@@ -119,6 +119,7 @@ GIT_LOCATION = frozenset(
         "GIT_NOGLOB_PATHSPECS",
         "GIT_ICASE_PATHSPECS",
         "GIT_CONFIG_PARAMETERS",  # `git -c` from the caller: could set core.fsmonitor
+        "GIT_CONFIG",  # redirects `git config --list` to another file, blinding the check
     }
 )
 

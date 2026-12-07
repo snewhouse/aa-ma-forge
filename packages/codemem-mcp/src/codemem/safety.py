@@ -339,11 +339,14 @@ GIT_LOCATION = frozenset(
         "GIT_NOGLOB_PATHSPECS",
         "GIT_ICASE_PATHSPECS",
         "GIT_CONFIG_PARAMETERS",
+        "GIT_CONFIG",  # redirects `git config --list` to another file (§6.8 M3 security INFO)
     }
 )
 # The user's global/system config may define drivers the repo's .gitattributes could select.
 _ISOLATED_CONFIG = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 # The check's own git calls (rev-parse, config --list): a FIFO in a hostile config would block.
+# Deliberately a tenth of stamp's GIT_TIMEOUT_S (300): codemem runs it inside interactive MCP
+# tool calls, not a batch assessment.
 CHECK_TIMEOUT_S = 30.0
 # A worktree's `gitdir` back-reference is one short path.
 _BACKREF_MAX_BYTES = 4096
@@ -373,6 +376,7 @@ def _run(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
             text=True,
             check=False,
             env=safe_git_env(),
+            stdin=subprocess.DEVNULL,  # never our stdin: the MCP server talks JSON-RPC on it (§6.8 M3)
             timeout=CHECK_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
@@ -414,26 +418,24 @@ def _is_worktree_of(root: str, git_dir: str, common: str) -> bool:
     )
 
 
-def _toplevel(repo: Path) -> Path:
-    """The toplevel containing ``repo``, else ``repo`` itself.
+def _containment_root(repo: Path) -> str:
+    """The directory the repo's git dir must sit in.
 
-    A steered ``core.worktree`` makes ``--show-toplevel`` name another directory (or fail); then
-    the given path is checked as is, so the config check refuses it naming ``core.worktree``,
-    exactly as stamp does (stamp is always handed the toplevel).
+    The toplevel when it contains ``repo`` (a subdirectory was given), else ``repo`` itself. Only containment uses it. Every check reads the repo as given (``git -C repo``), the view
+    GitMiner mines: reading the toplevel's config instead let a ``core.worktree`` steered at a
+    clean ancestor launder a hostile repo (§6.8 M3 security W1). Steering needs a
+    ``core.worktree`` key in the config that is read, and that key is refused.
     """
     out = _run(repo, "rev-parse", "--show-toplevel")
     top = out.stdout.strip()
-    if (
-        out.returncode == 0
-        and top
-        and _inside(os.path.realpath(top), os.path.realpath(repo))
-    ):
-        return Path(top)
-    return repo
+    real = os.path.realpath(repo)
+    if out.returncode == 0 and top and _inside(os.path.realpath(top), real):
+        return os.path.realpath(top)
+    return real
 
 
 def _check_git_dir(repo: Path) -> Path:
-    """The repo's common git dir; refuses one that is not the repo's own (stamp._check_git_dir)."""
+    """The repo's common git dir; refuses one outside its containment root (stamp._check_git_dir)."""
     out = _run(
         repo,
         "rev-parse",
@@ -445,7 +447,7 @@ def _check_git_dir(repo: Path) -> Path:
     lines = out.stdout.splitlines()  # rev-parse echoes --end-of-options as a last line
     if out.returncode != 0 or len(lines) < 2:
         raise UnsafeRepo(f"{repo}: cannot resolve its git dir")
-    root = os.path.realpath(repo)
+    root = _containment_root(repo)
     git_dir, common = (os.path.realpath(p) for p in lines[:2])
     if (_inside(root, git_dir) and _inside(root, common)) or _is_worktree_of(
         root, git_dir, common
@@ -470,17 +472,24 @@ def check_git_config(repo: Path) -> None:
     """Refuse a repo whose git config could make codemem's git calls run commands.
 
     Refused: a key outside SAFE_GIT_CONFIG and OVERRIDDEN_KEYS in the local, worktree or any
-    submodule's config, or a git dir that is not the repo's own. ``repo`` may be a subdirectory: it is normalised to the toplevel (with the scrubbed env)
-    first. Raises :class:`UnsafeRepo`; the message names key classes, never values.
+    submodule's config; a submodule config that is not a regular file; a git dir outside the
+    repo. ``repo`` may be a subdirectory. A directory git cannot open as a repo passes: git then
+    reads no repo config (codemem indexes non-git projects; §6.8 M3 code W2). Raises
+    :class:`UnsafeRepo`; the message names key classes, never values.
     """
-    top = _toplevel(Path(repo))
-    common_dir = _check_git_dir(top)
-    entries = _config_keys(top, "--show-scope")
+    repo = Path(repo)
+    if _run(repo, "rev-parse", "--git-dir").returncode != 0:
+        return
+    common_dir = _check_git_dir(repo)
+    entries = _config_keys(repo, "--show-scope")
     found = {
         k for scope, k in zip(entries[::2], entries[1::2]) if scope in _TARGET_SCOPES
     }
     for module in common_dir.glob("modules/**/config"):
-        found |= set(_config_keys(top, "--file", str(module))) - _SUBMODULE_KEYS
+        # A link (e.g. to /dev/stdin) or FIFO would hand git something other than a config file.
+        if module.is_symlink() or not module.is_file():
+            raise UnsafeRepo(f"{repo}: a submodule config is not a regular file")
+        found |= set(_config_keys(repo, "--file", str(module))) - _SUBMODULE_KEYS
     unsafe = sorted(
         {
             _key_class(k)
@@ -490,6 +499,6 @@ def check_git_config(repo: Path) -> None:
     )
     if unsafe:
         raise UnsafeRepo(
-            f"{top}: its git config sets keys outside the safe list ({', '.join(unsafe)})",
+            f"{repo}: its git config sets keys outside the safe list ({', '.join(unsafe)})",
             unsafe,
         )

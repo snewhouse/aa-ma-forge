@@ -125,6 +125,7 @@ class GitMiner:
             text=True,
             timeout=timeout,
             env=safe_git_env(),  # no inherited repo location; fsmonitor/hooks/showSignature off (p1 M3)
+            stdin=subprocess.DEVNULL,  # never the MCP server's JSON-RPC stdin (§6.8 M3)
         )
 
     # -----------------------------------------------------------------

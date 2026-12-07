@@ -35,6 +35,15 @@ _These are non-negotiable facts extracted from the plan (revision 4), the handov
 - The rules autoload ratchet is 20072 bytes; the rules are at 20055 after M1. Any rule addition in M2–M4 must stay within it. [valid: 2026-12-07]
 - Follow-ups: the `cd -P` sweep for `code-intel-refresh.sh:42-43` (M2.3), `predicted-vs-actual.sh:51-52` and codemem `post-commit.sh:43-44`. Sub-step 4.3 is the shell-quoting audit of the codebase-analysis skills. [valid: 2026-12-07]
 
+### M2 Outcomes (facts for M3+)
+
+- `aa_ma_append_target_ok ROOT FILE` / `aa_ma_safe_append ROOT FILE TEXT` (`aa-ma-log.sh`) are the only append path for AA-MA logs; `tests/test_append_sites.py` pins 0 raw `>>` appends (deny-list) and `bash -n` on every snippet block. ROOT trailing slashes collapse; an absolute FILE is matched by spelling (under ROOT or its physical path), never resolved. [valid: 2026-12-07]
+- 24 append sites, not 23: codemem `post-commit.sh` refresh.log (`log_line`) also goes through the helper (worker-only, after the lib load); its index dir (ROOT) keeps its own `-L` check. [valid: 2026-12-07]
+- `aa_ma_trusted_toplevel` (`aa-ma-parse.sh`) refuses submodules as well as steered `core.worktree` / forged `.git` (no back-link); pre-compact then uses $PWD and says "a submodule, or a steered core.worktree". [valid: 2026-12-07]
+- chart-guard import prechecks `<map>`, `<provenance>` and `$top/<dest>` before `readlink -f`/`mkdir`/`mv`; under `AA_MA_HOOKS_DISABLE=1` all three are skipped (the final append is still checked). [valid: 2026-12-07]
+- plan-marker exits 0 with one stderr line on a refused/failed append (was non-zero); works without `readlink -f` through a one-level (possibly relative) install link. [valid: 2026-12-07]
+- Process rule from §6.8 (L-082): RED tests are committed on their own before the implementation commit. [valid: 2026-12-07]
+
 ### Shell APIs (new in M2)
 
 | Function | Lib | Signature / contract | Notes |

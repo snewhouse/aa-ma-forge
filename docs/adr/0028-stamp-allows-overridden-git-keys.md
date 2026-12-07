@@ -1,0 +1,43 @@
+# 0028. The Git Stamp Allows the Keys It Overrides
+
+**Status:** Implemented
+**Date:** 2026-12-07
+**Deciders:** Ste
+**Tags:** `security`, `git`, `codemem`, `analysis`
+**Plan:** p1-untrusted-repo-hardening Milestone 3 (M3.1 prototype `prototype/codemem-git-vectors`, M3.2, M3.4).
+
+## Context and Problem Statement
+
+`aa_ma.analysis.stamp` refuses a target repo whose own git config (local, worktree or a
+submodule's) sets any key outside `SAFE_GIT_CONFIG`, because four review rounds each found a
+key that makes git run a command (filters, diff drivers, `gpg.program`, `core.fsmonitor`, …).
+M3 copied the model into codemem (`codemem.safety`). The allowlist also refused repos that set
+`core.fsmonitor` or `core.hooksPath` — common in real checkouts — even though every stamp and
+codemem git call already overrides those keys at command scope (`GIT_OVERRIDES`). Should a key
+we override be a reason to refuse?
+
+## Decision Drivers
+
+- No config-named command may run under an analysis or codemem git call.
+- Real repos (hooks managers, fsmonitor daemons, glab clones) should keep full results.
+- The allowlist must stay closed: a new key is refused until someone shows it is inert.
+
+## Considered Options
+
+1. **Allow keys in `GIT_OVERRIDES` (`OVERRIDDEN_KEYS`), plus inert `remote.<name>.glab-resolved`** (chosen).
+2. Keep refusing them: safe, but refuses common repos for keys that cannot take effect.
+3. Switch to a deny-list of command-running keys: rejected, it is what the four review rounds kept breaking.
+
+## Decision Outcome
+
+Option 1. `OVERRIDDEN_KEYS = {k.lower() for k, _ in GIT_OVERRIDES}` is exempt from the
+allowlist check in both twins; `glab-resolved` joins `SAFE_GIT_CONFIG`. The M3.1 matrix
+measured that `core.fsmonitor` and `log.showSignature` never ran under the override, and
+`glab-resolved` names no command. `tests/codemem/test_safety_parity.py` pins the twins together.
+
+## Consequences
+
+- Good: repos with a hooks manager or fsmonitor are analysed instead of refused.
+- Bad: the exemption is only as good as the override; dropping a key from `GIT_OVERRIDES` silently
+  removes its exemption too (intended: it is derived, not listed twice).
+- Neutral: other keys still refuse; `commit.gpgsign` and `core.worktree` keep their M3.1 verdicts.

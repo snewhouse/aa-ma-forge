@@ -203,7 +203,7 @@ codemem replay --from-wal       # rebuild DB from the JSONL WAL
 
 `codemem --help` enumerates the full surface. The CLI and the MCP server share the same underlying `codemem.mcp_tools.*` functions — no behaviour divergence.
 
-`codemem refresh-commits` exists because `co_changes`, `hot_spots`, and the cached portions of `owners`/`symbol_history` read from a separate `commits` + `commit_files` cache that the M2-placeholder `codemem refresh` does not populate. Run it once after install (and after batches of commits) to keep the git-mining tools alive. See [`docs/codemem/install-zero-config.md`](../../docs/codemem/install-zero-config.md) for the full sequence.
+`codemem refresh-commits` exists because `co_changes`, `hot_spots`, and the cached portions of `owners`/`symbol_history` read from a separate `commits` + `commit_files` cache that the M2-placeholder `codemem refresh` does not populate. Run it once after install (and after batches of commits) to keep the git-mining tools alive. It exits 2 (`unsafe_repo: <keys>` on stderr, nothing mined) when the repo's own git config sets a key that could make `git log` run a command. See [`docs/codemem/install-zero-config.md`](../../docs/codemem/install-zero-config.md) for the full sequence.
 
 ## What could make us abandon this
 

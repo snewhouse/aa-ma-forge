@@ -80,6 +80,14 @@ Output:
 codemem refresh-commits: inserted 128 commits (cap=500) — /home/you/.cache/codemem/<sha256 of the repo path>/index.db
 ```
 
+If the repo's own git config sets a key that could make `git log` run a command (a filter, diff driver, textconv, `gpg.program`, …), nothing is mined and the command exits **2**:
+
+```
+codemem refresh-commits: unsafe_repo: filter.*.clean — its git config could run commands; nothing refreshed
+```
+
+Remove the named keys from `.git/config` (or index a fresh clone) and re-run. Keys a clone or a user identity write are allowed (see `SECURITY.md`).
+
 The cache caps at the most recent 500 commits by `author_time` (`--limit N` to override). Subsequent runs are incremental — they pick up only commits added since the last call.
 
 To keep the cache fresh automatically, install the opt-in post-commit hook:

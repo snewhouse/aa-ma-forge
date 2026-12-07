@@ -17,6 +17,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from aa_ma.analysis.models import HEX12
+from tests.test_lib_resolution import QUOTE_EACH_RE, near
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SHIPPED = REPO_ROOT / "claude-code"
 
@@ -25,7 +28,7 @@ SHIPPED = REPO_ROOT / "claude-code"
 XARGS_NO_NUL_RE = re.compile(
     r"(?:git ls-files|\bfind\b)[^|`]*\|\s*xargs\b(?![^|`]*(?:\s-0\b|--null))"
 )
-# `find -exec sh -c '… {} …'` pastes a name into a shell script (XARGS_SH_RE's sibling).
+# `find -exec sh -c '… {} …'` pastes a name into a shell script (sibling of XARGS_SH_RE in tests/test_lib_resolution.py).
 FIND_EXEC_SH_RE = re.compile(r"-exec(?:dir)?\s+(?:ba)?sh\s+-c\b")
 # A value read from a file in the target, typed bare into argv.
 CHANGED_SINCE_BARE_RE = re.compile(r"changed-since\s+<[^>]+>")
@@ -42,18 +45,12 @@ REPO_TOOLING_RE = re.compile(
     r"|\bverified by running\b|`(?:pytest|go test)` runs"
 )
 EXCLUSION = "`'`, `$` or a backtick"
-HEX_GUARD = "`[0-9a-f]{12}`"  # a shape check also guards a quoted value (the stamp)
-WINDOW = (
-    2  # lines either side: the exclusion may sit on the next line (understand SKILL.md)
-)
+# A shape check also guards a quoted value (the stamp); the length is the stamp's own.
+HEX_GUARD = f"`[0-9a-f]{{{HEX12}}}`"
 
 
 def _lines(text: str) -> list[str]:
     return text.splitlines()
-
-
-def _near(lines: list[str], i: int, needle: str) -> bool:
-    return any(needle in x for x in lines[max(0, i - WINDOW) : i + WINDOW + 1])
 
 
 def unsafe_xargs_or_exec(text: str) -> list[tuple[int, str]]:
@@ -77,7 +74,7 @@ def unquoted_repo_values(text: str) -> list[tuple[int, str]]:
         or REPO_TOOLING_RE.search(line)
         or (
             SQ_PLACEHOLDER_RE.search(line)
-            and not (_near(lines, i, "`'`") or _near(lines, i, HEX_GUARD))
+            and not (near(lines, i, EXCLUSION) or near(lines, i, HEX_GUARD))
         )
     ]
 
@@ -135,7 +132,7 @@ def test_prose_only_classes_carry_their_safe_form() -> None:
         uc / "references" / "PLAYBOOK-ADD-FEATURE.md": [
             "never paste a subject or path"
         ],
-        uc / "SKILL.md": ["`[0-9a-f]{12}`"],  # the changed-since stamp shape
+        uc / "SKILL.md": [HEX_GUARD],  # the changed-since stamp shape
     }
     missing = [
         f"{p.relative_to(REPO_ROOT)}: {s}"
@@ -148,12 +145,11 @@ def test_prose_only_classes_carry_their_safe_form() -> None:
 
 def test_quote_exclusion_copies_agree() -> None:
     """Every repo-data quoting rule on the analysis surface names the same exclusion set."""
-    rule = re.compile(r"single[- ]quot", re.IGNORECASE)
     bad = []
     for p in _files(scope_only=True):
         lines = _lines(p.read_text(encoding="utf-8"))
         for i, line in enumerate(lines):
-            if rule.search(line) and not _near(lines, i, EXCLUSION):
+            if QUOTE_EACH_RE.search(line) and not near(lines, i, EXCLUSION):
                 bad.append(f"{p.relative_to(REPO_ROOT)}:{i + 1}: {line.strip()}")
     assert bad == [], f"quoting rule without {EXCLUSION}:\n" + "\n".join(bad)
 
@@ -187,6 +183,6 @@ def test_repo_value_scanner_reports_fixture_lines() -> None:
         "`git clone <url>` / `git show --stat <hex sha>`\n"  # 11: ok (url not run; hex is inert)
         "`sg run -p '<fn>($$$)'`\n"  # 12: hit (no exclusion within 2 lines)
         "\n\n\n"  # 13-15
-        "`sg run -p '<fn>($$$)'` (a name containing `'` is not searched)\n"  # 16: ok
+        "`sg run -p '<fn>($$$)'` (a name containing `'`, `$` or a backtick is not searched)\n"  # 16: ok
     )
     assert [n for n, _ in unquoted_repo_values(fixture)] == [1, 6, 8, 10, 12]

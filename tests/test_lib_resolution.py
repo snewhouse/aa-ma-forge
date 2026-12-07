@@ -58,8 +58,18 @@ XARGS_SH_RE = re.compile(r"\bxargs\b[^|]*\b(?:ba)?sh\s+-c\s+(['\"]).*?\{\}.*?\1"
 # Any single-quoting rule ("single-quote each", "goes in single quotes", "single quotes"); the
 # `'` exclusion may sit up to 2 lines away (p1 M4.3: the rule wraps in understand SKILL.md).
 QUOTE_EACH_RE = re.compile(r"single[- ]quot", re.IGNORECASE)
+QUOTE_WINDOW = (
+    2  # lines either side the exclusion may sit (shared with test_shell_quoting)
+)
 DOUBLE_QUOTED_CMD_RE = re.compile(r'--cmd\s+"')
 COMMENT_RE = re.compile(r"^\s*#")
+
+
+def near(lines: list[str], i: int, needle: str) -> bool:
+    """True when ``needle`` occurs within QUOTE_WINDOW lines of line index ``i``."""
+    return any(
+        needle in x for x in lines[max(0, i - QUOTE_WINDOW) : i + QUOTE_WINDOW + 1]
+    )
 
 
 def repo_tree_lookups(text: str) -> list[tuple[int, str]]:
@@ -121,10 +131,7 @@ def unsafe_repo_data_quoting(text: str) -> list[tuple[int, str]]:
     return [
         (i + 1, line)
         for i, line in enumerate(lines)
-        if (
-            QUOTE_EACH_RE.search(line)
-            and not any("`'`" in x for x in lines[max(0, i - 2) : i + 3])
-        )
+        if (QUOTE_EACH_RE.search(line) and not near(lines, i, "`'`"))
         or DOUBLE_QUOTED_CMD_RE.search(line)
     ]
 

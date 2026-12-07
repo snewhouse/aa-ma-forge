@@ -78,6 +78,11 @@ class BuildStats:
 # ---------------------------------------------------------------------
 
 
+# ponytail: process-lifetime set, one entry per (repo, skipped count); bounded by the repos
+# one server sees.
+_WARNED_OUTSIDE: set[tuple[Path, int]] = set()
+
+
 def discover_files(repo_root: Path) -> list[Path]:
     """Return absolute paths to indexable files under ``repo_root``.
 
@@ -100,7 +105,11 @@ def discover_files(repo_root: Path) -> list[Path]:
             if Path(rel).suffix.lower() in _INDEXABLE_EXTENSIONS
         ]
     else:
-        candidates = [p.resolve() for p in repo_root.rglob("*") if p.is_file()]
+        candidates = [
+            p.resolve()
+            for p in repo_root.rglob("*")
+            if p.suffix.lower() in _INDEXABLE_EXTENSIONS
+        ]
 
     # A tracked symlink can point outside the repo (a clone can commit `x.py -> ~/.ssh/...`):
     # resolve() names its target without opening it, and anything outside repo_root is dropped
@@ -120,7 +129,9 @@ def discover_files(repo_root: Path) -> list[Path]:
             continue  # a duplicate, a non-indexable target, or a dangling / missing file
         seen.add(p)
         files.append(p)
-    if outside:
+    # Once per (repo, count): this runs on every MCP query's freshness check (§6.8 M4).
+    if outside and (repo_root, outside) not in _WARNED_OUTSIDE:
+        _WARNED_OUTSIDE.add((repo_root, outside))
         logger.warning(
             "codemem: skipped %d tracked symlink(s) resolving outside the repo", outside
         )

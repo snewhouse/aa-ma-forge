@@ -22,6 +22,8 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Impact-Explained: claude-code/rules/aa-ma.md — §6.8 r1 CRITICAL 1 (accepted by Ste, Sub-step 1.4): `:39` ran `uv run aa-ma-gate` without `--project`; now asks the installed lib's `aa_ma_gate`
 - Impact-Explained: claude-code/skills/understand-codebase/SKILL.md — §6.8 r1 CRITICAL 2 (accepted, 1.4): `living_doc` ran `python -c` in the target repo; now `python -I -c`
 - Impact-Explained: claude-code/skills/assess-codebase/SKILL.md — §6.8 r1 CRITICAL 3 (accepted, 1.4): the claude-security probe ran `python3 -` in the assessed repo; now `python3 -I -`
+- Impact-Explained: claude-code/agents/codebase-onboarding-health.md — §6.8 r2 CRITICAL (accepted by Ste, Sub-step 1.5): `:47` pasted repo filenames into `sh -c`; now `git ls-files -z | xargs -0 wc -l --`
+- Impact-Explained: claude-code/skills/understand-codebase/references/DIMENSIONS.md — §6.8 r2 CRITICAL (accepted, 1.5): `:257`, same xargs-into-sh line; same fix
 - Impact-Explained: claude-code/skills/execute-aa-ma-milestone/scripts/impact-verified.sh — co-changes with fence-common.sh, but it only calls `fence_init "$1" "its impact"`, whose signature and exports are unchanged; lib resolution moved inside fence_init (driven end-to-end by test_lib_resolution.bats fence 4 and test_impact_verified.bats)
 
 ### Sub-step 1.1: RED tests — lib-resolution scanner and hostile-files bats
@@ -66,12 +68,19 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
   - Follow-up, not in M1 Contract: the same inaccurate why and logical `cd` remain in `code-intel-refresh.sh:42-43` (M2 Contract), `predicted-vs-actual.sh:51-52` and codemem `post-commit.sh:43-44`. Apply the `cd -P` sweep in M2.3 (code-intel-refresh is already in scope there).
 
 ### Sub-step 1.5: [§6.8 r2 remediation] filename injection, REPO_ROOT allowlist, rule path, launcher roots
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 1.4
 - Source: p1-untrusted-repo-hardening-impl-review.md v2 (CRITICAL accepted by Ste 2026-12-07; 3 WARNINGs)
 - Acceptance Criteria: RED first — `tests/test_lib_resolution.py` reports `xargs … sh -c` with `{}` inside the script (fixture + the 2 shipped sites), drops `REPO_ROOT` from `OWN_FORGE_VARS` (fixture `${REPO_ROOT}/claude-code/hooks/lib/x.sh` becomes a hit); a bats case runs `aa_ma_gate` with a failing `readlink` from a cwd 3 levels inside a hostile project and asserts its script never runs. GREEN — `codebase-onboarding-health.md:47` and `DIMENSIONS.md:257` use `git ls-files -z | xargs -0 wc -l --`; `rules/aa-ma.md:39` names `~/.claude/hooks/lib/aa-ma-parse.sh` (within the autoload ratchet); `aa-ma-parse.sh` `:322,:399,:422` derive root from `_aa_ma_parse_real` with `cd -P`. Full pytest + bats green; §6.8 re-run clean.
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched.
+  - RED (89e54645): `test_no_filename_pasted_into_a_shell` failed on exactly `codebase-onboarding-health.md:47` and `DIMENSIONS.md:257`. The xargs fixture flags lines 1 and 3; the tree fixture now counts `${REPO_ROOT}/claude-code/…` as a hit. The new bats case ran `aa_ma_gate` with a failing `readlink` stub from `$H/a/b/c`; the stub `uv` saw `--project <hostile>`.
+  - GREEN (a6813e4d):
+    - Both docs use `git ls-files -z | xargs -0 wc -l --`. Lead repro: a committed `a$(touch PWNED_ME)` runs under the old form and not under the new one.
+    - The three launcher roots use `cd -P "$(dirname "${_aa_ma_parse_real}")/../../.."`.
+    - `rules/aa-ma.md:39` names `~/.claude/hooks/lib/aa-ma-parse.sh`; rules stay within the 20072-byte ratchet (`test_autoload_budget` green).
+  - Targeted: pytest 12/12; bats 96/96 across test_lib_resolution, aa-ma-parse, aa-ma-deps and aa-ma-gate-python, including "resolves the forge checkout through the install.sh symlink, from another directory". shellcheck rc 0.
+  - Full suite at a6813e4d: pytest 3537 passed/2 skipped rc 0; bats 943/943 rc 0.
 
 ---
 

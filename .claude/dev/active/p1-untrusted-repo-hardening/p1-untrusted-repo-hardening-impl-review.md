@@ -7,7 +7,7 @@ Dispatch: 5 general-purpose agents, each following its `claude-code/agents/<name
 - CRITICAL: 3 findings (3 accepted, 0 disputed, 0 deferred)
 - WARNING: 3 findings
 - INFO: 15 findings
-- Overall: BLOCKED (v1-v3) — remediation Sub-steps 1.4, 1.5, 1.6; §6.8 round 4 (M1 delta only) after 1.6
+- Overall: PASS (v4). v1-v3 were BLOCKED; remediated in Sub-steps 1.4, 1.5, 1.6
 
 | Agent                     | CRITICAL | WARNING | INFO | Verdict |
 |---------------------------|:--------:|:-------:|:----:|---------|
@@ -153,6 +153,31 @@ The 3 WARNINGs are fixed in 1.5 as well (in M1 scope, verified).
 |---|---|---|---|
 | CRITICAL | "single-quote each repo path" with no `'` rule | accept | Ste, 2026-12-07: fix in M1 (Sub-step 1.6) **plus** a dedicated shell-quoting audit of the codebase-analysis skills (Sub-step 4.3); round 4 scoped to M1's delta, and further pre-existing findings go to 4.3 |
 
+## Round 4 (scope: M1's own changes; window d1e144e5..c26385ab, delta a54b8a86..c26385ab)
+
+| Agent                     | CRITICAL | WARNING | INFO | Verdict |
+|---------------------------|:--------:|:-------:|:----:|---------|
+| code-reviewer             |    0     |    0    |  5   | PASS    |
+| security-auditor          |    0     |    0    |  4   | PASS    |
+| tdd-sequence-auditor      |    0     |    0    |  0   | PASS    |
+| context7-evidence-auditor |    0     |    0    |  0   | PASS    |
+| future-proofing-auditor   |    0     |    0    |  4   | PASS    |
+| TOTAL                     |    0     |    0    |  13  | PASS    |
+
+- Round-3 CRITICAL fix verified by reproduction (`m'$(touch MARK)'.py`: executes under the old rule, "not queried" under the new). The assess-codebase WARNING is fixed. All 3 round-3 code-review WARNINGs are fixed. `_aa_ma_forge_root` was checked under CDPATH, `set -e`, empty output and missing `readlink -f`; it fails closed and cannot be steered by the cwd. TDD 1.6: RED 8c7e2622 → GREEN 2c5ad693, RED reproduced on the RED tree.
+- INFO routed to Sub-step 4.3:
+  - `QUOTE_EACH_RE` matches one phrasing and checks per line.
+  - assess-codebase `not_run` wording ("not passed; record it as not_run").
+  - The relative-source fallback (theoretical; all shipped callers source by absolute path).
+  - The quote-exclusion rule is repeated in 5 prose places.
+  - bats BW01 warning at test_lib_resolution.bats:180.
+- INFO noted, no action in M1:
+  - The `_aa_ma_forge_root` comment's "fails closed (BLOCKED)" does not hold for the advisory `aa_ma_deps`, which passes rc through.
+  - The ratchet could drop to 20055.
+  - "macOS < 12.3" is repeated.
+  - Round-marker comments.
+  - Contract M1 lists 10 files; the extra files are covered by Impact-Explained rows.
+
 ---
 
 ## Revision History
@@ -160,3 +185,4 @@ The 3 WARNINGs are fixed in 1.5 as well (in M1 scope, verified).
 - v1: 2026-12-07 — Initial impl review: 3 CRITICAL, 3 WARNING, 15 INFO → BLOCKED (3 accepted)
 - v2: 2026-12-07 — Re-run after 1.4: 1 CRITICAL, 4 WARNING, 18 INFO → BLOCKED (1 accepted; remediation 1.5)
 - v3: 2026-12-07 — Re-run after 1.5: 1 CRITICAL, 4 WARNING, 17 INFO → BLOCKED (1 accepted; remediation 1.6; audit 4.3)
+- v4: 2026-12-07 — Re-run after 1.6 (M1 delta scope): 0 CRITICAL, 0 WARNING, 13 INFO → PASS

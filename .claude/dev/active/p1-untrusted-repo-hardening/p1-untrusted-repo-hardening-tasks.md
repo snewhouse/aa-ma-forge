@@ -238,4 +238,10 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
   - Scanner rules in `tests/test_lib_resolution.py` (or a sibling) pin each class, including the round-3 INFO gaps: `xargs -I % … %`, `find -exec sh -c`, unquoted `$(git …)` interpolation.
   - A hostile-repo bats case per class.
   - Further pre-existing findings from M1's §6.8 round 4 land here.
+  - Round-4 INFOs to take here:
+    - Widen `QUOTE_EACH_RE` beyond "single-quote each" and check multi-line exclusions.
+    - Reword assess-codebase to "not passed; record it as `not_run`".
+    - Make `_aa_ma_parse_real` absolute at source time in the no-readlink branch.
+    - Consolidate or pin the 5 prose copies of the quote-exclusion rule.
+    - `run -127` for the BW01 warning in test_lib_resolution.bats.
 - Result Log:

@@ -82,6 +82,19 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
   - Targeted: pytest 12/12; bats 96/96 across test_lib_resolution, aa-ma-parse, aa-ma-deps and aa-ma-gate-python, including "resolves the forge checkout through the install.sh symlink, from another directory". shellcheck rc 0.
   - Full suite at a6813e4d: pytest 3537 passed/2 skipped rc 0; bats 943/943 rc 0.
 
+### Sub-step 1.6: [§6.8 r3 remediation] quote-breaking repo paths, double-quoted repo command, launcher-root helper
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.5
+- Source: p1-untrusted-repo-hardening-impl-review.md v3 (CRITICAL accepted by Ste 2026-12-07; 4 WARNINGs)
+- Acceptance Criteria:
+  - RED first: `tests/test_lib_resolution.py` reports any "single-quote each … path" instruction that does not name the `'` exclusion, and any `--cmd "` (repo command in double quotes), with fixtures. It fails on `codebase-onboarding-health.md:41`, `DIMENSIONS.md:95,246` and `assess-codebase/SKILL.md:152`.
+  - GREEN: those lines follow `understand-codebase/SKILL.md:133` (single quotes; a path or command holding `'`, `$` or a backtick is not passed / `not_run`).
+  - `aa-ma-parse.sh`: one `_aa_ma_forge_root` helper replaces the three root expressions. Its comment states that without `readlink -f` the root is CLAUDE_HOME's parent and the launcher fails closed, never the cwd.
+  - The readlink-shim bats case pins the exact fallback root.
+  - Full pytest + bats green; §6.8 round 4 (M1 delta only) clean.
+- Result Log:
+
 ---
 
 ## Milestone 2: Safe appends
@@ -206,4 +219,16 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Mode: AFK
 - Dependencies: Sub-step 4.1
 - Acceptance Criteria: AC 4.2 — `grep -cE '\*\*Done 2026-[0-9]{2}-[0-9]{2}\*\*' TODOS.md` increases by 3 (entries at `TODOS.md:217`, `:524`, plus a lib-trust line) with merge shas; `SECURITY.md:70` rewritten (trust boundary, residuals incl. Edit/Write note) containing `aa_ma_append_target_ok`, `check_git_config`, `installed forge`; CHANGELOG `## Unreleased` bullets for M1-M4; `claude-code/codemem/README.md` and `docs/codemem/install-zero-config.md` document `refresh-commits` exit 2; `docs/adr/NNNN-stamp-allows-overridden-git-keys.md` created; handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` archived.
+- Result Log:
+
+### Sub-step 4.3: Shell-quoting audit of the codebase-analysis skills
+- Status: PENDING
+- Mode: AFK
+- Dependencies: None
+- Source: §6.8 M1 rounds 2-3 (Ste, 2026-12-07). Two pre-existing CRITICALs (xargs into `sh -c`; single-quoted repo paths with no `'` rule) were found one per round in `claude-code/agents/codebase-onboarding-*.md` and `claude-code/skills/{understand,assess}-codebase/**`. A whole-surface audit replaces the one-per-round pattern.
+- Acceptance Criteria:
+  - Every instruction in those files that puts repo-derived data (paths, filenames, commands, branch/author names, config values) into a shell command is listed with its quoting rule. Each follows `understand-codebase/SKILL.md:133` (single quotes; skip or `not_run` on `'`, `$`, backtick) or uses NUL-separated data (`-z`/`-0`) or argv positions.
+  - Scanner rules in `tests/test_lib_resolution.py` (or a sibling) pin each class, including the round-3 INFO gaps: `xargs -I % … %`, `find -exec sh -c`, unquoted `$(git …)` interpolation.
+  - A hostile-repo bats case per class.
+  - Further pre-existing findings from M1's §6.8 round 4 land here.
 - Result Log:

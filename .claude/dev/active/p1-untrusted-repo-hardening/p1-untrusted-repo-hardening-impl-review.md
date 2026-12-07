@@ -7,7 +7,7 @@ Dispatch: 5 general-purpose agents, each following its `claude-code/agents/<name
 - CRITICAL: 3 findings (3 accepted, 0 disputed, 0 deferred)
 - WARNING: 3 findings
 - INFO: 15 findings
-- Overall: BLOCKED (v1, v2) — remediation Sub-steps 1.4 and 1.5; §6.8 re-runs after 1.5
+- Overall: BLOCKED (v1-v3) — remediation Sub-steps 1.4, 1.5, 1.6; §6.8 round 4 (M1 delta only) after 1.6
 
 | Agent                     | CRITICAL | WARNING | INFO | Verdict |
 |---------------------------|:--------:|:-------:|:----:|---------|
@@ -128,9 +128,35 @@ All three r1 CRITICALs fixed. The security auditor reproduced each against the n
 
 The 3 WARNINGs are fixed in 1.5 as well (in M1 scope, verified).
 
+## Round 3 (window d1e144e5..a54b8a86, delta 6ff16f2e..a54b8a86)
+
+| Agent                     | CRITICAL | WARNING | INFO | Verdict |
+|---------------------------|:--------:|:-------:|:----:|---------|
+| code-reviewer             |    0     |    3    |  10  | WARN    |
+| security-auditor          |    1     |    1    |  3   | BLOCKED |
+| tdd-sequence-auditor      |    0     |    0    |  0   | PASS    |
+| context7-evidence-auditor |    0     |    0    |  0   | PASS    |
+| future-proofing-auditor   |    0     |    0    |  4   | PASS    |
+| TOTAL                     |    1     |    4    |  17  | BLOCKED |
+
+- Round-2 items verified fixed. The xargs fix was reproduced with `a$(…)`, `b$(…)'x`, a newline name, `-n` and `--files0-from` names. W1 fixed; W2 fixed for all four launchers under a failing readlink, sourced via an absolute CLAUDE_HOME path. The REPO_ROOT allowlist was removed. TDD: the auditor re-ran the 89e54645 tree and confirmed RED.
+- [CRITICAL] (security) `agents/codebase-onboarding-health.md:41`, `understand-codebase/references/DIMENSIONS.md:95,246`: "single-quote each repo path" passed to `codemem query` has no rule for a path containing `'`, so a committed `m'$(cmd)'.py` breaks out. Predates M1 (c652c787). Reproduced by the auditor; lead verified the text. `understand-codebase/SKILL.md:133` already has the right rule.
+- [WARNING] (security) `assess-codebase/SKILL.md:152`: `--cmd "<command>"` puts a repo-sourced command in double quotes, so `$(…)` expands before `run`'s allowlist sees it.
+- [WARNING] (code-reviewer) `aa-ma-parse.sh` launcher-root comment overclaims: without `readlink -f`, the root is CLAUDE_HOME's parent, not the forge. Fails closed; not cwd-steerable.
+- [WARNING] (code-reviewer) the readlink-shim bats case only asserts "not under the cwd tree", so it cannot tell safe-and-working from safe-and-broken.
+- [WARNING] (code-reviewer) the root expression and its 4-line comment are triplicated.
+- [INFO] `XARGS_SH_RE` keys on a literal `{}` (misses `-I % … %`, `find -exec sh -c`); rule uses `~/.claude` not `${CLAUDE_HOME}` (budget); `:74` line pointer in comments; ratchet could drop to 20055; an empty-output readlink shim steers the root (PATH is operator-trusted, out of scope); `PROS-CONS-RUBRIC.md:15` `xargs wc -l` without `-0` (no execution).
+
+### User Override Decisions (round 3)
+
+| Severity | Finding | Decision | Rationale |
+|---|---|---|---|
+| CRITICAL | "single-quote each repo path" with no `'` rule | accept | Ste, 2026-12-07: fix in M1 (Sub-step 1.6) **plus** a dedicated shell-quoting audit of the codebase-analysis skills (Sub-step 4.3); round 4 scoped to M1's delta, and further pre-existing findings go to 4.3 |
+
 ---
 
 ## Revision History
 
 - v1: 2026-12-07 — Initial impl review: 3 CRITICAL, 3 WARNING, 15 INFO → BLOCKED (3 accepted)
 - v2: 2026-12-07 — Re-run after 1.4: 1 CRITICAL, 4 WARNING, 18 INFO → BLOCKED (1 accepted; remediation 1.5)
+- v3: 2026-12-07 — Re-run after 1.5: 1 CRITICAL, 4 WARNING, 17 INFO → BLOCKED (1 accepted; remediation 1.6; audit 4.3)

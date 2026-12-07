@@ -111,3 +111,10 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
   - REPO_ROOT allowlist (shipped REPO_ROOT means the working repo).
   - The rule's lib path became ambiguous after the budget trim (my own regression in beb42aae).
   - Launcher roots in aa-ma-parse.sh re-run readlink -f without fallback.
+
+## [2026-12-07] §6.8 round 3 BLOCKED — Milestone 1: Installed-lib trust (scope decision)
+- Round-2 fixes verified by reproduction.
+- Round 3 found a second pre-existing shell-quoting CRITICAL in the codebase-analysis skills: "single-quote each repo path" with no `'` rule (c652c787).
+- Circuit breaker: each round's full-tree sweep surfaced a new pre-existing item of a class different from M1's lib-trust fix, so the review was not converging.
+- Decision (Ste, AskUserQuestion): fix this one in M1 (Sub-step 1.6, with the code-reviewer's 3 WARNINGs), and add **Sub-step 4.3**, a whole-surface shell-quoting audit of the codebase-analysis skills. §6.8 round 4 is scoped to M1's delta; further pre-existing findings go to 4.3.
+- Scope change: M4 gains Sub-step 4.3. The M4 Contract will need rows for the audited files when M4 is planned in detail.

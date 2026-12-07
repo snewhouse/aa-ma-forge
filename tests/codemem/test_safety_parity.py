@@ -488,8 +488,16 @@ import sys
 from pathlib import Path
 repo = Path(sys.argv[1])
 from codemem import safety, incremental, indexer, gitutil
+from codemem.analysis.git_mining import GitMiner
+from codemem.draw import views
+from aa_ma import gitutil as aa_gitutil
 from aa_ma.analysis import stamp
+sidecars = Path(sys.argv[2])
 for name, call in [
+    ("codemem.indexer.sidecars", lambda: indexer._write_build_sidecars(repo, sidecars, "sig")),
+    ("codemem.views", lambda: views._head_sha(repo)),
+    ("codemem.GitMiner._git", lambda: GitMiner(repo_root=repo)._git(["rev-parse", "HEAD"], check=False)),
+    ("aa_ma.gitutil", lambda: aa_gitutil.git(["rev-parse", "HEAD"], repo)),
     ("codemem.check", lambda: safety.check_git_config(repo)),
     ("codemem.incremental", lambda: incremental._git(repo, "rev-parse", "HEAD")),
     ("codemem.indexer", lambda: indexer._ls_files(repo)),
@@ -513,7 +521,14 @@ def test_no_codemem_or_stamp_git_call_reads_our_stdin(tmp_path: Path) -> None:
     cfg.unlink()
     cfg.symlink_to("/dev/stdin")
     r = subprocess.run(
-        [sys.executable, "-I", "-c", _STDIN_PROBE, str(repo)],
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            _STDIN_PROBE,
+            str(repo),
+            str(tmp_path / "sidecars"),
+        ],
         input="PAYLOAD-LINE\n",
         capture_output=True,
         text=True,
@@ -523,14 +538,27 @@ def test_no_codemem_or_stamp_git_call_reads_our_stdin(tmp_path: Path) -> None:
     assert "LEFT:PAYLOAD-LINE" in r.stdout, r.stdout + r.stderr
 
 
-@pytest.mark.parametrize("shape", ["link-to-stdin", "fifo", "symlinked-dir"])
+@pytest.mark.parametrize(
+    "shape",
+    ["link-to-stdin", "fifo", "symlinked-dir", "modules-is-symlink", "unreadable-dir"],
+)
 def test_both_twins_refuse_a_non_regular_submodule_config(
     tmp_path: Path, shape: str
 ) -> None:
     """§6.8 M3 r2: stamp carries codemem's module-config refusal (twin parity)."""
     repo = _repo(tmp_path / "r")
     mods = repo / ".git" / "modules"
-    if shape == "symlinked-dir":
+    if shape == "unreadable-dir":
+        if os.geteuid() == 0:
+            pytest.skip("root reads any dir")
+        (mods / "x").mkdir(parents=True)
+        (mods / "x").chmod(0)
+    elif shape == "modules-is-symlink":
+        outside = tmp_path / "outside-mods" / "x"
+        outside.mkdir(parents=True)
+        (outside / "config").write_text("[core]\n\tbare = false\n", encoding="utf-8")
+        mods.symlink_to(outside.parent)
+    elif shape == "symlinked-dir":
         outside = tmp_path / "outside" / "x"
         outside.mkdir(parents=True)
         (outside / "config").write_text(
@@ -544,13 +572,29 @@ def test_both_twins_refuse_a_non_regular_submodule_config(
             os.mkfifo(mods / "x" / "config")
         else:
             (mods / "x" / "config").symlink_to("/dev/stdin")
-    cm, st = (
-        _outcome(cm_safety.check_git_config, repo),
-        _outcome(aa_stamp.check_git_config, repo),
-    )
+    try:
+        cm, st = (
+            _outcome(cm_safety.check_git_config, repo),
+            _outcome(aa_stamp.check_git_config, repo),
+        )
+    finally:
+        if shape == "unreadable-dir":
+            (mods / "x").chmod(0o755)  # so tmp_path cleanup can remove it
     assert cm[0] and st[0]
     assert cm == st
 
 
 def test_twinned_allowlist_flags_match() -> None:
     assert cm_safety.SAFE_GIT_CONFIG.flags == aa_stamp.SAFE_GIT_CONFIG.flags
+
+
+def test_twinned_module_walk_is_the_same_code() -> None:
+    """§6.8 M3 r3: the helper is twinned verbatim; pin it structurally, not by sample."""
+    import ast
+    import inspect
+    import textwrap
+
+    def tree(fn) -> str:
+        return ast.dump(ast.parse(textwrap.dedent(inspect.getsource(fn))))
+
+    assert tree(cm_safety._module_configs) == tree(aa_stamp._module_configs)

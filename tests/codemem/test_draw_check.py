@@ -412,6 +412,9 @@ def test_head_sha_times_out_to_no_sha(tmp_path, monkeypatch) -> None:
     from codemem.draw import views
 
     def hang(*args, **kwargs):
+        assert (
+            kwargs.get("timeout") == views.CHECK_TIMEOUT_S
+        )  # a timeout is actually passed
         raise sp.TimeoutExpired(cmd="git", timeout=kwargs.get("timeout"))
 
     monkeypatch.setattr(views.subprocess, "run", hang)

@@ -41,7 +41,7 @@ PATH="$(printf '%s' "${PATH:-}" | tr ':' '\n' | grep '^/' | paste -sd: -)"
 export PATH
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"  # why: readlink -f is absent on old macOS; the invoked path still works
-FORGE_ROOT="$(cd "$(dirname "${SELF}")/../../.." && pwd)"
+FORGE_ROOT="$(cd -P "$(dirname "${SELF}")/../../.." && pwd)"   # -P: physical even without readlink -f (p1 M1 follow-up)
 SHA_RE='^([0-9a-f]{40}|[0-9a-f]{64})$'
 # The slowest measured step is a cold `graphify update` (11.5 s on aa-ma-forge,
 # M15.4); 300 s is ~25x that. A worker waits for one predecessor's three
@@ -60,9 +60,12 @@ log_line() {
         return 0
     fi
     log="${dir}/refresh.log"
-    [[ -L "${dir}" || -L "${log}" ]] && return 0
+    # The index dir itself is ROOT, which aa_ma_safe_append never tests: check it here.
+    [[ -L "${dir}" ]] && return 0
     mkdir -p "${dir}" 2>/dev/null || return 0  # why: an unwritable repo is not a reason to fail a commit
-    printf '[%s] post-commit: %s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$1" >> "${log}" 2>/dev/null || true  # why: logging must never fail the worker
+    # Only the worker logs, after it sourced aa-ma-parse.sh (and so aa-ma-log.sh); a symlinked
+    # refresh.log is refused there (p1 M2).
+    aa_ma_safe_append "${dir}" "${log}" "[$(date +%Y-%m-%dT%H:%M:%S%z)] post-commit: $1" 2>/dev/null || true  # why: logging must never fail the worker
 }
 
 write_built_sha() {

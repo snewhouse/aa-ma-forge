@@ -149,11 +149,11 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Result Log: Mode: AFK — auto-dispatched. RED first: new `tests/hooks/test_snippet_appends.bats` runs the shipped §6.7 diagram fence (SKILL.md, DIAGRAM_VERIFIED append) with a holding sigil edge; control passed, symlinked-prov case wrote through (status 0). GREEN: all 15 snippet appends now `aa_ma_safe_append "$(git rev-parse --show-toplevel)" <file> <line> || { echo "BLOCKED: …"; exit 1; }`; 14 gained the M1 lib-load shape + `BLOCKED: aa-ma-parse.sh not found` (the diagram fence already loads it); blocks with two appends load once (post-impl-review, execute-aa-ma-full §6.3); `[task-name]-provenance.log` placeholders now name `.claude/dev/active/[task-name]/…`. 2/2 snippet bats; 0 raw md appends; 15 helper calls. Regenerated docs/architecture + plugin-surface golden: +3 real edges (plan-marker→aa-ma-log.sh, aa-ma-execution→aa-ma-parse.sh, execute-aa-ma-full→aa-ma-parse.sh); a comment-derived plan-marker→chart-guard edge removed by rewording the comment. Full suites on the 2.4 tree (base 5a89897b): pytest 3539 passed, bats 966 ok / 0 not ok.
 
 ### Sub-step 2.5: `tests/test_append_sites.py` pins zero raw appends
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.2, Sub-step 2.3, Sub-step 2.4
 - Acceptance Criteria: AC 2.5 — 0 lines in `claude-code/**/*.{md,sh}` match `>>` with `provenance|context-log|PROV|prov|ctx_file|LOGFILE|\$\{log\}` outside the `# append-sites: helper` line; covers all 23 sites incl. chart-guard `"$prov"`, plan-marker `"$LOGFILE"`, aa-ma-log `"${log}"`; a one-line fixture is reported.
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. New `tests/test_append_sites.py`: AC 2.5 regex (`>>` + provenance|context-log|PROV|prov|ctx_file|LOGFILE|${log}) over `claude-code/**/*.{md,sh}`, helper line excluded; fixture tests (7 raw spellings reported; helper line, `$GITHUB_OUTPUT`, a safe_append call ignored); exactly one `# append-sites: helper` line (aa-ma-log.sh). RED: 1 hit outside the plan`s 23 sites — codemem `post-commit.sh:65` refresh.log append (already `-L`-guarded). Fixed: `log_line` keeps the index-dir (ROOT) `-L` check and appends via `aa_ma_safe_append "${dir}" "${log}" …` (worker-only, after the lib is sourced); also the recorded `cd -P` follow-up at `post-commit.sh:44` (FORGE_ROOT). 4/4 scanner; codemem-post-commit.bats 21/21 (symlinked refresh.log / index dir never written; log lines still land). Remaining follow-up: `predicted-vs-actual.sh:51-52` `cd -P`.
 
 ---
 

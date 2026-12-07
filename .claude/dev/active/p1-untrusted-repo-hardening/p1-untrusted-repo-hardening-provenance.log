@@ -51,3 +51,4 @@
 [2026-12-07T14:49:23+00:00] Sub-step 2.2 COMPLETE — pre-compact/plan-marker/hooks.log appends via aa_ma_safe_append; hooks+integration bats 702/0
 [2026-12-07T14:58:05+00:00] Sub-step 2.3 COMPLETE — aa_ma_trusted_toplevel; chart-guard prechecks; fence scripts + code-intel-refresh via helpers; bats 964/0
 [2026-12-07T15:05:37+00:00] Sub-step 2.4 COMPLETE — 15 snippet appends via aa_ma_safe_append; pytest 3539, bats 966/0
+[2026-12-07T15:06:27+00:00] Sub-step 2.5 COMPLETE — test_append_sites.py 4/4 (0 raw appends; 24th site codemem post-commit refresh.log routed via helper); codemem-post-commit.bats 21/21

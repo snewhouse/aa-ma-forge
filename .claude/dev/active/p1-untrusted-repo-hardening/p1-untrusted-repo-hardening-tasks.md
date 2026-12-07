@@ -119,6 +119,11 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
   - AC 2.5: `tests/test_append_sites.py` finds 0 raw AA-MA-log `>>` appends outside the `# append-sites: helper` line, with a reporting fixture.
   - Milestone goal (plan §3): 0 of 23 append sites write through a symlink (target sha256 unchanged per site). `CRITICAL_PATH_REVIEW` in provenance before COMPLETE.
 - Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
+- Impact-Explained: claude-code/codemem/hooks/post-commit.sh — a 24th append site the plan's 23 missed, found by AC 2.5's scanner: `log_line`'s refresh.log append now goes through `aa_ma_safe_append` (index dir keeps its own `-L` check); plus the recorded `cd -P` follow-up for `FORGE_ROOT` (reference.md M1 Outcomes)
+- Impact-Explained: tests/hooks/aa-ma-parse.bats — AC 2.3's `aa_ma_trusted_toplevel` bats (7 cases) live beside the lib's other tests
+- Impact-Explained: tests/hooks/code-intel-refresh.bats — AC 2.3 regression: a task dir swapped for a symlink during the refresh is not written through
+- Impact-Explained: tests/hooks/test_impact_verified.bats — AC 2.3 regression: a task dir swapped during aa-ma-impact (CODEMEM_BIN wrapper) is not written through
+- Impact-Explained: tests/hooks/test_tests_verified.bats — AC 2.3 regression: a task dir swapped during the test command is not written through
 
 ### Sub-step 2.1: RED bats, then `aa_ma_append_target_ok` and `aa_ma_safe_append`
 - Status: COMPLETE

@@ -1,0 +1,96 @@
+# p1-untrusted-repo-hardening Context Log
+
+_This log captures architectural decisions, trade-offs, and unresolved issues._
+
+## [2026-12-07] Initial Context
+
+**Feature Request (Phase 1):**
+From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignored): turn two P1 items in `TODOS.md` into one `/aa-ma-plan`. Both are about trusting files and config from a repo we did not write.
+- `TODOS.md:217` "Refuse to append AA-MA records through a symlink": several AA-MA writers append to `<task>-provenance.log` / `context-log.md` without a symlink check. A repo can commit that log as a link to `~/.bashrc`; the appended line carries repo-controlled text, so the next shell start runs it.
+- `TODOS.md:524` "codemem: isolate the rest of its git calls": codemem's analysis paths run raw `git -C <repo> log|blame`, and a repo's own git config can name commands git then runs (`core.fsmonitor`, diff drivers, textconv). Only the indexer path is pinned. `git_tracked_files` also resolves tracked symlinks, so `x.py -> /etc/...` is read into the index.
+
+**Key Decisions (decided with Ste, 2026-12-07):**
+- **Decision AD-001:** One plan for both P1s (handover option B, not C).
+  - **Rationale:** Same theme, same review, same untrusted-repo fixtures.
+  - **Alternatives Considered:** Two separate plans.
+  - **Trade-offs:** Larger plan (4 milestones) vs fixtures and review built twice.
+- **Decision AD-002:** codemem gets an allowlist-and-refuse twin of `aa_ma.analysis.stamp`, pinned by a parity test.
+  - **Rationale:** stamp.py's four review rounds each found a key a blocklist missed; an allowlist cannot miss one. codemem-mcp cannot import `aa_ma` (no declared dependency; `.importlinter` contract 4), so a twin plus parity test is the established pattern (`tests/test_gitutil_contract.py`).
+  - **Alternatives Considered:** Extend `SAFE_GIT` with more `-c key=` blocks (handover option A); import stamp directly.
+  - **Trade-offs:** Two copies of the model to keep equal (parity test guards it) vs a blocklist that will miss a key.
+- **Decision AD-003:** Hooks warn and skip on a refused append; gates, fence scripts, snippets and the map import fail closed.
+  - **Rationale:** A hook false-positive must never block work or corrupt hook JSON; a gate must never record evidence through a link.
+  - **Alternatives Considered:** Block in hooks too.
+  - **Trade-offs:** A hook refusal is advisory, so pre-compact surfaces it in the systemMessage (`symlink refused at <path>`; L-1319: stderr on exit 0 is invisible).
+- **Decision AD-004:** M4 drops only tracked links whose target leaves the repo; in-repo links are deduped.
+  - **Rationale:** In-repo links are legitimate; only outward links leak data.
+  - **Alternatives Considered:** Drop all tracked symlinks.
+  - **Trade-offs:** Slightly more logic (resolve + containment + dedupe).
+- **Decision AD-005:** A refusal degrades per tool: `owners`/`symbol_history` return an `unsafe_repo` envelope, `refresh-commits` exits 2, `hot_spots`/`co_changes` keep empty-table behaviour, symbol tools unaffected.
+  - **Rationale:** Losing git-history tools in a hostile repo should not take out the structural index.
+  - **Alternatives Considered:** Refuse the whole repo for all tools.
+  - **Trade-offs:** More wiring and tests in M3.4.
+- **Decision AD-006:** Keys pinned by `GIT_OVERRIDES` (lowercased) count as safe, in codemem and in stamp too.
+  - **Rationale:** A command-scope override neutralises them (probe-verified: `GIT_CONFIG_COUNT` outranks `.git/config`), and refusing them breaks real repos (2 of Ste's repos set `core.hooksPath`).
+  - **Alternatives Considered:** Keep stamp strict and only relax codemem.
+  - **Trade-offs:** stamp's refusal list changes (ADR in M4.2; tests flipped in M3.2); parity is preserved.
+- **Decision AD-007:** `Prototype-Required: YES` on M3 (M3.1 attack matrix before choosing the allowlist).
+  - **Rationale:** Measure which git inputs actually run commands under each codemem call before building the model (Ste prefers prototyping).
+  - **Alternatives Considered:** Design from documentation only.
+  - **Trade-offs:** 2.5 h up front; the verdict may change the plan (3.1 is HITL).
+- **Decision AD-008:** All 6 engineering-standards themes apply (plan §12).
+  - **Rationale:** Security hardening of hooks, gates and codemem touches every theme; Critical-Path `hook-modification` on M1 and M2.
+  - **Alternatives Considered:** Subset.
+  - **Trade-offs:** None material.
+- **Decision AD-009:** Eng review D1: keep the original milestone arrangement (structure A).
+  - **Rationale:** plan-eng-review accepted scope as-is with corrections 1, 2, 3, 5.
+  - **Alternatives Considered:** Restructured milestones.
+  - **Trade-offs:** None recorded.
+- **Decision AD-010:** Eng review D2 (R1-A): chart-guard pre-checks the provenance target before `mkdir`/`mv`.
+  - **Rationale:** Today the map is moved and staged before the append (`aa-ma-chart-guard.sh:233-238`), so a late refusal would leave it moved and staged with no `MAP_IMPORTED` line.
+  - **Alternatives Considered:** B, refuse after the move.
+  - **Trade-offs:** One extra call; bats asserts the map stays at its source path, unstaged.
+- **Decision AD-011:** The lib-trust hole (found by Phase 4.5 Angle 2) is brought in as a new M1.
+  - **Rationale:** The append guard is only trustworthy if the lib providing it cannot be swapped by the working repo's committed `claude-code/...` files or a repo-root `aa_ma/` package.
+  - **Alternatives Considered:** File as a separate TODO.
+  - **Trade-offs:** Adds a milestone; forge self-development loses branch-local gates (bats use a fake `CLAUDE_HOME`).
+- **Decision AD-012:** Install after each milestone merge; `scripts/install.sh` always installs `main` into the plugin worktree (ADR-0025, `install.sh:116`).
+  - **Rationale:** Branch edits are never live; each gate runs the previous milestone's merged code.
+  - **Alternatives Considered:** Worktree-based live testing.
+  - **Trade-offs:** A milestone's guard protects only after merge plus install.
+
+**Agent's own calls (not asked of Ste):**
+- **Decision AD-013 (agent):** The append helpers live in `aa-ma-log.sh`, which is already sourced by `aa-ma-parse.sh`.
+  - **Rationale:** Avoids `install.sh` churn (no new lib file to deploy); aa-ma-log.sh is already the append/log lib (eng review: helper cohesion OK).
+  - **Alternatives Considered:** `aa-ma-parse.sh` (handover suggestion) or a new lib.
+  - **Trade-offs:** aa-ma-log.sh's header contract must name the only two non-zero-returning functions.
+- **Decision AD-014 (agent):** `sdm_footer` keeps the `AA_MA_FOOTER_HELPER` env seam.
+  - **Rationale:** An explicit test seam set by the caller's environment, never by the repo; existing bats use it.
+  - **Alternatives Considered:** Drop the seam.
+  - **Trade-offs:** One extra candidate, outside the repo's control under the stated trust boundary.
+- **Decision AD-015 (agent):** Hardlinks are not refused (`# ponytail:` ceiling).
+  - **Rationale:** A clone cannot create them; tar plus `protected_hardlinks` block the tarball case.
+  - **Alternatives Considered:** `stat` link-count check.
+  - **Trade-offs:** Add the check if that assumption changes.
+
+**Research Findings (Phase 3):**
+- 4 of Ste's 35 local repos hold git config keys outside stamp's allowlist: `core.hooksPath` (×2), `remote.*.glab-resolved`, `core.worktree`.
+- codemem-mcp declares no `aa_ma` dependency; `.importlinter` contract 4 forbids `aa_ma → codemem`.
+- Every codemem git-history call goes through `GitMiner._git`; indexer/incremental run plumbing only via `SAFE_GIT`.
+- `git config --list` lowercases keys, so the override union must be lowercased.
+- Command-scope `GIT_CONFIG_COUNT` outranks `.git/config` including `include.path`/`includeIf` content (probe, git 2.53.0).
+- `hot_spots`/`co_changes` never call git; they read the SQLite `commits` table filled by `refresh-commits` (eng review finding 1).
+- Phase 4.5 plan verification: 4 rounds, 23 CRITICAL findings found, all addressed in revisions 2-4; finding K probe-verified (`aa_ma_trusted_toplevel` refuses a nested repo with `core.worktree=../../..`). Final verdict PASS WITH WARNINGS. Details: `p1-untrusted-repo-hardening-verification.md`.
+- plan-eng-review FULL_REVIEW: 7 findings, all folded into the plan (plan "Eng review" section and Decision ledger).
+
+**Skill assessment (skills that should fire, and why):**
+- `bash-defensive-patterns` — M1/M2 shell edits to hooks, libs and fence scripts.
+- `secops` — the whole plan is a security hardening; SECURITY.md rewrite.
+- `impact-analysis` — shared libs (`aa-ma-parse.sh`, `aa-ma-log.sh`) and codemem public tool contracts change; milestone boundaries.
+- `python-quality-gates` — M1 pytest scanners, M3 stamp/codemem, M4 indexer.
+- `test-driven-development` — RED test per vector at every sub-step.
+- `prototype` — M3.1 attack matrix on `prototype/codemem-git-vectors`.
+
+**Remaining Questions / Unresolved Issues:**
+- M3.1 verdicts pending: whether `remote.*.glab-resolved`, `core.worktree` and `commit.gpgsign` run anything or should be allowlisted; whether `-c safe.directory=<repo>` at command scope restores dubious-ownership repos (drvfs `/mnt/d`) once global config is dropped. Unresolved because they need the prototype measurement.
+- Residuals noted in SECURITY.md and not fixed here: see plan §8 (Edit/Write follow symlinks; forge fork's own `sdm.sh`; pre-commit bash git calls honour `core.fsmonitor`; codemem `post-commit.sh:124` lock open).

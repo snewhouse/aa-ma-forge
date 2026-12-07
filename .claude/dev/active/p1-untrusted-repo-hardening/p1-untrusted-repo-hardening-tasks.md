@@ -1,0 +1,165 @@
+# p1-untrusted-repo-hardening Tasks (HTP)
+
+_Hierarchical Task Planning roadmap with dependencies and state tracking._
+
+## Milestone 1: Installed-lib trust
+- Status: PENDING
+- Dependencies: None
+- Complexity: 35%
+- Gate: HARD
+- Audit-Profile: full
+- Critical-Path: hook-modification
+- Acceptance Criteria:
+  - AC 1.1: `tests/test_lib_resolution.py::test_no_repo_tree_candidate` finds 0 matches for `show-toplevel[^)]*\)/claude-code/|\$\{_top\}/claude-code/` over `claude-code/**/*.{md,sh}` (14 today); `::test_python_m_is_isolated` finds 0 non-comment `python -m` lines without `-I` (2 today, `aa-ma-parse.sh:405,407`); each test reports a fixture line (negative self-test).
+  - AC 1.1: `tests/hooks/test_lib_resolution.bats` — all 6 hostile-file markers stay absent when `fence_init`, `sdm_footer`, the `execute-aa-ma-milestone/SKILL.md:361` loop, the `aa-ma-chart/SKILL.md:50` loop and `aa_ma_deps check` run inside the hostile repo.
+  - AC 1.2: `fence_init` and `sdm_footer` resolve from their own `readlink -f` forge; `sdm_footer` order is `AA_MA_FOOTER_HELPER`, own forge, `[ad-hoc]`; `aa_ma_deps` runs `python -I -m aa_ma.deps` with unchanged output for a benign repo.
+  - AC 1.3: each of the 12 snippet loops keeps only its `${CLAUDE_HOME:-${HOME}/.claude}/…` candidate, resets its variable to `""` first, and keeps its hard-fail or advisory behaviour.
+  - Milestone goal (plan §3): 0 shipped paths source or run AA-MA code from the working repo; 0 un-isolated `python -m`. `CRITICAL_PATH_REVIEW` in provenance before COMPLETE.
+- Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
+
+### Sub-step 1.1: RED tests — lib-resolution scanner and hostile-files bats
+- Status: PENDING
+- Mode: AFK
+- Dependencies: None
+- Acceptance Criteria: AC 1.1 — `tests/test_lib_resolution.py` fails RED with 14 repo-tree matches and 2 un-isolated `python -m` code lines (comments `:19,:391` excluded), each test with a negative self-test; `tests/hooks/test_lib_resolution.bats` plants hostile `aa-ma-parse.sh`, `aa-ma-chart-guard.sh`, `aa-ma-footer.sh`, `tests-verified.sh`, `impact-verified.sh` and repo-root `aa_ma/__init__.py` and drives the 5 entry points (harnesses: `_run_fence` in `test_tests_verified.bats`; `tests/hooks/aa-ma-footer.bats:171,179`).
+- Result Log:
+
+### Sub-step 1.2: Scripts resolve from their own real path; `aa_ma_deps` isolated
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.1
+- Acceptance Criteria: AC 1.2 — `fence-common.sh` (`fence_init`) and `sdm.sh` (`sdm_footer`) use `FORGE` from `readlink -f "${BASH_SOURCE[0]}"`; `fence_init` keeps `blocked "aa-ma-parse.sh not found at …"` exit 1; `sdm_footer` drops repo-tree and `CLAUDE_HOME` candidates; `sole-dev-merge/SKILL.md:143-144` rewritten; `tests/hooks/aa-ma-footer.bats:165,176` and `tests/commands/sdm/check.bats:674` flipped to "own-forge helper used" / "hostile repo copy never sourced"; `aa-ma-parse.sh:405,407` use `python -I -m`; `tests/hooks/aa-ma-parse.bats` passes.
+- Result Log:
+
+### Sub-step 1.3: 12 markdown snippet loops load from `CLAUDE_HOME` only
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.1
+- Acceptance Criteria: AC 1.3 — the 10 lib loops (`execute-aa-ma-milestone/SKILL.md:60,92,200,297,414`, `verify-impl/SKILL.md:67`, `plan-verification/SKILL.md:181`, `aa-ma-plan/SKILL.md:350`, `aa-ma-chart/SKILL.md:50`, `aa-ma-plan/references/phase-1-context.md:20`) and 2 script-run loops (`execute-aa-ma-milestone/SKILL.md:361,377`) reset `AA_MA_LIB`/`GUARD`/`TV`/`IV` to `""` and keep only the `CLAUDE_HOME` candidate; hard-fail snippets keep `not found — run scripts/install.sh`; advisory snippets keep their fallback; `test_lib_resolution.py` GREEN.
+- Result Log:
+
+---
+
+## Milestone 2: Safe appends
+- Status: PENDING
+- Dependencies: Milestone 1
+- Complexity: 45%
+- Gate: HARD
+- Audit-Profile: full
+- Critical-Path: hook-modification
+- Acceptance Criteria:
+  - AC 2.1: `aa_ma_append_target_ok ROOT FILE` / `aa_ma_safe_append ROOT FILE TEXT` in `aa-ma-log.sh` refuse `..`, any symlink component strictly below ROOT, a non-regular FILE, an empty ROOT and a FILE outside ROOT (boundary-aware: `/x/repo-evil/f` not under `/x/repo`); accept a symlinked ROOT alias and a repo under a symlinked parent; one stderr reason line, empty stdout, return 1 on refusal; header contract updated.
+  - AC 2.2: pre-compact, plan-marker and aa-ma-log warn and skip (exit 0, stdout JSON untouched; pre-compact systemMessage names `symlink refused at <path>`); a user-global task still gets its checkpoint; `tests/integration/test_marker_lifecycle.bats` passes.
+  - AC 2.3: `aa_ma_trusted_toplevel` in `aa-ma-parse.sh` refuses a steered `core.worktree` / foreign git dir and accepts normal repos and linked worktrees; chart-guard checks `$3` and `$dest` before `:214` and `mkdir`/`mv` (refusal leaves the map unmoved and unstaged); fence scripts and `code-intel-refresh.sh` refuse with `blocked` exit 1.
+  - AC 2.4: all 15 snippet appends gain an M1-style lib load and call `aa_ma_safe_append … || { echo "BLOCKED: …"; exit 1; }`; `tests/hooks/test_snippet_appends.bats` asserts status 1 and `BLOCKED:` against a symlinked prov.
+  - AC 2.5: `tests/test_append_sites.py` finds 0 raw AA-MA-log `>>` appends outside the `# append-sites: helper` line, with a reporting fixture.
+  - Milestone goal (plan §3): 0 of 23 append sites write through a symlink (target sha256 unchanged per site). `CRITICAL_PATH_REVIEW` in provenance before COMPLETE.
+- Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
+
+### Sub-step 2.1: RED bats, then `aa_ma_append_target_ok` and `aa_ma_safe_append`
+- Status: PENDING
+- Mode: AFK
+- Dependencies: None
+- Acceptance Criteria: AC 2.1 — bats in `tests/hooks/aa-ma-log.bats` cover each refusal kind, `..`, `ROOT=/x/repo FILE=/x/repo-evil/f` (refused), symlinked ROOT alias (`/x/repo2 -> /x/repo` re-anchors), empty ROOT (refused), symlinked `~/.claude`, symlinked `CLAUDE_HOOK_LOG` dir, logical `$PWD` ROOT, path with spaces, relative FILE from a subdirectory, cwd through a symlinked parent, absent file under real dirs (ok), 0444 file (status 1), empty stdout on refusal; header names the two functions as the only non-zero returners.
+- Result Log:
+
+### Sub-step 2.2: Hooks warn and skip (pre-compact, plan-marker, aa-ma-log)
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.1
+- Acceptance Criteria: AC 2.2 — `pre-compact-aa-ma.sh:277,293` with ROOT per task (repo toplevel or `${HOME}/.claude`), file swapped after the `:160-208` early skip leaves target sha256 unchanged, `warn_append` + systemMessage `symlink refused at <path>`, exit 0, "stdout stays empty" cases pass; `aa-ma-plan-marker.sh:99` with ROOT `${HOME:-/tmp}/.claude`, sources `aa-ma-log.sh` via `readlink -f "${BASH_SOURCE[0]}"`, header changed to "0 with a stderr line on a refused append", bats through a symlinked install path; `aa-ma-log.sh:118` with ROOT `${log%/*}`, symlinked hooks.log not followed, `aa-ma-log: cannot append to …` written.
+- Result Log:
+
+### Sub-step 2.3: Fail-closed sites — chart-guard, fence scripts, code-intel-refresh
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.1
+- Acceptance Criteria: AC 2.3 — new `aa_ma_trusted_toplevel` in `aa-ma-parse.sh` used by chart-guard and pre-compact `root_of` (`pre-compact-aa-ma.sh:93-99`), bats in both suites (nested repo with `core.worktree=../../..` refused; subdirectory and linked worktree accepted); chart-guard checks `$3` before `:214` and `$dest` before `mkdir`/`mv`, refusal prints `refused: …`, returns 1, map at source path, `git diff --cached --name-only` empty; `AA_MA_HOOKS_DISABLE=1` prints `symlink pre-checks NOT run`; `fence-common.sh:29-34` walk replaced by the helper after the trusted lib load; `tests-verified.sh:89`, `impact-verified.sh:42`, `code-intel-refresh.sh:98` use `aa_ma_safe_append`, refusal `blocked` exit 1; existing gate bats pass.
+- Result Log:
+
+### Sub-step 2.4: 15 agent snippets call `aa_ma_safe_append`
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.1
+- Acceptance Criteria: AC 2.4 — each of the 15 Contract M2 snippet appends first gains the lib load (`AA_MA_LIB=""`, `CLAUDE_HOME` only, `|| { echo "BLOCKED: aa-ma-parse.sh not found — run scripts/install.sh"; exit 1; }`, covered by `test_lib_resolution.py`) and then calls `aa_ma_safe_append "$(git rev-parse --show-toplevel)" "<file>" "<line>" || { echo "BLOCKED: …"; exit 1; }`; `tests/hooks/test_snippet_appends.bats` extracts `execute-aa-ma-milestone/SKILL.md:345` and asserts status 1 and `BLOCKED:` against a symlinked prov.
+- Result Log:
+
+### Sub-step 2.5: `tests/test_append_sites.py` pins zero raw appends
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.2, Sub-step 2.3, Sub-step 2.4
+- Acceptance Criteria: AC 2.5 — 0 lines in `claude-code/**/*.{md,sh}` match `>>` with `provenance|context-log|PROV|prov|ctx_file|LOGFILE|\$\{log\}` outside the `# append-sites: helper` line; covers all 23 sites incl. chart-guard `"$prov"`, plan-marker `"$LOGFILE"`, aa-ma-log `"${log}"`; a one-line fixture is reported.
+- Result Log:
+
+---
+
+## Milestone 3: codemem git isolation
+- Status: PENDING
+- Dependencies: Milestone 2
+- Complexity: 55%
+- Gate: HARD
+- Audit-Profile: full
+- Prototype-Required: YES
+- Acceptance Criteria:
+  - AC 3.1: `docs/research/p1-untrusted-repo-hardening-git-vectors.md` has a `ran`/`did not run` cell per (vector, call), verdicts on `remote.*.glab-resolved`, `core.worktree`, `commit.gpgsign` and command-scope `safe.directory`; `PROTOTYPE — Milestone 3 … — <verdict> — verdict-changes-plan: YES|NO` in provenance.
+  - AC 3.2: stamp's `SAFE_GIT_CONFIG` acceptance also passes for lowercased `GIT_OVERRIDES` keys; `core.hooksPath`/`core.fsmonitor`/`log.showSignature` cases flip to accepted; `test_measure.py:826` moves to `filter.x.clean` (exit 2); other refusals unchanged.
+  - AC 3.3: `codemem.safety` exports `UnsafeRepo(.key_classes)`, `GIT_OVERRIDES` (no `core.quotePath`), `SAFE_GIT_CONFIG`, `safe_git_env()`, `check_git_config(repo)` with `_check_git_dir`, `GIT_LOCATION` scrub, absolute-only PATH and toplevel normalisation; `tests/codemem/test_safety_parity.py` asserts codemem raises iff stamp raises with equal `set(e.key_classes)`.
+  - AC 3.4: `GitMiner.__init__` checks once; `owners`/`symbol_history` return the `unsafe_repo` envelope (no config value); `refresh-commits` exits 2, commits count unchanged; `hot_spots`/`co_changes` keep empty-table payload; symbol tools return ≥ 1 result; `core.hooksPath` fixture `owners` ≥ 1 row; `uv run pytest -m perf` exits 0.
+  - Milestone goal (plan §3): 0 config-named commands run under codemem's git-history calls; allowlisted/overridden repos keep full results.
+- Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
+
+### Sub-step 3.1: Prototype — git attack matrix (Prototype-Required: YES)
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria: AC 3.1 — on throwaway branch `prototype/codemem-git-vectors`, a scratch repo tests every vector (local, worktree, `include.path`, `includeIf`, submodule config, `.gitattributes` global driver, `GIT_CONFIG_PARAMETERS`, `core.pager`, `diff.external`, `diff.*.textconv`, `filter.*`, `core.fsmonitor`, `core.hooksPath`, dubious-ownership `safe.directory`) × each call (`GitMiner._git` `log`, `blame`, `log -L`; `views.py:279` `rev-parse`) under today's invocation and under the twin; each `ran` cell names its marker path; verdicts recorded; PROTOTYPE line in provenance. HITL because the verdict may change the plan (YES triggers a `Skill(plan-verification)` Angle-3 check).
+- Result Log:
+
+### Sub-step 3.2: stamp.py — overridden keys count as safe
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.1
+- Acceptance Criteria: AC 3.2 — `{k.lower() for k, _ in GIT_OVERRIDES}` accepted alongside `SAFE_GIT_CONFIG.fullmatch`; `check_git_config` accepts local `core.hooksPath`/`core.fsmonitor`; `head_stamp` leaves the fsmonitor marker absent; `tests/analysis/test_measure.py:826` moves to `filter.x.clean` and expects exit 2 naming it; `tests/analysis/test_stamp.py:335` (`core.fsmonitor`) and `:343` (`log.showSignature`) move to accepted; `:415` re-checked; other refusal cases pass unchanged.
+- Result Log:
+
+### Sub-step 3.3: codemem twin in `codemem/safety.py` + parity test
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.2
+- Acceptance Criteria: AC 3.3 — `codemem.safety` exports `class UnsafeRepo(Exception)` with `key_classes: list[str]`, `GIT_OVERRIDES` (`core.fsmonitor=false`, `core.hooksPath=/dev/null`, `log.showSignature=false`), `SAFE_GIT_CONFIG`, `safe_git_env() -> dict[str, str]`, `check_git_config(repo: Path) -> None`; carries `_check_git_dir`, `GIT_LOCATION` scrub, absolute-only PATH and toplevel normalisation; `tests/codemem/test_safety_parity.py` covers every matrix config case plus attacker `.git` file, attacker `commondir`, real linked worktree and subdirectory cwd: raises iff stamp raises, equal `set(e.key_classes)`.
+- Result Log:
+
+### Sub-step 3.4: Wire GitMiner, tools, CLI and `views.py:279`
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.3
+- Acceptance Criteria: AC 3.4 — `GitMiner.__init__` calls `check_git_config` once before any thread pool; `owners` (`mcp_tools/__init__.py:1110`) and `symbol_history` (`:1228`) return `{"error": "unsafe_repo: <key classes>", **_unknown_freshness("unsafe_repo")}`; `codemem refresh-commits` exits 2 with one stderr line and `SELECT count(*) FROM commits` unchanged (`tests/codemem/test_cli_refresh_commits.py`); `views.py:279` uses `safe_git_env`; every M3.1 `ran` vector's marker stays absent; `hookspath_repo_owners_returns_data` ≥ 1 row; `test_post_commit_storm.py` passes with the refusal line expected; `uv run pytest -m perf` exits 0. indexer/incremental change only if M3.1 marks a plumbing vector `ran`.
+- Result Log:
+
+---
+
+## Milestone 4: Tracked symlinks + close-out
+- Status: PENDING
+- Dependencies: Milestone 3
+- Complexity: 30%
+- Gate: SOFT
+- Audit-Profile: code-only
+- Acceptance Criteria:
+  - AC 4.1: `indexer.discover_files` (git `ls-files` path and rglob fallback) skips tracked links resolving outside `repo_root` without opening the target, dedupes in-repo links, skips dangling links without raising, logs exactly one `codemem: skipped N tracked symlink(s) resolving outside the repo` line when N ≥ 1 and none when N = 0; `build_index` exits 0.
+  - AC 4.2: `TODOS.md` gains 3 `**Done 2026-MM-DD**` lines naming merge shas (the two P1 entries + lib trust); `SECURITY.md` contains `aa_ma_append_target_ok`, `check_git_config` and `installed forge`; CHANGELOG `## Unreleased` has a bullet per M1-M4; codemem README and `docs/codemem/install-zero-config.md` document `refresh-commits` exit 2; `docs/adr/NNNN-stamp-allows-overridden-git-keys.md` exists.
+  - Milestone goal (plan §3): 0 bytes read from outside the repo through tracked links; build no longer crashes on one.
+- Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
+
+### Sub-step 4.1: `discover_files` skips outward tracked links
+- Status: PENDING
+- Mode: AFK
+- Dependencies: None
+- Acceptance Criteria: AC 4.1 — in `tests/codemem/test_indexer.py`: tracked `x.py -> <tmp outside>/evil.py` skipped and never opened (spy on read); `y.py -> src/real.py` yields `src/real.py` once; dangling link skipped without raising; `rglob_fallback_skips_outward_link` passes; one stderr count line when N ≥ 1, none when N = 0; `build_index` exits 0.
+- Result Log:
+
+### Sub-step 4.2: Docs, ADR and handover archive
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 4.1
+- Acceptance Criteria: AC 4.2 — `grep -cE '\*\*Done 2026-[0-9]{2}-[0-9]{2}\*\*' TODOS.md` increases by 3 (entries at `TODOS.md:217`, `:524`, plus a lib-trust line) with merge shas; `SECURITY.md:70` rewritten (trust boundary, residuals incl. Edit/Write note) containing `aa_ma_append_target_ok`, `check_git_config`, `installed forge`; CHANGELOG `## Unreleased` bullets for M1-M4; `claude-code/codemem/README.md` and `docs/codemem/install-zero-config.md` document `refresh-commits` exit 2; `docs/adr/NNNN-stamp-allows-overridden-git-keys.md` created; handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` archived.
+- Result Log:

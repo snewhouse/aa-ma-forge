@@ -403,3 +403,16 @@ def test_head_sha_ignores_an_inherited_git_dir(tmp_path, monkeypatch) -> None:
     mine, other = mk(tmp_path / "mine"), mk(tmp_path / "other")
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "other" / ".git"))
     assert views._head_sha(tmp_path / "mine") == mine != other
+
+
+def test_head_sha_times_out_to_no_sha(tmp_path, monkeypatch) -> None:
+    """§6.8 M3 r2: a hung git (a FIFO .git/config) gives NO_SHA, never a hang or a raise."""
+    import subprocess as sp
+
+    from codemem.draw import views
+
+    def hang(*args, **kwargs):
+        raise sp.TimeoutExpired(cmd="git", timeout=kwargs.get("timeout"))
+
+    monkeypatch.setattr(views.subprocess, "run", hang)
+    assert views._head_sha(tmp_path) == views.NO_SHA

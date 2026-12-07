@@ -479,3 +479,78 @@ def test_every_twinned_fact_equals_stamps() -> None:
     # twins accept and refuse the same repos.
     for key in aa_stamp.OVERRIDDEN_KEYS - cm_safety.OVERRIDDEN_KEYS:
         assert cm_safety.SAFE_GIT_CONFIG.fullmatch(key), key
+
+
+# --- §6.8 M3 round 2 RED -----------------------------------------------------------------------
+
+_STDIN_PROBE = """
+import sys
+from pathlib import Path
+repo = Path(sys.argv[1])
+from codemem import safety, incremental, indexer, gitutil
+from aa_ma.analysis import stamp
+for name, call in [
+    ("codemem.check", lambda: safety.check_git_config(repo)),
+    ("codemem.incremental", lambda: incremental._git(repo, "rev-parse", "HEAD")),
+    ("codemem.indexer", lambda: indexer._ls_files(repo)),
+    ("codemem.gitutil", lambda: gitutil.git(["rev-parse", "HEAD"], repo)),
+    ("stamp.run_git", lambda: stamp.run_git(repo, "rev-parse", "HEAD")),
+]:
+    try:
+        call()
+    except Exception as exc:
+        print(name, "raised", type(exc).__name__)
+print("LEFT:" + sys.stdin.read())
+"""
+
+
+def test_no_codemem_or_stamp_git_call_reads_our_stdin(tmp_path: Path) -> None:
+    """§6.8 M3 r2: `.git/config -> /dev/stdin` makes git read its config from our stdin; every
+    git call (check, freshness, indexer, gitutil, stamp) must hand git /dev/null instead.
+    """
+    repo = _repo(tmp_path / "r")
+    cfg = repo / ".git" / "config"
+    cfg.unlink()
+    cfg.symlink_to("/dev/stdin")
+    r = subprocess.run(
+        [sys.executable, "-I", "-c", _STDIN_PROBE, str(repo)],
+        input="PAYLOAD-LINE\n",
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=120,
+    )
+    assert "LEFT:PAYLOAD-LINE" in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("shape", ["link-to-stdin", "fifo", "symlinked-dir"])
+def test_both_twins_refuse_a_non_regular_submodule_config(
+    tmp_path: Path, shape: str
+) -> None:
+    """§6.8 M3 r2: stamp carries codemem's module-config refusal (twin parity)."""
+    repo = _repo(tmp_path / "r")
+    mods = repo / ".git" / "modules"
+    if shape == "symlinked-dir":
+        outside = tmp_path / "outside" / "x"
+        outside.mkdir(parents=True)
+        (outside / "config").write_text(
+            f'[diff "x"]\n\ttextconv = {CFG_VALUE}\n', encoding="utf-8"
+        )
+        mods.mkdir(parents=True)
+        (mods / "a").symlink_to(outside.parent)
+    else:
+        (mods / "x").mkdir(parents=True)
+        if shape == "fifo":
+            os.mkfifo(mods / "x" / "config")
+        else:
+            (mods / "x" / "config").symlink_to("/dev/stdin")
+    cm, st = (
+        _outcome(cm_safety.check_git_config, repo),
+        _outcome(aa_stamp.check_git_config, repo),
+    )
+    assert cm[0] and st[0]
+    assert cm == st
+
+
+def test_twinned_allowlist_flags_match() -> None:
+    assert cm_safety.SAFE_GIT_CONFIG.flags == aa_stamp.SAFE_GIT_CONFIG.flags

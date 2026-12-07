@@ -157,3 +157,11 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
 - Tests: pytest 3546 (fence 3 at 46837f0b); bats 973/0; §6.7 fences PASS; §6.8 PASS after 2 rounds.
 - Skills used: execute-aa-ma-milestone, impact-analysis, verify-impl (5 spec agents r1 + 2 r2), double-check. Lessons applied: L-079 (deny-list + fixtures), L-080/L-081 (agent claims verified before acting — the W1 repeated-slash case was only RED as an alias, and two vacuous tests were tightened). New lesson: L-082.
 - Next: close-out (PR, CI, squash-merge with Ste's go-ahead, install.sh), then Milestone 3 — Dependencies: Milestone 2 (Gate: HARD; Prototype-Required: YES).
+
+## [2026-12-07] Milestone 3 — Sub-step 3.1 prototype verdict and scope change
+- Verdict (evidence: docs/research/p1-untrusted-repo-hardening-git-vectors.md; re-run verified): the planned twin (safe_env + check_git_config) stops every vector. The env alone does not stop attribute-selected drivers (textconv, filter clean/smudge/process) run by `blame`, because codemem's blame reads the working tree — so `check_git_config` is load-bearing. Plumbing (`ls-files`, `rev-parse`, `cat-file`) ran nothing: no indexer change.
+- verdict-changes-plan: YES. Decisions (Ste, AskUserQuestion):
+  1. Add `remote.<name>.glab-resolved` to stamp's `SAFE_GIT_CONFIG` in M3.2 (inert across every call probed; refused today = false positive affecting 4 of 35 repos).
+  2. Adopt `blame --no-textconv --line-porcelain HEAD -- <rel>` in M3.4 as a second guard (no driver ran in any row under it); trade-off accepted: owners/blame reflect HEAD, uncommitted lines drop out.
+- Kept: refuse `core.worktree` (steers blame to another directory's file); keep `gpg.program` refused; never add command-scope `safe.directory` to GIT_OVERRIDES (it is honoured and lets git read a foreign-owned repo's config and run its gpg.program).
+- Not tested (operator env, not repo): inherited GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EXEC_PATH.

@@ -66,3 +66,5 @@
 [2026-12-07T16:03:34+00:00] IMPACT_VERIFIED — Milestone 2: Safe appends — changed=30 predicted=25 cochange=3 unexplained=0 api_diff=skipped(no aa_ma or codemem file changed)
 [2026-12-07T160349Z] DOUBLE_CHECK — status=Partially verified effort=standard report=.claude/reports/double-check/2026-12-07T160349Z-p1-untrusted-repo-hardening-milestone-2.md
 [2026-12-07T16:06:06+00:00] MILESTONE COMPLETE — Milestone 2: Safe appends — Commit: 9759dc2e — Criteria: [7/7] verified — HARD gate approved by Ste
+[2026-12-07T16:20:49+00:00] M2 CLOSE-OUT — PR #97 squash-merged as 5e913f39 (Ste approved); main CI run 47864111927 on full SHA 5e913f393d8cb0a08e8e3d06e4c7e8e5787576d6 success; scripts/install.sh rc 0, plugin worktree at 5e913f39; live smoke: installed aa_ma_safe_append refused a symlinked log (rc 1, target unchanged) and wrote a regular one; aa_ma_gate --milestone 2 status=COMPLETE pending_steps=0. M2 is live.
+[2026-12-07T17:12:33+00:00] M3 ACTIVE — §5.1 on feat/p1-m3-codemem-git from 5e913f39; dependency advisory: silent (Milestone 2 COMPLETE)

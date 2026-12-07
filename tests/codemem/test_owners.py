@@ -299,6 +299,11 @@ class TestConcurrentRefresh:
             return fake_result(file_path)
 
         monkeypatch.setattr(GitMiner, "get_blame", fake_get_blame)
+        # git is faked entirely here (repo_root is a plain tmp dir), so the repo-config check
+        # GitMiner runs since p1 M3 is faked too; test_git_mining covers the check itself.
+        import codemem.analysis.git_mining as git_mining
+
+        monkeypatch.setattr(git_mining, "check_git_config", lambda repo: None)
         # Pin the pool size so the timing bound does not depend on the host's
         # CPU count.
         monkeypatch.setattr(

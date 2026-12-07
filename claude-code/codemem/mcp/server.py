@@ -309,7 +309,11 @@ def build_server() -> FastMCP:  # noqa: C901  # why: pre-existing (21 before M15
             except Exception as exc:  # noqa: BLE001  # why: tool-surface contract — an error dict, never a raise (e.g. a corrupt index)
                 logger.warning("codemem tool failed: %s", type(exc).__name__)
                 result = {"error": f"query failed: {exc.__class__.__name__}: {exc}"}
-            return {**result, **fresh}
+            # A tool's own freshness verdict wins: owners / symbol_history answer
+            # stale_reason="unsafe_repo" when they refused the repo (p1 M3).
+            return (
+                {**fresh, **result} if "stale_reason" in result else {**result, **fresh}
+            )
 
         return wrapper
 

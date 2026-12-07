@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import indexer
+from ..safety import safe_git_env
 from . import captions as cap
 from . import io_sinks
 from .cut import Level, cut
@@ -280,6 +281,7 @@ def _head_sha(repo_root: Path) -> str:
             capture_output=True,
             text=True,
             check=True,
+            env=safe_git_env(),  # an inherited GIT_DIR must not name another repo's HEAD (p1 M3)
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return NO_SHA

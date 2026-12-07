@@ -36,7 +36,7 @@ After completing every task and milestone, **immediately**:
 
 When the lead orchestrator executes steps directly (not via agent dispatch):
 1. **After EACH sub-step**: immediately write `Status: COMPLETE` and a concise `Result Log:` with specific evidence (IDs, counts, pass/fail verdicts) in tasks.md
-2. **Before marking any milestone COMPLETE**: verify zero `Status: PENDING` sub-steps remain within that milestone. Ask the gate, not grep (prose quoting the field over-counts, bold/indented forms under-count): `uv run aa-ma-gate <task>-tasks.md --format kv | grep ^pending_steps=`.
+2. **Before marking any milestone COMPLETE**: verify zero `Status: PENDING` sub-steps remain within that milestone. Ask the gate, not grep (prose quoting the field over-counts, bold/indented forms under-count), through the installed lib so the gate is the forge's, never the working repo's: `. "${CLAUDE_HOME:-$HOME/.claude}/hooks/lib/aa-ma-parse.sh" && aa_ma_gate <task>-tasks.md | aa_ma_gate_field pending_steps`.
 3. **NEVER batch Result Log updates** to "end of milestone" — this is the #1 cause of sub-step drift.
 
 **Why:** agents write Result Logs by prompt contract; the lead orchestrator has no forcing function, so its direct-execution steps drift.

@@ -24,9 +24,11 @@ die() { printf 'ABORT: %s\n' "$*"; exit 1; }
 # repo's tree: a repo that commits claude-code/hooks/lib/aa-ma-footer.sh would run here (p1 M1).
 sdm_footer() {
     local h self
-    self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"  # why: readlink -f is absent on old macOS; the sourced path still works
+    # why: 2>/dev/null — readlink -f is absent on old macOS; `cd -P` below then still resolves the
+    # ~/.claude/skills/<skill> directory link physically. A wrong root falls back to [ad-hoc].
+    self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
     for h in "${AA_MA_FOOTER_HELPER:-}" \
-        "$(cd "$(dirname "$self")/../../../.." && pwd)/claude-code/hooks/lib/aa-ma-footer.sh"; do
+        "$(cd -P "$(dirname "$self")/../../../.." && pwd)/claude-code/hooks/lib/aa-ma-footer.sh"; do
         # shellcheck source=/dev/null
         if [[ -n "$h" && -f "$h" ]]; then (source "$h"; emit_aa_ma_footer); return; fi
     done

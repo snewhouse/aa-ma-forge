@@ -116,7 +116,7 @@ installed and enabled:
 
 ```bash
 # assess:claude-security — offer only when installed AND enabled (user settings)
-python3 - <<'PY' 2>/dev/null || echo "claude-security: not installed and enabled"
+python3 -I - <<'PY' 2>/dev/null || echo "claude-security: not installed and enabled"
 import json, pathlib
 home = pathlib.Path.home() / ".claude"
 def load(path):

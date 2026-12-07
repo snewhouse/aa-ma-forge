@@ -11,6 +11,7 @@ _These are non-negotiable facts extracted from the plan (revision 4), the handov
 ### Trust Boundary
 
 - The hardening assumes Claude Code has **not** trusted the workspace. A trusted repo's committed `.claude/settings.json` can set `env` (`CLAUDE_HOME`, `AA_MA_LIB`, `PATH`, `GIT_DIR` …) and ship its own hooks; that is out of scope. Stated in `SECURITY.md` (M4.2). [valid: 2026-12-07]
+- Running the gate still runs the repo's own code where that is the point: fence 3's default `Test-Command` is `uv run pytest` (`tests-verified.sh:79`), which builds the repo and runs its conftest. M1 stops AA-MA's own code (libs, fence scripts, guard, footer, `aa_ma`/`codemem` packages, AA-MA CLIs) from being resolved from the repo; it does not make gating an untrusted repo safe. (§6.8 r1 INFO; SECURITY.md text in M4.2.) [valid: 2026-12-07]
 - Hooks warn and skip on a refused append (exit 0, stdout JSON untouched); gates, fence scripts, the 15 snippets and the chart-guard map import fail closed. [valid: 2026-12-07]
 - Residuals not fixed here (plan §8): Edit/Write tool writes follow symlinks (`TODOS.md`, P2); `sole-dev-merge/SKILL.md:14-17` runs the branch's own `sdm.sh` inside aa-ma-forge; shipped bash git calls just before `git commit` (e.g. `security-static-check.sh:169-180`) honour a tarball's `core.fsmonitor`; codemem `post-commit.sh:124` opens `<gitdir>/codemem-post-commit.lock` through a symlink without writing. [valid: 2026-12-07]
 

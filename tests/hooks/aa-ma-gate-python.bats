@@ -438,7 +438,7 @@ _resolution_snippets() {  # prints one normalised snippet per site
     local n; n=$(printf '%s\n' "$snippets" | grep -c '^--$')
     [ "$n" -ge 5 ] || { echo "expected >=5 resolution sites, found $n" >&2; false; }
     local distinct; distinct=$(printf '%s\n' "$snippets" | awk 'BEGIN{RS="--\n"} NF{print}' | sort -u | wc -l)
-    # One canonical snippet (3 lines: reset / candidate / if) => sort -u of
+    # One canonical snippet (reset / candidate / if) => sort -u of
     # the concatenated lines has exactly as many lines as one snippet.
     local one; one=$(printf '%s\n' "$snippets" | awk 'BEGIN{RS="--\n"} NF{print; exit}' | wc -l)
     [ "$distinct" -eq "$one" ] || { printf '%s\n' "$snippets" >&2; false; }

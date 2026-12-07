@@ -36,8 +36,10 @@ fence_init() {
     # This file's own forge, never the working repo's tree: a repo that commits
     # claude-code/hooks/lib/aa-ma-parse.sh would otherwise run inside the gate (p1 M1).
     # In a function, BASH_SOURCE[0] is the file that defined it: this one.
-    _self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"  # why: readlink -f is absent on old macOS; the sourced path still works
-    _forge="$(cd "$(dirname "${_self}")/../../../.." && pwd)"
+    # why: 2>/dev/null — readlink -f is absent on old macOS; `cd -P` below then still resolves the
+    # ~/.claude/skills/<skill> directory link physically. A wrong root fails closed (BLOCKED).
+    _self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
+    _forge="$(cd -P "$(dirname "${_self}")/../../../.." && pwd)"
     AA_MA_LIB="${_forge}/claude-code/hooks/lib/aa-ma-parse.sh"
     [[ -f "${AA_MA_LIB}" ]] || blocked "aa-ma-parse.sh not found at ${AA_MA_LIB} — run scripts/install.sh."
     # shellcheck source=/dev/null

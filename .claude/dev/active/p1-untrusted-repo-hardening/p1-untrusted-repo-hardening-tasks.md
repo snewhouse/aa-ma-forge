@@ -123,6 +123,10 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Impact-Explained: tests/hooks/aa-ma-parse.bats — AC 2.3's `aa_ma_trusted_toplevel` bats (7 cases) live beside the lib's other tests
 - Impact-Explained: tests/hooks/code-intel-refresh.bats — AC 2.3 regression: a task dir swapped for a symlink during the refresh is not written through
 - Impact-Explained: tests/hooks/test_impact_verified.bats — AC 2.3 regression: a task dir swapped during aa-ma-impact (CODEMEM_BIN wrapper) is not written through
+- Impact-Explained: tests/integration/test_marker_lifecycle.bats — predicted Modify, unchanged: AC 2.2 only requires it to pass with the plan-marker change; it does (6/6), no edit needed
+- Impact-Explained: claude-code/skills/execute-aa-ma-milestone/references/gate-fences.md — co-change partner of the fence scripts, unchanged: the fences' inputs, BLOCKED semantics and recorded lines are the same; only the symlink check moved into the shared helper
+- Impact-Explained: src/aa_ma/impact.py — co-change partner of impact-verified.sh, unchanged: the script's call to aa-ma-impact and its kv contract did not change, only how its line is appended
+- Impact-Explained: tests/test_impact.py — co-change partner of impact-verified.sh, unchanged for the same reason (aa-ma-impact untouched); the fence script's own suite test_impact_verified.bats gained the swap regression
 - Impact-Explained: tests/hooks/test_tests_verified.bats — AC 2.3 regression: a task dir swapped during the test command is not written through
 
 ### Sub-step 2.1: RED bats, then `aa_ma_append_target_ok` and `aa_ma_safe_append`

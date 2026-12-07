@@ -31,3 +31,6 @@
 [2026-12-07T12:46:19+00:00] Sub-step 1.5 COMPLETE — §6.8 r2 remediation: RED 89e54645, GREEN a6813e4d; full pytest 3537 passed; bats 943/943
 [2026-12-07T12:46:19+00:00] CRITICAL_PATH_REVIEW — Milestone 1: Installed-lib trust — hook-modification — addendum for Sub-step 1.5 — files: claude-code/hooks/lib/aa-ma-parse.sh — evidence: diff 89e54645..a6813e4d re-read; 3 launcher roots now from _aa_ma_parse_real (resolved once at source time with fallback, :74) via cd -P instead of a second readlink -f with no fallback; RED→GREEN bats with a failing readlink stub (uv --project was <hostile>, now not under it); install-symlink-from-another-dir case still green; exit codes and BLOCKED texts unchanged; shellcheck rc 0
 [2026-12-07T12:46:40+00:00] CODE_INTEL_REFRESH — Milestone 1: Installed-lib trust — codemem=98a8e9176e7f9afde865153ecc457be8f4bd0b6b graphify=98a8e9176e7f9afde865153ecc457be8f4bd0b6b
+[2026-12-07T12:46:43+00:00] DIAGRAM_VERIFIED — Milestone 1: Installed-lib trust — edges=64 checked=64 phantom=0 unknown=0
+[2026-12-07T12:49:07+00:00] TESTS_VERIFIED — Milestone 1: Installed-lib trust — passed=3537 cmd=uv run pytest
+[2026-12-07T12:49:07+00:00] IMPACT_VERIFIED — Milestone 1: Installed-lib trust — changed=22 predicted=14 cochange=1 unexplained=0 api_diff=skipped(no aa_ma or codemem file changed)

@@ -184,8 +184,9 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Impact-Explained: claude-code/codemem/mcp/server.py — the plugin server merged `{**result, **fresh}`, overwriting the `unsafe_repo` freshness AC 3.4 requires owners/symbol_history to return; it now keeps a tool's own verdict when the result carries `stale_reason` (server-level test)
 - Impact-Explained: tests/codemem/test_draw_check.py — AC 3.4's `views.py:279` regression: `_head_sha` ignores an inherited GIT_DIR
 - Impact-Explained: tests/codemem/test_mcp_server_integration.py — AC 3.4 regression through the server: owners' `unsafe_repo` envelope survives the freshness merge
-- Impact-Explained: packages/codemem-mcp/src/codemem/incremental.py — Contract row conditional ("only if M3.1 marks a plumbing vector `ran`"); M3.1: 0 of 90 plumbing cells ran, so unchanged
-- Impact-Explained: packages/codemem-mcp/src/codemem/indexer.py — same conditional row; unchanged for the same reason
+- Impact-Explained: packages/codemem-mcp/src/codemem/incremental.py — Contract row was conditional on a plumbing vector running (M3.1: none did); changed only by §6.8 r2: `stdin=DEVNULL` on `_git` (check_freshness runs on every MCP call; a `.git/config -> /dev/stdin` read the JSON-RPC stream)
+- Impact-Explained: packages/codemem-mcp/src/codemem/indexer.py — same conditional row; changed only by §6.8 r2: `stdin=DEVNULL` on `ls-files` and `rev-parse HEAD`
+- Impact-Explained: packages/codemem-mcp/src/codemem/gitutil.py — §6.8 r2: `stdin=DEVNULL` on its git helper (same stdin class; tested by test_no_codemem_or_stamp_git_call_reads_our_stdin)
 
 ### Sub-step 3.1: Prototype — git attack matrix (Prototype-Required: YES)
 - Status: COMPLETE

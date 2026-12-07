@@ -276,3 +276,18 @@ Mechanical layer: commit 31c91064 used `[security-bypass]` for pre-existing anno
 ## User Override Decisions (round 1)
 
 None needed: 0 CRITICAL.
+
+## Round 2 (scope: remediation diff e1412b7d..ae60bc71; code-reviewer + security-auditor)
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 4 | 4 | WARN |
+| security-auditor | 0 | 0 | 3 | PASS |
+
+All round-1 fixes confirmed correct; security re-probed W1 in 8 variants (relative/absolute core.worktree, worktree-scope config, include.path, `.git` file to a sibling repo, subdirectory inputs — all refused naming `core.worktree`) and searched 48 bad config values for a "rev-parse fails but log/blame succeed" bypass of the new non-git pass branch: none.
+- [WARNING] code: the stdin RED test did not exercise `stdin=DEVNULL` (the module-config refusal fired first). → new test links `.git/config` itself to `/dev/stdin` and calls every codemem git path plus stamp in a child with a stdin payload.
+- [WARNING] code: other codemem git calls (incremental `_git` — runs on every MCP call via check_freshness —, indexer `ls-files`/`rev-parse`, gitutil) still inherited stdin. → `stdin=DEVNULL` on all of them.
+- [WARNING] code (+ security INFO): stamp lacked the module-config refusal and stdin isolation; twins diverged. → shared `_module_configs` walk (no link following; refuses symlinked dirs and non-regular configs) in both twins + `stamp.run_git` `stdin=DEVNULL`; parity cases for link-to-stdin, FIFO, symlinked dir.
+- [WARNING] code: views timeout untested. → test: TimeoutExpired → NO_SHA.
+- [INFO] fixed: allowlist `.flags` pinned; long docstring line wrapped; comment that the non-git pass relies on GitMiner using the same `-C repo` and env (security INFO). Not changed: extra rev-parse process (KISS note), 300 s restated in a comment.
+RED b621030b (3 failing) → fixes 0b64fe89 (S608 bypass: pre-existing annotated site in indexer.py). codemem + analysis 1745 passed; lint-imports 9 kept.

@@ -186,6 +186,7 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Impact-Explained: tests/codemem/test_mcp_server_integration.py — AC 3.4 regression through the server: owners' `unsafe_repo` envelope survives the freshness merge
 - Impact-Explained: packages/codemem-mcp/src/codemem/incremental.py — Contract row was conditional on a plumbing vector running (M3.1: none did); changed only by §6.8 r2: `stdin=DEVNULL` on `_git` (check_freshness runs on every MCP call; a `.git/config -> /dev/stdin` read the JSON-RPC stream)
 - Impact-Explained: packages/codemem-mcp/src/codemem/indexer.py — same conditional row; changed only by §6.8 r2: `stdin=DEVNULL` on `ls-files` and `rev-parse HEAD`
+- Impact-Explained: src/aa_ma/gitutil.py — byte-identical twin of codemem.gitutil (tests/test_gitutil_contract.py); gets the same §6.8 r3 `stdin=DEVNULL` line, else the twin contract fails
 - Impact-Explained: packages/codemem-mcp/src/codemem/gitutil.py — §6.8 r2: `stdin=DEVNULL` on its git helper (same stdin class; tested by test_no_codemem_or_stamp_git_call_reads_our_stdin)
 
 ### Sub-step 3.1: Prototype — git attack matrix (Prototype-Required: YES)

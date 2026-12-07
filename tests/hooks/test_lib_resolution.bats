@@ -96,9 +96,9 @@ _md_fence() {
 }
 
 @test "self-test: the fence extractor finds the tests-verified, impact-verified and chart loops" {
-    run _md_fence "$MILESTONE_CMD" '^### 6\.7 ' '^### 6\.8 ' 3
+    run _md_fence "$MILESTONE_CMD" '^### 6[.]7 ' '^### 6[.]8 ' 3
     [[ "$output" == *tests-verified.sh* ]]
-    run _md_fence "$MILESTONE_CMD" '^### 6\.7 ' '^### 6\.8 ' 4
+    run _md_fence "$MILESTONE_CMD" '^### 6[.]7 ' '^### 6[.]8 ' 4
     [[ "$output" == *impact-verified.sh* ]]
     run _md_fence "$CHART_CMD" '^## Guard resolution' '^## ' 1
     [[ "$output" == *aa-ma-chart-guard.sh* ]]
@@ -109,23 +109,29 @@ _md_fence() {
 # ---------------------------------------------------------------------------
 
 @test "fence_init (fence-common.sh) never sources the repo's aa-ma-parse.sh" {
-    run bash -c 'cd "$H" && . "$REPO_ROOT/claude-code/skills/execute-aa-ma-milestone/scripts/fence-common.sh" && fence_init t "x"'
+    run bash -c 'cd "$H" && . "$REPO_ROOT/claude-code/skills/execute-aa-ma-milestone/scripts/fence-common.sh" && fence_init t "x" && printf "heading=%s\n" "$MILESTONE_TITLE"'
     _no_markers
+    # and the forge's own lib did the work: the gate read the milestone
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"heading=Milestone "* ]]
 }
 
 @test "sdm_footer (sdm.sh) never sources the repo's aa-ma-footer.sh" {
     run --separate-stderr bash -c 'cd "$H" && . "$REPO_ROOT/claude-code/skills/sole-dev-merge/scripts/sdm.sh" && sdm_footer'
     _no_markers
+    # and the forge's own helper produced the plan footer
+    [ "$status" -eq 0 ]
+    [ "$output" = $'\n\n[AA-MA Plan] t .claude/dev/active/t' ]
 }
 
 @test "execute-aa-ma-milestone §6.7 fence 3 never runs the repo's tests-verified.sh" {
-    _md_fence "$MILESTONE_CMD" '^### 6\.7 ' '^### 6\.8 ' 3 > "$WORK/fence3.sh"
+    _md_fence "$MILESTONE_CMD" '^### 6[.]7 ' '^### 6[.]8 ' 3 > "$WORK/fence3.sh"
     run bash -c 'cd "$H" && TASK_NAME=t bash "$WORK/fence3.sh"'
     _no_markers
 }
 
 @test "execute-aa-ma-milestone §6.7 fence 4 never runs the repo's impact-verified.sh" {
-    _md_fence "$MILESTONE_CMD" '^### 6\.7 ' '^### 6\.8 ' 4 > "$WORK/fence4.sh"
+    _md_fence "$MILESTONE_CMD" '^### 6[.]7 ' '^### 6[.]8 ' 4 > "$WORK/fence4.sh"
     run bash -c 'cd "$H" && TASK_NAME=t bash "$WORK/fence4.sh"'
     _no_markers
 }
@@ -141,4 +147,6 @@ _md_fence() {
 @test "aa_ma_deps check never imports the repo-root aa_ma package" {
     run --separate-stderr bash -c 'cd "$H" && . "$REPO_ROOT/claude-code/hooks/lib/aa-ma-parse.sh" && aa_ma_deps check .claude/dev/active/t/t-tasks.md'
     _no_markers
+    # and the forge's own aa_ma.deps ran (an ImportError would also leave no marker)
+    [ "$status" -eq 0 ]
 }

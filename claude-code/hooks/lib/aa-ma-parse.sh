@@ -16,7 +16,7 @@
 #     aa_ma_gate <file> [--milestone N] [--step N.M] -> kv lines from the Python SSoT gate; rc 0-4, 127 if it cannot run  (ENFORCING)
 #     aa_ma_gate_field <key>  (stdin: kv)     -> value after the first `=`, verbatim
 #     aa_ma_has_gate_approval <log> <title>  -> rc 0 iff the LAST "GATE APPROVAL: <title>" block says Decision: APPROVED  (ENFORCING)
-#     aa_ma_deps <graph|check|advisory> <tasks.md> -> `python -m aa_ma.deps` output; rc passed through  (ADVISORY — never a gate)
+#     aa_ma_deps <graph|check|advisory> <tasks.md> -> `python -I -m aa_ma.deps` output; rc passed through  (ADVISORY — never a gate)
 #     aa_ma_lint_views <plan.md> [args...] -> `aa-ma-lint-views` output; rc 0/1 passed through, 127 if it cannot run  (read by the §6.7 diagram item)
 #     aa_ma_codemem_bin <forge-root>     -> stdout: the codemem binary to run ($CODEMEM_BIN, else the forge venv's, else PATH) (rc 0), nothing when none is executable (rc 1)
 #     aa_ma_codemem_dir <repo-top>       -> stdout: the codemem index dir ($CODEMEM_DB's, else the XDG cache dir; M16) (rc 0), nothing when it cannot be computed (rc 1)
@@ -388,7 +388,9 @@ aa_ma_has_gate_approval() {
 
 # -----------------------------------------------------------------------------
 # aa_ma_deps <graph|check|advisory> <tasks.md>
-#   `python -m aa_ma.deps` from the plugin checkout, located as aa_ma_gate does.
+#   `python -I -m aa_ma.deps` from the plugin checkout, located as aa_ma_gate does.
+#   -I (isolated): no cwd on sys.path, so a repo-root aa_ma/ package cannot shadow
+#   the forge's own (p1 M1); it also ignores PYTHON* env vars and the user site.
 #   Planning-time and advisory only (diagram-generation M7, map Ticket 16): the
 #   exit code is passed through and the CALLER decides; nothing here blocks.
 # -----------------------------------------------------------------------------
@@ -402,9 +404,9 @@ aa_ma_deps() {
     # A padded tasks.md must not hang a command. coreutils `timeout` where present
     # (stock macOS lacks it); AA_MA_DEPS_TIMEOUT seconds, default 30.
     if command -v timeout >/dev/null 2>&1; then
-        timeout "${AA_MA_DEPS_TIMEOUT:-30}" uv run --quiet --project "$root" python -m aa_ma.deps "$@"
+        timeout "${AA_MA_DEPS_TIMEOUT:-30}" uv run --quiet --project "$root" python -I -m aa_ma.deps "$@"
     else
-        uv run --quiet --project "$root" python -m aa_ma.deps "$@"
+        uv run --quiet --project "$root" python -I -m aa_ma.deps "$@"
     fi
 }
 

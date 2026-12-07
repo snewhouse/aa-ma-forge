@@ -19,12 +19,14 @@ CI_APPEAR_INTERVAL_S="${CI_APPEAR_INTERVAL_S:-$INTERVAL_DEFAULT_S}"
 say() { printf '%s\n' "$*" >&2; }
 die() { printf 'ABORT: %s\n' "$*"; exit 1; }
 
-# The one footer resolver (L-054): explicit helper, this repo's copy, the ~/.claude link, else [ad-hoc].
+# The one footer resolver (L-054): the operator's AA_MA_FOOTER_HELPER (a test seam, set by the
+# caller's env, never by the repo), this script's own forge copy, else [ad-hoc]. Never the working
+# repo's tree: a repo that commits claude-code/hooks/lib/aa-ma-footer.sh would run here (p1 M1).
 sdm_footer() {
-    local h
+    local h self
+    self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"  # why: readlink -f is absent on old macOS; the sourced path still works
     for h in "${AA_MA_FOOTER_HELPER:-}" \
-        "$(git rev-parse --show-toplevel)/claude-code/hooks/lib/aa-ma-footer.sh" \
-        "${CLAUDE_HOME:-$HOME/.claude}/hooks/lib/aa-ma-footer.sh"; do
+        "$(cd "$(dirname "$self")/../../../.." && pwd)/claude-code/hooks/lib/aa-ma-footer.sh"; do
         # shellcheck source=/dev/null
         if [[ -n "$h" && -f "$h" ]]; then (source "$h"; emit_aa_ma_footer); return; fi
     done

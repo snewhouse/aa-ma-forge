@@ -162,21 +162,42 @@ _touch() {
 # --- sdm.sh's footer resolver (the auto-fix commit in `sdm.sh check`) -------
 # A fresh bash: the helper sourced in setup() must not satisfy these cases.
 
-@test "sdm_footer: outside forge, helper under CLAUDE_HOME → the plan footer" {
+# p1 M1: the order is AA_MA_FOOTER_HELPER, then the helper in sdm.sh's own forge, then [ad-hoc].
+# CLAUDE_HOME and the working repo's tree are never candidates.
+
+@test "sdm_footer: the own-forge helper is used; a CLAUDE_HOME helper is ignored" {
     _repo solo
     mkdir -p "$CLAUDE_HOME/hooks/lib"
-    ln -s "$HELPER" "$CLAUDE_HOME/hooks/lib/aa-ma-footer.sh"
-    [ ! -e claude-code/hooks/lib/aa-ma-footer.sh ]
+    printf '%s\n' "emit_aa_ma_footer() { printf '\\n\\n[decoy] claude-home'; }" \
+        > "$CLAUDE_HOME/hooks/lib/aa-ma-footer.sh"
 
     run --separate-stderr bash -c '. "$1"; sdm_footer' _ "$SDM"
     [ "$status" -eq 0 ]
     [ "$output" = $'\n\n[AA-MA Plan] solo .claude/dev/active/solo' ]
 }
 
-@test "sdm_footer: outside forge, no helper anywhere → [ad-hoc] footer and a stderr notice" {
+@test "sdm_footer: a hostile repo copy of aa-ma-footer.sh is never sourced" {
     _repo solo
+    mkdir -p claude-code/hooks/lib
+    printf '%s\n' "touch '$BATS_TMP/hostile-ran'" \
+        "emit_aa_ma_footer() { printf '\\n\\n[decoy] repo'; }" > claude-code/hooks/lib/aa-ma-footer.sh
 
     run --separate-stderr bash -c '. "$1"; sdm_footer' _ "$SDM"
+    [ "$status" -eq 0 ]
+    [ "$output" = $'\n\n[AA-MA Plan] solo .claude/dev/active/solo' ]
+    [ ! -e "$BATS_TMP/hostile-ran" ]
+}
+
+@test "sdm_footer: no helper in sdm.sh's own forge → [ad-hoc] footer and a stderr notice" {
+    # A forge copy laid out like the real one, minus claude-code/hooks/lib/aa-ma-footer.sh.
+    local forge="$BATS_TMP/bare-forge"
+    mkdir -p "$forge/claude-code/skills/sole-dev-merge/scripts"
+    cp "$SDM" "$forge/claude-code/skills/sole-dev-merge/scripts/sdm.sh"
+    _repo solo
+    mkdir -p "$CLAUDE_HOME/hooks/lib"
+    ln -s "$HELPER" "$CLAUDE_HOME/hooks/lib/aa-ma-footer.sh"
+
+    run --separate-stderr bash -c '. "$1"; sdm_footer' _ "$forge/claude-code/skills/sole-dev-merge/scripts/sdm.sh"
     [ "$status" -eq 0 ]
     [ "$output" = $'\n\n[ad-hoc]' ]
     [[ "$stderr" == *"aa-ma-footer.sh not found"* ]]

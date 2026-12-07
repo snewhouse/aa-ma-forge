@@ -20,11 +20,20 @@ import errno
 import hashlib
 import hmac
 import os
+import re
 import secrets
 import sqlite3
+import stat
+import subprocess
 from pathlib import Path
 
 __all__ = [
+    "GIT_LOCATION",
+    "GIT_OVERRIDES",
+    "SAFE_GIT_CONFIG",
+    "UnsafeRepo",
+    "check_git_config",
+    "safe_git_env",
     "GIT_TIMEOUT_S",
     "SAFE_GIT",
     "NONCE_BYTES",
@@ -266,3 +275,221 @@ def is_trusted(conn: sqlite3.Connection, db_dir: Path) -> bool:
     # bytes: compare_digest raises TypeError on a non-ASCII str
     stored = str(row[0]).encode("utf-8", "surrogatepass")
     return hmac.compare_digest(stored, nonce.encode())
+
+
+# ---------------------------------------------------------------------------------------------
+# Git-history calls on an untrusted repo (p1 M3). A repo's own git config can name commands git
+# runs: `blame` runs attribute-selected textconv / filter drivers and core.fsmonitor, `log` runs
+# gpg.program under log.showSignature (M3.1 matrix,
+# docs/research/p1-untrusted-repo-hardening-git-vectors.md). The env alone does not stop the
+# attribute drivers, so check_git_config refuses any repo whose own config holds a key outside the
+# allowlist. Twin of aa_ma.analysis.stamp (codemem cannot import aa_ma; .importlinter contract 4),
+# pinned by tests/codemem/test_safety_parity.py: refuses iff stamp refuses, same key classes.
+# ---------------------------------------------------------------------------------------------
+
+
+class UnsafeRepo(Exception):
+    """The repo's own git config (or git dir) could make codemem's git calls run commands.
+
+    ``key_classes`` names refused keys by section and variable, never a value.
+    """
+
+    def __init__(self, message: str, key_classes: list[str] | None = None) -> None:
+        super().__init__(message)
+        self.key_classes: list[str] = list(key_classes or [])
+
+
+# Command-scope config outranks the repo's own .git/config. stamp also sets core.quotePath, which
+# only changes path quoting in output; codemem's parsers expect git's default.
+GIT_OVERRIDES = (
+    ("core.fsmonitor", "false"),
+    ("core.hooksPath", "/dev/null"),
+    ("log.showSignature", "false"),
+)
+# Same allowlist as stamp (keys from `git config --list` are lowercase).
+SAFE_GIT_CONFIG = re.compile(
+    r"core\.(repositoryformatversion|filemode|bare|logallrefupdates|ignorecase"
+    r"|precomposeunicode|symlinks|autocrlf|eol|safecrlf|quotepath)"
+    r"|extensions\.(objectformat|refstorage|worktreeconfig|relativeworktrees)"
+    r"|remote\..+\.(url|pushurl|fetch|tagopt|prune|mirror|glab-resolved)"
+    r"|branch\..+\.(remote|merge|rebase|pushremote|description|vscode-merge-base)"
+    r"|submodule\..+\.(url|active)"
+    r"|lfs\.repositoryformatversion"
+    r"|user\.(name|email)|init\.defaultbranch|pull\.rebase|push\.default|fetch\.prune"
+)
+# A key the overrides set at command scope cannot take effect from the repo's own config.
+OVERRIDDEN_KEYS = frozenset(k.lower() for k, _ in GIT_OVERRIDES)
+_TARGET_SCOPES = {"local", "worktree"}
+# git writes core.worktree into every submodule's own config.
+_SUBMODULE_KEYS = {"core.worktree"}
+# Variables naming another repo, index or object store, or adding config (stamp.GIT_LOCATION).
+GIT_LOCATION = frozenset(
+    {
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_NAMESPACE",
+        "GIT_CEILING_DIRECTORIES",
+        "GIT_DISCOVERY_ACROSS_FILESYSTEM",
+        "GIT_LITERAL_PATHSPECS",
+        "GIT_GLOB_PATHSPECS",
+        "GIT_NOGLOB_PATHSPECS",
+        "GIT_ICASE_PATHSPECS",
+        "GIT_CONFIG_PARAMETERS",
+    }
+)
+# The user's global/system config may define drivers the repo's .gitattributes could select.
+_ISOLATED_CONFIG = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+# The check's own git calls (rev-parse, config --list): a FIFO in a hostile config would block.
+CHECK_TIMEOUT_S = 30.0
+# A worktree's `gitdir` back-reference is one short path.
+_BACKREF_MAX_BYTES = 4096
+
+
+def safe_git_env() -> dict[str, str]:
+    """This process's env for git on an untrusted repo.
+
+    No inherited repo location, absolute-only PATH, overrides at command scope, the user's
+    global/system config isolated.
+    """
+    inherited = {k: v for k, v in os.environ.items() if k not in GIT_LOCATION}
+    path = os.pathsep.join(
+        e for e in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(e)
+    )
+    overrides = {"GIT_CONFIG_COUNT": str(len(GIT_OVERRIDES))}
+    for i, (key, value) in enumerate(GIT_OVERRIDES):
+        overrides |= {f"GIT_CONFIG_KEY_{i}": key, f"GIT_CONFIG_VALUE_{i}": value}
+    return inherited | {"PATH": path} | overrides | _ISOLATED_CONFIG
+
+
+def _run(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(  # noqa: S603  # why: fixed `git` argv; --end-of-options before user values
+            ["git", "-C", str(repo), *args],  # noqa: S607  # why: `git` from PATH by design; safe_git_env keeps PATH absolute-only
+            capture_output=True,
+            text=True,
+            check=False,
+            env=safe_git_env(),
+            timeout=CHECK_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired:
+        raise UnsafeRepo(
+            f"{repo}: git did not finish within {CHECK_TIMEOUT_S}s"
+        ) from None
+
+
+def _inside(root: str, path: str) -> bool:
+    return path == root or path.startswith(root + os.sep)
+
+
+def _read_backref(path: Path) -> str:
+    """A small regular file's text, never through a symlink, never blocking on a FIFO."""
+    fd = os.open(path, os.O_RDONLY | _NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"{path}: not a regular file")
+        data = os.read(fd, _BACKREF_MAX_BYTES + 1)
+    finally:
+        os.close(fd)
+    if len(data) > _BACKREF_MAX_BYTES:
+        raise OSError(f"{path}: larger than {_BACKREF_MAX_BYTES} bytes")
+    return data.decode("utf-8")
+
+
+def _is_worktree_of(root: str, git_dir: str, common: str) -> bool:
+    """git_dir is `<common>/worktrees/<name>` and its `gitdir` names `<root>/.git` back."""
+    if _inside(root, git_dir) or os.path.dirname(git_dir) != os.path.join(
+        common, "worktrees"
+    ):
+        return False
+    try:
+        back = _read_backref(Path(git_dir) / "gitdir").strip()
+    except (OSError, UnicodeDecodeError):
+        return False
+    return bool(back) and os.path.realpath(os.path.join(git_dir, back)) == os.path.join(
+        root, ".git"
+    )
+
+
+def _toplevel(repo: Path) -> Path:
+    """The toplevel containing ``repo``, else ``repo`` itself.
+
+    A steered ``core.worktree`` makes ``--show-toplevel`` name another directory (or fail); then
+    the given path is checked as is, so the config check refuses it naming ``core.worktree``,
+    exactly as stamp does (stamp is always handed the toplevel).
+    """
+    out = _run(repo, "rev-parse", "--show-toplevel")
+    top = out.stdout.strip()
+    if (
+        out.returncode == 0
+        and top
+        and _inside(os.path.realpath(top), os.path.realpath(repo))
+    ):
+        return Path(top)
+    return repo
+
+
+def _check_git_dir(repo: Path) -> Path:
+    """The repo's common git dir; refuses one that is not the repo's own (stamp._check_git_dir)."""
+    out = _run(
+        repo,
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-dir",
+        "--git-common-dir",
+        "--end-of-options",
+    )
+    lines = out.stdout.splitlines()  # rev-parse echoes --end-of-options as a last line
+    if out.returncode != 0 or len(lines) < 2:
+        raise UnsafeRepo(f"{repo}: cannot resolve its git dir")
+    root = os.path.realpath(repo)
+    git_dir, common = (os.path.realpath(p) for p in lines[:2])
+    if (_inside(root, git_dir) and _inside(root, common)) or _is_worktree_of(
+        root, git_dir, common
+    ):
+        return Path(common)
+    raise UnsafeRepo(f"{repo}: its git dir is outside the repo")
+
+
+def _config_keys(repo: Path, *args: str) -> list[str]:
+    listed = _run(repo, "config", *args, "--list", "-z", "--end-of-options")
+    if listed.returncode != 0:
+        raise UnsafeRepo(f"{repo}: cannot read its git config")
+    return [e.split("\n", 1)[0] for e in listed.stdout.split("\0") if e]
+
+
+def _key_class(key: str) -> str:
+    section, _, rest = key.partition(".")
+    return f"{section}.*.{rest.rsplit('.', 1)[1]}" if "." in rest else key
+
+
+def check_git_config(repo: Path) -> None:
+    """Refuse a repo whose git config could make codemem's git calls run commands.
+
+    Refused: a key outside SAFE_GIT_CONFIG and OVERRIDDEN_KEYS in the local, worktree or any
+    submodule's config, or a git dir that is not the repo's own. ``repo`` may be a subdirectory: it is normalised to the toplevel (with the scrubbed env)
+    first. Raises :class:`UnsafeRepo`; the message names key classes, never values.
+    """
+    top = _toplevel(Path(repo))
+    common_dir = _check_git_dir(top)
+    entries = _config_keys(top, "--show-scope")
+    found = {
+        k for scope, k in zip(entries[::2], entries[1::2]) if scope in _TARGET_SCOPES
+    }
+    for module in common_dir.glob("modules/**/config"):
+        found |= set(_config_keys(top, "--file", str(module))) - _SUBMODULE_KEYS
+    unsafe = sorted(
+        {
+            _key_class(k)
+            for k in found
+            if k not in OVERRIDDEN_KEYS and not SAFE_GIT_CONFIG.fullmatch(k)
+        }
+    )
+    if unsafe:
+        raise UnsafeRepo(
+            f"{top}: its git config sets keys outside the safe list ({', '.join(unsafe)})",
+            unsafe,
+        )

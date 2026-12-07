@@ -39,7 +39,15 @@ class UnsafePath(Exception):
 
 
 class UnsafeRepo(Exception):
-    """The target's own git config could make our git calls run commands."""
+    """The target's own git config could make our git calls run commands.
+
+    ``key_classes`` names the refused keys by section and variable (never a value); empty when the
+    refusal is about the git dir or a timeout. codemem.safety raises a twin (parity-tested).
+    """
+
+    def __init__(self, message: str, key_classes: list[str] | None = None) -> None:
+        super().__init__(message)
+        self.key_classes: list[str] = list(key_classes or [])
 
 
 # Command-scope git config (GIT_CONFIG_COUNT) outranks the repo's .git/config: never run its
@@ -280,7 +288,8 @@ def check_git_config(repo: Path) -> None:
     if unsafe:
         raise UnsafeRepo(
             f"{repo}: its git config sets keys outside the safe list ({', '.join(unsafe)})"
-            " — remove them or assess a fresh clone"
+            " — remove them or assess a fresh clone",
+            unsafe,
         )
 
 

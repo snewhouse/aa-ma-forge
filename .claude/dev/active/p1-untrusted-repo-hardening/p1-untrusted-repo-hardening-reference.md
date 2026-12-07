@@ -56,6 +56,15 @@ ROOT per caller (AC 2.2): pre-compact = repo toplevel for project tasks, `${HOME
 
 Hardlinks (link count > 1) are not refused (`# ponytail:` ceiling). [valid: 2026-12-07]
 
+### M3 Outcomes (facts for M4+)
+
+- `codemem.safety.check_git_config(repo)` reads rev-parse and config with `-C <given repo>`; the toplevel is only the containment root (§6.8 M3 security W1). A directory git cannot open passes; a non-regular submodule config is refused. `GitMiner.__init__` runs it once; `_git` uses `safe_git_env()` and `stdin=DEVNULL`; blame is `--no-textconv … HEAD`. [valid: 2026-12-07]
+- Twinned facts with `aa_ma.analysis.stamp` are pinned structurally in `tests/codemem/test_safety_parity.py` (allowlist pattern, scopes, submodule keys, isolated config, backref limit, GIT_LOCATION incl. `GIT_CONFIG`). Changing one twin fails that test. [valid: 2026-12-07]
+- `views._head_sha` runs with isolated global config: a global `safe.directory` no longer applies there (a foreign-owned repo shows NO_SHA). [valid: 2026-12-07]
+- Plugin server: a tool result carrying `stale_reason` overrides only `stale`/`stale_reason`; index shas stay measured. [valid: 2026-12-07]
+- Every codemem git subprocess (safety, GitMiner, views, incremental, indexer, gitutil) and `aa_ma.gitutil` / `stamp.run_git` pass `stdin=DEVNULL`; `_module_configs` (twinned verbatim, AST-pinned) refuses a symlinked `modules/`, symlinked dirs or configs, non-regular configs and unreadable dirs. [valid: 2026-12-07]
+- Known limit: submodule `config.worktree` files are neither scanned nor link-checked (pre-existing; inert because no codemem/stamp git call enters a submodule). Revisit if one ever does. [valid: 2026-12-07]
+
 ### Python API (new in M3): `codemem.safety`
 
 Module `packages/codemem-mcp/src/codemem/safety.py`. codemem cannot import `aa_ma` (codemem-mcp declares no `aa_ma` dependency; `.importlinter` contract 4 forbids `aa_ma → codemem`); twin plus parity test. [valid: 2026-12-07]

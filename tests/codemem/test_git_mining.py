@@ -398,3 +398,95 @@ class TestRenameDetection:
         assert "old.py" not in paths
         assert "gone.md" not in paths
         assert paths["new.py"] == 4
+
+
+# --- p1 M3.4: git isolation -------------------------------------------------------------------
+# M3.1 matrix: blame ran fsmonitor and attribute drivers (textconv, filter clean/smudge/process);
+# log / log -L ran gpg.program under log.showSignature. GitMiner checks the repo's own config once
+# (codemem.safety.check_git_config), runs git with safe_git_env, and blames HEAD without textconv.
+
+
+class TestGitIsolation:
+    @staticmethod
+    def _script(tmp_path: Path, name: str) -> tuple[Path, Path]:
+        marker = tmp_path / f"{name}-ran"
+        script = tmp_path / f"{name}.sh"
+        script.write_text(f"#!/bin/sh\ntouch '{marker}'\ncat\n", encoding="utf-8")
+        script.chmod(0o755)
+        return script, marker
+
+    def test_init_refuses_a_repo_whose_config_names_a_driver(
+        self, git_repo: Path
+    ) -> None:
+        from codemem.analysis.git_mining import GitMiner
+        from codemem.safety import UnsafeRepo
+
+        subprocess.run(
+            ["git", "-C", str(git_repo), "config", "filter.x.clean", "evil"], check=True
+        )
+        with pytest.raises(UnsafeRepo) as e:
+            GitMiner(repo_root=git_repo)
+        assert e.value.key_classes == ["filter.*.clean"]
+
+    def test_init_accepts_an_overridden_hookspath(self, git_repo: Path, db) -> None:
+        from codemem.analysis.git_mining import GitMiner
+
+        subprocess.run(
+            ["git", "-C", str(git_repo), "config", "core.hooksPath", "/elsewhere"],
+            check=True,
+        )
+        assert GitMiner(repo_root=git_repo).refresh_commits_cache(db, limit=50) >= 1
+
+    def test_git_ignores_an_inherited_git_dir(
+        self, git_repo: Path, tmp_path: Path, db, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from codemem.analysis.git_mining import GitMiner
+
+        other = tmp_path / "other"
+        subprocess.run(["git", "init", "-q", str(other)], check=True)
+        miner = GitMiner(repo_root=git_repo)
+        monkeypatch.setenv("GIT_DIR", str(other / ".git"))
+        assert miner.refresh_commits_cache(db, limit=50) >= 1
+
+    def test_no_m31_vector_runs_even_with_the_check_bypassed(
+        self, git_repo: Path, tmp_path: Path, db, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Defence in depth: env + argv alone stop every vector M3.1 saw run."""
+        import codemem.analysis.git_mining as gm
+
+        monkeypatch.setattr(gm, "check_git_config", lambda repo: None)
+        markers = []
+        for key, name in [
+            ("diff.evil.textconv", "textconv"),
+            ("filter.evil.clean", "clean"),
+            ("filter.evil.smudge", "smudge"),
+            ("filter.evil.process", "process"),
+            ("core.fsmonitor", "fsmonitor"),
+            ("gpg.program", "gpg"),
+        ]:
+            script, marker = self._script(tmp_path, name)
+            subprocess.run(
+                ["git", "-C", str(git_repo), "config", key, str(script)], check=True
+            )
+            markers.append(marker)
+        subprocess.run(
+            ["git", "-C", str(git_repo), "config", "log.showSignature", "true"],
+            check=True,
+        )
+        (git_repo / ".gitattributes").write_text(
+            "* diff=evil filter=evil\n", encoding="utf-8"
+        )
+        (git_repo / "a.py").write_text(
+            "def a():\n    return 99\n", encoding="utf-8"
+        )  # dirty
+        miner = gm.GitMiner(repo_root=git_repo)
+        miner.refresh_commits_cache(db, limit=50)
+        miner.get_blame("a.py")
+        assert [m.name for m in markers if m.exists()] == []
+
+    def test_blame_reads_head_not_the_working_tree(self, git_repo: Path) -> None:
+        from codemem.analysis.git_mining import GitMiner
+
+        before = GitMiner(repo_root=git_repo).get_blame("a.py")
+        (git_repo / "a.py").write_text("x\n" * 50, encoding="utf-8")  # uncommitted
+        assert GitMiner(repo_root=git_repo).get_blame("a.py") == before

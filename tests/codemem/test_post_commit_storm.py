@@ -87,3 +87,16 @@ def test_five_rapid_amends_exit_zero_fast_and_end_at_head(tmp_path: Path):
     head = _git(root, "rev-parse", "HEAD").stdout.strip()
     assert (default_db_path(root).parent / "last_sha").read_text().strip() == head
     assert (root / "graphify-out" / ".built_sha").read_text().strip() == head
+
+
+def test_storm_repo_refresh_commits_is_refused_and_logged(tmp_path: Path):
+    """The storm repo sets commit.gpgsign (refused, p1 M3): refresh-commits exits 2 and the
+    worker logs it; the code index still reaches HEAD (codemem refresh is not a history call)."""
+    root, env = _repo(tmp_path)
+    _git(root, "add", "-A", env=env)
+    assert _git(root, "commit", "-qm", "seed", env=env).returncode == 0
+    assert _drained(root), "post-commit worker did not drain"
+    head = _git(root, "rev-parse", "HEAD").stdout.strip()
+    assert (default_db_path(root).parent / "last_sha").read_text().strip() == head
+    log = (default_db_path(root).parent / "refresh.log").read_text()
+    assert "refresh-commits exited 2" in log

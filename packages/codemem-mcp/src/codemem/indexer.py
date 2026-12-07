@@ -124,6 +124,7 @@ def _ls_files(repo_root: Path) -> list[str] | None:
             [*SAFE_GIT, "-C", str(repo_root), "ls-files", "-z"],
             capture_output=True,
             check=False,
+            stdin=subprocess.DEVNULL,  # never the MCP server's JSON-RPC stdin (§6.8 M3)
         )
     except FileNotFoundError:
         return None
@@ -162,6 +163,7 @@ def _write_build_sidecars(repo_root: Path, db_dir: Path, signature: str) -> None
             capture_output=True,
             text=True,
             check=False,
+            stdin=subprocess.DEVNULL,  # never the MCP server's JSON-RPC stdin (§6.8 M3)
             timeout=GIT_TIMEOUT_S,
         )
     except FileNotFoundError:

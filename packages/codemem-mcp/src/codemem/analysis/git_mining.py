@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from codemem.mcp_tools.sanitizers import sanitize_path_arg
+from codemem.safety import check_git_config, safe_git_env
 
 
 __all__ = ["GitMiner"]
@@ -91,7 +92,12 @@ class GitMiner:
     """
 
     def __init__(self, *, repo_root: Path) -> None:
+        """Bind to ``repo_root``, refusing a repo whose own git config could run commands.
+
+        Raises ``codemem.safety.UnsafeRepo`` (p1 M3); checked once, before any thread pool.
+        """
         self.repo_root = Path(repo_root).resolve()
+        check_git_config(self.repo_root)
 
     # -----------------------------------------------------------------
     # Subprocess primitives
@@ -118,6 +124,8 @@ class GitMiner:
             capture_output=True,
             text=True,
             timeout=timeout,
+            env=safe_git_env(),  # no inherited repo location; fsmonitor/hooks/showSignature off (p1 M3)
+            stdin=subprocess.DEVNULL,  # never the MCP server's JSON-RPC stdin (§6.8 M3)
         )
 
     # -----------------------------------------------------------------
@@ -253,7 +261,9 @@ class GitMiner:
         sanitized = sanitize_path_arg(file_path, self.repo_root)
         rel = sanitized.relative_to(self.repo_root).as_posix()
         proc = self._git(
-            ["blame", "--line-porcelain", "--", rel],
+            # HEAD, not the working tree, and no textconv: attribute-selected drivers run when
+            # blame reads the working tree (p1 M3.1 matrix). Uncommitted lines are not counted.
+            ["blame", "--no-textconv", "--line-porcelain", "HEAD", "--", rel],
             check=False,
             timeout=timeout,
         )

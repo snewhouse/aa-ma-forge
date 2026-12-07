@@ -359,3 +359,63 @@ def test_check_tells_a_stampless_view_to_move_aside_not_to_rewrite(
     assert _draw("--check") == 1
     out = capsys.readouterr().out
     assert "docs/architecture/README.md" in out and "move it aside" in out
+
+
+def test_head_sha_ignores_an_inherited_git_dir(tmp_path, monkeypatch) -> None:
+    """views._head_sha runs git with safe_git_env (p1 M3.4): an inherited GIT_DIR never redirects it."""
+    import subprocess as sp
+
+    from codemem.draw import views
+
+    def mk(p):
+        p.mkdir()
+        sp.run(["git", "init", "-q", "-b", "main", str(p)], check=True)
+        (p / "f").write_text(p.name, encoding="utf-8")
+        sp.run(["git", "-C", str(p), "add", "f"], check=True)
+        sp.run(
+            [
+                "git",
+                "-C",
+                str(p),
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-qm",
+                p.name,
+            ],
+            check=True,
+        )
+        from codemem.safety import safe_git_env
+
+        # Same isolation as views._head_sha (a global core.abbrev must not change the length).
+        return sp.run(
+            ["git", "-C", str(p), "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+            env=safe_git_env(),
+        ).stdout.strip()
+
+    mine, other = mk(tmp_path / "mine"), mk(tmp_path / "other")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "other" / ".git"))
+    assert views._head_sha(tmp_path / "mine") == mine != other
+
+
+def test_head_sha_times_out_to_no_sha(tmp_path, monkeypatch) -> None:
+    """§6.8 M3 r2: a hung git (a FIFO .git/config) gives NO_SHA, never a hang or a raise."""
+    import subprocess as sp
+
+    from codemem.draw import views
+
+    def hang(*args, **kwargs):
+        assert (
+            kwargs.get("timeout") == views.CHECK_TIMEOUT_S
+        )  # a timeout is actually passed
+        raise sp.TimeoutExpired(cmd="git", timeout=kwargs.get("timeout"))
+
+    monkeypatch.setattr(views.subprocess, "run", hang)
+    assert views._head_sha(tmp_path) == views.NO_SHA

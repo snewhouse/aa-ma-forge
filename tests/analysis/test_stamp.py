@@ -332,7 +332,6 @@ def test_git_calls_never_run_the_targets_fsmonitor(
 @pytest.mark.parametrize(
     "key,value",
     [
-        ("core.fsmonitor", "x"),
         ("filter.lfs.clean", "x"),
         ("diff.x.textconv", "x"),
         ("include.path", "x"),
@@ -340,7 +339,6 @@ def test_git_calls_never_run_the_targets_fsmonitor(
         ("includeIf.gitdir:/x.path", "x"),
         ("diff.x.command", "x"),
         ("gpg.program", "x"),
-        ("log.showSignature", "true"),
         ("core.pager", "x"),
         ("some.unknownkey", "x"),
         # A dotted subsection must not smuggle a key past a prefix match.
@@ -356,6 +354,35 @@ def test_a_git_config_that_can_run_commands_is_refused_by_name(
         stamp.UnsafeRepo, match=re.escape(stamp._key_class(key.lower()))
     ):
         stamp.check_git_config(repo)
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        # Overridden at command scope (GIT_OVERRIDES), so a repo's own value can never run (p1 M3.2).
+        ("core.fsmonitor", "x"),
+        ("core.hooksPath", "/elsewhere"),
+        ("log.showSignature", "true"),
+        # Inert data written by glab; M3.1 matrix: read by no git call (p1 M3.2).
+        ("remote.origin.glab-resolved", "base"),
+    ],
+)
+def test_overridden_and_inert_keys_are_accepted(
+    repo: Path, key: str, value: str
+) -> None:
+    git(repo, "config", key, value)
+    stamp.check_git_config(repo)
+
+
+def test_an_accepted_core_fsmonitor_still_never_runs(
+    repo: Path, tmp_path: Path
+) -> None:
+    """Accepting the key is safe only because the command-scope override wins (p1 M3.2)."""
+    marker = tmp_path / "fsmonitor-ran"
+    git(repo, "config", "core.fsmonitor", f"touch '{marker}'; false")
+    stamp.check_git_config(repo)
+    stamp.head_stamp(repo)
+    assert not marker.exists()
 
 
 def test_an_ordinary_git_config_passes(repo: Path) -> None:
@@ -619,7 +646,9 @@ def _fresh(d: Path, repo: Path, capsys: pytest.CaptureFixture[str]) -> tuple[int
     return rc, capsys.readouterr().out
 
 
-def test_fresh_refuses_a_dir_whose_name_is_not_its_stamp(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_fresh_refuses_a_dir_whose_name_is_not_its_stamp(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     d = _write_summary_dir(repo, stamp.build_stamp(repo, "quick"))
     planted = d.with_name("000000000000")
     d.rename(planted)
@@ -640,7 +669,9 @@ def test_fresh_refuses_symlinked_report_files(
     assert rc == 1 and "refused" in out
 
 
-def test_fresh_refuses_a_symlinked_report_dir(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_fresh_refuses_a_symlinked_report_dir(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     d = _write_summary_dir(repo, stamp.build_stamp(repo, "quick"))
     real = tmp_path / "real"
     d.rename(real)
@@ -649,14 +680,18 @@ def test_fresh_refuses_a_symlinked_report_dir(repo: Path, tmp_path: Path, capsys
     assert rc == 1 and "refused" in out
 
 
-def test_fresh_refuses_an_incomplete_report_set(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_fresh_refuses_an_incomplete_report_set(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     d = _write_summary_dir(repo, stamp.build_stamp(repo, "quick"))
     (d / "findings.jsonl").unlink()
     rc, out = _fresh(d, repo, capsys)
     assert rc == 1 and "incomplete" in out
 
 
-def test_fresh_refuses_an_oversized_summary(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_fresh_refuses_an_oversized_summary(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     d = _write_summary_dir(repo, stamp.build_stamp(repo, "quick"))
     with (d / "summary.json").open("a", encoding="utf-8") as fh:
         fh.write(" " * (cli.FRESH_MAX_BYTES + 1))
@@ -678,8 +713,13 @@ def test_fresh_refuses_a_report_dir_git_tracks(
     assert rc == 1 and "tracked" in out
 
 
-def test_fresh_refuses_a_symlinked_onboarding_json(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/analysis/valid/onboarding.json"
+def test_fresh_refuses_a_symlinked_onboarding_json(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fixture = (
+        Path(__file__).resolve().parents[2]
+        / "tests/fixtures/analysis/valid/onboarding.json"
+    )
     doc = json.loads(fixture.read_text(encoding="utf-8"))
     doc["stamp"] = json.loads(stamp.build_stamp(repo, "quick").model_dump_json())
     real = tmp_path / "onboarding.json"
@@ -694,7 +734,9 @@ def test_fresh_refuses_a_symlinked_onboarding_json(repo: Path, tmp_path: Path, c
 # --- M4 §6.8 regression: `fresh` pins the report's location and form ---------------------------
 
 
-def test_fresh_refuses_a_report_outside_the_reports_root(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_fresh_refuses_a_report_outside_the_reports_root(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     d = _write_summary_dir(repo, stamp.build_stamp(repo, "quick"))
     elsewhere = repo / "docs" / d.name
     elsewhere.parent.mkdir()
@@ -703,7 +745,9 @@ def test_fresh_refuses_a_report_outside_the_reports_root(repo: Path, capsys: pyt
     assert rc == 1 and "not under" in out
 
 
-def test_fresh_refuses_a_symlinked_reports_root(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_fresh_refuses_a_symlinked_reports_root(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     d = _write_summary_dir(repo, stamp.build_stamp(repo, "quick"))
     root = repo / REPORTS
     moved = tmp_path / "moved-root"
@@ -713,14 +757,21 @@ def test_fresh_refuses_a_symlinked_reports_root(repo: Path, tmp_path: Path, caps
     assert rc == 1 and "refused" in out
 
 
-def test_fresh_refuses_a_report_file_given_directly(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_fresh_refuses_a_report_file_given_directly(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     d = _write_summary_dir(repo, stamp.build_stamp(repo, "quick"))
     rc, out = _fresh(d / "summary.json", repo, capsys)
     assert rc == 1 and "refused" in out
 
 
-def test_fresh_refuses_an_onboarding_json_elsewhere(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/analysis/valid/onboarding.json"
+def test_fresh_refuses_an_onboarding_json_elsewhere(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fixture = (
+        Path(__file__).resolve().parents[2]
+        / "tests/fixtures/analysis/valid/onboarding.json"
+    )
     doc = json.loads(fixture.read_text(encoding="utf-8"))
     doc["stamp"] = json.loads(stamp.build_stamp(repo, "quick").model_dump_json())
     target = repo / "onboarding.json"
@@ -729,7 +780,9 @@ def test_fresh_refuses_an_onboarding_json_elsewhere(repo: Path, capsys: pytest.C
     assert rc == 1 and "refused" in out
 
 
-def test_fresh_on_deeply_nested_json_is_unstamped_not_a_traceback(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_fresh_on_deeply_nested_json_is_unstamped_not_a_traceback(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     d = _write_summary_dir(repo, stamp.build_stamp(repo, "quick"))
     (d / "summary.json").write_text("[" * 100_000 + "]" * 100_000, encoding="utf-8")
     rc, out = _fresh(d, repo, capsys)
@@ -761,14 +814,21 @@ def test_fresh_refuses_a_dotdot_alias_through_a_symlink(
     outside = tmp_path / "ev" / "inner"
     outside.mkdir(parents=True)
     (repo / "lnk").symlink_to(outside)
-    rel = REPORTS / d.name if kind == "report" else Path(".claude/onboarding/onboarding.json")
+    rel = (
+        REPORTS / d.name
+        if kind == "report"
+        else Path(".claude/onboarding/onboarding.json")
+    )
     # The kernel resolves lnk/.. to tmp_path/ev: plant a HEAD-stamped copy there.
     served = tmp_path / "ev" / rel
     served.parent.mkdir(parents=True, exist_ok=True)
     if kind == "report":
         shutil.copytree(d, served)
     else:
-        fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/analysis/valid/onboarding.json"
+        fixture = (
+            Path(__file__).resolve().parents[2]
+            / "tests/fixtures/analysis/valid/onboarding.json"
+        )
         doc = json.loads(fixture.read_text(encoding="utf-8"))
         doc["stamp"] = json.loads(stamp.build_stamp(repo, "quick").model_dump_json())
         served.write_text(json.dumps(doc), encoding="utf-8")
@@ -777,10 +837,22 @@ def test_fresh_refuses_a_dotdot_alias_through_a_symlink(
 
 
 def test_safe_env_drops_the_callers_repo_location(monkeypatch) -> None:
-    for var in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_LITERAL_PATHSPECS"):
+    for var in (
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_LITERAL_PATHSPECS",
+    ):
         monkeypatch.setenv(var, "/elsewhere")
     env = stamp.safe_env()
-    assert not {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_LITERAL_PATHSPECS"} & set(env)
+    assert not {
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_LITERAL_PATHSPECS",
+    } & set(env)
 
 
 def test_safe_env_drops_command_line_config_from_the_caller(monkeypatch) -> None:

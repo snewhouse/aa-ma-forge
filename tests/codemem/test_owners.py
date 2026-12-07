@@ -299,6 +299,11 @@ class TestConcurrentRefresh:
             return fake_result(file_path)
 
         monkeypatch.setattr(GitMiner, "get_blame", fake_get_blame)
+        # git is faked entirely here (repo_root is a plain tmp dir), so the repo-config check
+        # GitMiner runs since p1 M3 is faked too; test_git_mining covers the check itself.
+        import codemem.analysis.git_mining as git_mining
+
+        monkeypatch.setattr(git_mining, "check_git_config", lambda repo: None)
         # Pin the pool size so the timing bound does not depend on the host's
         # CPU count.
         monkeypatch.setattr(
@@ -398,3 +403,56 @@ def test_a_directory_query_matches_its_prefix_literally(tmp_path: Path) -> None:
     conn.close()
     got = mcp_tools.owners(db_path, "a_c/")
     assert len(got["authors"]) == 1
+
+
+# --- p1 M3.4: unsafe repos get the unsafe_repo envelope; overridden keys keep full results ----
+
+
+def _live_db(tmp_path: Path) -> Path:
+    db_path = tmp_path / "live-m34.db"
+    conn = connect(db_path)
+    apply_schema(conn)
+    migrate(conn)
+    conn.execute(
+        "INSERT INTO files (path, lang, last_indexed) VALUES ('a.py', 'python', 0)"
+    )
+    conn.commit()
+    conn.close()
+    return db_path
+
+
+def test_owners_on_an_unsafe_repo_returns_the_unsafe_repo_envelope(
+    tmp_path: Path, git_repo: Path
+) -> None:
+    from codemem.mcp_tools import owners
+
+    subprocess.run(
+        ["git", "-C", str(git_repo), "config", "filter.x.clean", "VALUE-NEVER-SHOWN"],
+        check=True,
+    )
+    result = owners(_live_db(tmp_path), "a.py", refresh=True, repo_root=git_repo)
+    assert result["error"] == "unsafe_repo: filter.*.clean"
+    assert result["stale_reason"] == "unsafe_repo" and result["stale"] == "unknown"
+    assert "VALUE-NEVER-SHOWN" not in str(result)
+
+
+def test_hookspath_repo_owners_returns_data(tmp_path: Path, git_repo: Path) -> None:
+    from codemem.mcp_tools import owners
+
+    subprocess.run(
+        ["git", "-C", str(git_repo), "config", "core.hooksPath", "/elsewhere"],
+        check=True,
+    )
+    result = owners(_live_db(tmp_path), "a.py", refresh=True, repo_root=git_repo)
+    assert result["error"] is None
+    assert len(result["authors"]) >= 1
+
+
+def test_owners_on_a_plain_directory_is_not_unsafe_repo(tmp_path: Path) -> None:
+    """§6.8 M3 code W2: a non-git project gets no blame rows, not an unsafe_repo error."""
+    from codemem.mcp_tools import owners
+
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    result = owners(_live_db(tmp_path), "a.py", refresh=True, repo_root=plain)
+    assert result["error"] is None

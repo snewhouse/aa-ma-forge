@@ -433,6 +433,8 @@ Shell API (aa-ma-parse.sh):
 
 ### Milestone 3 — codemem git isolation — `Prototype-Required: YES`
 
+> **Scope change after the M3.1 prototype (2026-12-07, Ste):** M3.2 also accepts `remote.<name>.glab-resolved` (proven inert); M3.4 changes `get_blame` to `blame --no-textconv --line-porcelain HEAD -- <rel>` (second guard against attribute drivers). Evidence and reasoning: `docs/research/p1-untrusted-repo-hardening-git-vectors.md`, context-log 2026-12-07.
+
 #### Contract
 ```
 Audit-Profile: full
@@ -440,9 +442,9 @@ Complexity: 55%
 Effort: 7.5 h
 Files:
   Create  docs/research/p1-untrusted-repo-hardening-git-vectors.md
-  Modify  src/aa_ma/analysis/stamp.py                                # lowercased GIT_OVERRIDES keys count as safe
+  Modify  src/aa_ma/analysis/stamp.py                                # lowercased GIT_OVERRIDES keys count as safe; + remote.*.glab-resolved (M3.1)
   Modify  packages/codemem-mcp/src/codemem/safety.py                 # + UnsafeRepo, GIT_OVERRIDES, SAFE_GIT_CONFIG, safe_git_env, check_git_config
-  Modify  packages/codemem-mcp/src/codemem/analysis/git_mining.py    # __init__ check; _git uses safe_git_env
+  Modify  packages/codemem-mcp/src/codemem/analysis/git_mining.py    # __init__ check; _git uses safe_git_env; get_blame: blame --no-textconv … HEAD (M3.1)
   Modify  packages/codemem-mcp/src/codemem/mcp_tools/__init__.py     # owners, symbol_history → unsafe_repo envelope
   Modify  packages/codemem-mcp/src/codemem/cli.py                    # refresh-commits: exit 2
   Modify  packages/codemem-mcp/src/codemem/draw/views.py             # :279 rev-parse with safe_git_env
@@ -456,6 +458,8 @@ Files:
   Test    tests/codemem/test_symbol_history.py
   Test    tests/codemem/test_cli_refresh_commits.py (new)
   Test    tests/codemem/test_post_commit_storm.py
+API-Break: aa_ma.analysis.stamp.SAFE_GIT_CONFIG — value widened by one alternative (`remote.*.glab-resolved`, M3.1 verdict: inert); its only consumer is stamp.check_git_config, and the codemem twin matches (structural parity test)
+API-Break: aa_ma.analysis.stamp.GIT_LOCATION — value gains `GIT_CONFIG` (§6.8 M3: it blinded `git config --list`); only consumer is stamp.safe_env, twin matches
 Python API (codemem.safety):
   class UnsafeRepo(Exception): key_classes: list[str]
   safe_git_env() -> dict[str, str]

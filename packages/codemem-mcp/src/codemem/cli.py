@@ -147,7 +147,7 @@ def _cmd_refresh_commits(args: argparse.Namespace) -> int:
     import sqlite3
 
     from .analysis.git_mining import GitMiner
-    from .safety import check_db_path
+    from .safety import UnsafeRepo, check_db_path
     from .journal.lock import acquire_writer_lock
     from .storage import db as storage_db
 
@@ -175,6 +175,14 @@ def _cmd_refresh_commits(args: argparse.Namespace) -> int:
             miner = GitMiner(repo_root=repo_root)
             with storage_db.connect(db_path) as conn:
                 inserted = miner.refresh_commits_cache(conn, limit=args.limit)
+    except UnsafeRepo as exc:
+        # The repo's own git config could run commands under `git log` (p1 M3): mine nothing.
+        print(
+            f"codemem refresh-commits: unsafe_repo: {', '.join(exc.key_classes) or 'git dir'}"
+            " — its git config could run commands; nothing refreshed",
+            file=sys.stderr,
+        )
+        return 2
     except FileNotFoundError as exc:
         # `git` binary missing, or repo_root not a directory.
         print(

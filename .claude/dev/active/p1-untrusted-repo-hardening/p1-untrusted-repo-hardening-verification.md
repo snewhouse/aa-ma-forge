@@ -42,3 +42,13 @@ Generated: 2026-12-07 | Mode: automated | Revision: 4 (2 loops + 1 extra re-chec
 - v2: 2026-12-07: 12/13 resolved; 3 new CRITICAL + K → FAIL
 - v3: 2026-12-07: extra re-check found 1 CRITICAL (K) + 1 WARNING (N1) → FAIL
 - v4: 2026-12-07: K and N1 fixed; K fix probe-verified → PASS WITH WARNINGS
+
+## Angle 3 re-check — M3.1 PROTOTYPE decision delta (2026-12-07, interactive, report-only)
+
+Trigger: `PROTOTYPE — Milestone 3: codemem git isolation — … — verdict-changes-plan: YES` (engineering-standards §1). Scope: the two decisions Ste took on the verdict.
+
+- [OK] `src/aa_ma/analysis/stamp.py` — accept `remote.<name>.glab-resolved` in `SAFE_GIT_CONFIG`. Upstream: 1 consumer (`check_git_config`, `stamp.py:270`), hence stamp's callers (`aa-ma-analysis` stamp/measure for assess-/understand-codebase) and the codemem twin (parity). Contract: no signature change; widens acceptance by one key proven inert (M3.1 matrix: no marker under 6 history + 5 plumbing calls + fetch/remote/ls-remote/status/push). Tests: `tests/analysis/test_stamp.py` (Contract row) + a glab parity case in `tests/codemem/test_safety_parity.py` (added to AC 3.2/3.3 scope). Risk LOW.
+- [OK] `packages/codemem-mcp/src/codemem/analysis/git_mining.py` — `get_blame` argv → `blame --no-textconv --line-porcelain HEAD -- <rel>`. Upstream: 1 production caller (`owners` refresh, `mcp_tools/__init__.py:1132`); tests `test_git_mining.py::TestGetBlame` use committed files, `test_owners.py:293` fakes it. Contract: return shape unchanged; non-zero → `{}` unchanged. Behaviour change (accepted by Ste): uncommitted lines no longer counted; a file absent from HEAD returns `{}` (blame already refused untracked files). Docstrings (`:1012`, `:1098`) make no working-tree claim — no doc edit needed. Risk LOW.
+- Plan updated: M3 scope note; Contract comments for both rows; AC 3.2 / 3.4 in tasks.md. No new files, no §13 change (same nodes). No milestone, Contract row or AC left un-updated.
+
+Result: PASS (0 CRITICAL, 0 WARNING).

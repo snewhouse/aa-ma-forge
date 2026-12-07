@@ -39,7 +39,15 @@ class UnsafePath(Exception):
 
 
 class UnsafeRepo(Exception):
-    """The target's own git config could make our git calls run commands."""
+    """The target's own git config could make our git calls run commands.
+
+    ``key_classes`` names the refused keys by section and variable (never a value); empty when the
+    refusal is about the git dir or a timeout. codemem.safety raises a twin (parity-tested).
+    """
+
+    def __init__(self, message: str, key_classes: list[str] | None = None) -> None:
+        super().__init__(message)
+        self.key_classes: list[str] = list(key_classes or [])
 
 
 # Command-scope git config (GIT_CONFIG_COUNT) outranks the repo's .git/config: never run its
@@ -57,12 +65,15 @@ SAFE_GIT_CONFIG = re.compile(
     r"core\.(repositoryformatversion|filemode|bare|logallrefupdates|ignorecase"
     r"|precomposeunicode|symlinks|autocrlf|eol|safecrlf|quotepath)"
     r"|extensions\.(objectformat|refstorage|worktreeconfig|relativeworktrees)"
-    r"|remote\..+\.(url|pushurl|fetch|tagopt|prune|mirror)"
+    r"|remote\..+\.(url|pushurl|fetch|tagopt|prune|mirror|glab-resolved)"  # glab-resolved: inert (p1 M3.1)
     r"|branch\..+\.(remote|merge|rebase|pushremote|description|vscode-merge-base)"
     r"|submodule\..+\.(url|active)"
     r"|lfs\.repositoryformatversion"
     r"|user\.(name|email)|init\.defaultbranch|pull\.rebase|push\.default|fetch\.prune"
 )
+# A key GIT_OVERRIDES sets at command scope cannot take effect from the repo's own config, so it is
+# safe to find there (p1 M3.1 matrix: fsmonitor / showSignature never ran under the override).
+OVERRIDDEN_KEYS = frozenset(k.lower() for k, _ in GIT_OVERRIDES)
 TARGET_SCOPES = {"local", "worktree"}
 # git writes core.worktree into every submodule's own config; in the target's local config it
 # stays refused.
@@ -108,6 +119,7 @@ GIT_LOCATION = frozenset(
         "GIT_NOGLOB_PATHSPECS",
         "GIT_ICASE_PATHSPECS",
         "GIT_CONFIG_PARAMETERS",  # `git -c` from the caller: could set core.fsmonitor
+        "GIT_CONFIG",  # redirects `git config --list` to another file, blinding the check
     }
 )
 
@@ -178,6 +190,7 @@ def run_git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
             text=True,
             check=False,
             env=safe_env(),
+            stdin=subprocess.DEVNULL,  # a config linked to /dev/stdin must not read ours
             timeout=GIT_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
@@ -254,6 +267,42 @@ def _key_class(key: str) -> str:
     return f"{section}.*.{rest.rsplit('.', 1)[1]}" if "." in rest else key
 
 
+def _module_configs(common_dir: Path) -> list[Path]:
+    """Every submodule config under ``<common>/modules``, never through a link.
+
+    Refuses a symlinked directory or a config that is not a regular file (a link to /dev/stdin,
+    a FIFO): git would read whatever it names. Walks without following links, since glob skips
+    linked directories silently (§6.8 M3 r2). Twinned in codemem.safety / aa_ma stamp.
+    """
+    modules = common_dir / "modules"
+    # os.walk follows a link given as its root, and by default skips a directory it cannot read
+    # without a word: both would let a config go unchecked (§6.8 M3 r3).
+    if modules.is_symlink():
+        raise UnsafeRepo(f"{common_dir}: modules/ is a symlink")
+
+    def unreadable(err: OSError) -> None:
+        raise UnsafeRepo(f"{common_dir}: a submodule dir cannot be read") from err
+
+    found: list[Path] = []
+    if not modules.exists():
+        return found
+    for dirpath, dirnames, filenames in os.walk(
+        modules, onerror=unreadable, followlinks=False
+    ):
+        for name in dirnames + filenames:
+            path = Path(dirpath, name)
+            if path.is_symlink() and (name in dirnames or name == "config"):
+                raise UnsafeRepo(f"{common_dir}: a submodule config path is a symlink")
+        if "config" in filenames:
+            config = Path(dirpath, "config")
+            if not config.is_file():
+                raise UnsafeRepo(
+                    f"{common_dir}: a submodule config is not a regular file"
+                )
+            found.append(config)
+    return sorted(found)
+
+
 def check_git_config(repo: Path) -> None:
     """Refuse a repo whose own git config holds a key outside SAFE_GIT_CONFIG.
 
@@ -264,14 +313,21 @@ def check_git_config(repo: Path) -> None:
     found = {
         k for scope, k in zip(entries[::2], entries[1::2]) if scope in TARGET_SCOPES
     }
-    for module in common_dir.glob("modules/**/config"):
+    for module in _module_configs(common_dir):
         found |= set(_config_keys(repo, "--file", str(module))) - SUBMODULE_KEYS
     # Named by section and variable only: a subsection can hold a credential (url.<base>.insteadOf).
-    unsafe = sorted({_key_class(k) for k in found if not SAFE_GIT_CONFIG.fullmatch(k)})
+    unsafe = sorted(
+        {
+            _key_class(k)
+            for k in found
+            if k not in OVERRIDDEN_KEYS and not SAFE_GIT_CONFIG.fullmatch(k)
+        }
+    )
     if unsafe:
         raise UnsafeRepo(
             f"{repo}: its git config sets keys outside the safe list ({', '.join(unsafe)})"
-            " — remove them or assess a fresh clone"
+            " — remove them or assess a fresh clone",
+            unsafe,
         )
 
 

@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Literal
 
 from ..draw.plugin_surface import NodeKind, owner_of
+from ..safety import UnsafeRepo
 from ..storage import db
 from .queries import BLAST_RADIUS_CTE, WHO_CALLS_CTE
 from .sanitizers import ValidationError, sanitize_path_arg, sanitize_symbol_arg
@@ -203,6 +204,17 @@ _UNTRUSTED_ERROR: dict[str, str] = {
     "ok": "the index was not built by codemem here and its rebuild did not take; run `codemem build`",
     "error": "the index was not built by codemem here and its rebuild failed; see {log}, then run `codemem build`",
 }
+
+
+def _unsafe_repo(exc: UnsafeRepo) -> dict:
+    """The envelope for a repo whose own git config could run commands (p1 M3).
+
+    Key classes only, never a config value; freshness unknown because nothing was read.
+    """
+    return {
+        "error": f"unsafe_repo: {', '.join(exc.key_classes) or 'git dir'}",
+        **_unknown_freshness("unsafe_repo"),
+    }
 
 
 def _unknown_freshness(reason: str) -> dict:
@@ -1035,7 +1047,15 @@ def owners(
         # If ``refresh`` is requested and repo_root is provided, refresh first
         # then fall through to the normal cache read.
         if refresh and repo_root is not None:
-            _refresh_ownership_cache(db_path, clean, repo_root=repo_root)
+            try:
+                _refresh_ownership_cache(db_path, clean, repo_root=repo_root)
+            except UnsafeRepo as exc:
+                return {
+                    "path": clean,
+                    "authors": [],
+                    "skipped": False,
+                    **_unsafe_repo(exc),
+                }
 
         # Directory-style query when path ends in '/' or when there are no
         # exact-match rows but prefix rows exist.
@@ -1225,7 +1245,10 @@ def symbol_history(
     # Import locally to avoid a hard top-level dep on analysis subpackage.
     from codemem.analysis.git_mining import GitMiner
 
-    miner = GitMiner(repo_root=repo_root)
+    try:
+        miner = GitMiner(repo_root=repo_root)
+    except UnsafeRepo as exc:
+        return {"target": clean_name, "files": [], **_unsafe_repo(exc)}
     file_histories: list[dict] = []
     for fp in target_files:
         entries = _git_log_L(miner, name=clean_name, file_path=fp)

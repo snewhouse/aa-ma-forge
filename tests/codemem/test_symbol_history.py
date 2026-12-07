@@ -28,7 +28,8 @@ def _commit(root: Path, msg: str, at: int, author: str | None = None) -> None:
         env["GIT_COMMITTER_EMAIL"] = author
     subprocess.run(
         ["git", "-C", str(root), "commit", "-qm", msg],
-        check=True, env=env,
+        check=True,
+        env=env,
     )
 
 
@@ -42,9 +43,7 @@ def git_repo(tmp_path: Path) -> tuple[Path, Path]:
         ["git", "-C", str(root), "config", "user.email", "dev@codemem.local"],
         check=True,
     )
-    subprocess.run(
-        ["git", "-C", str(root), "config", "user.name", "dev"], check=True
-    )
+    subprocess.run(["git", "-C", str(root), "config", "user.name", "dev"], check=True)
     # v1 of foo in a.py (introducing commit)
     (root / "a.py").write_text("def foo():\n    return 1\n")
     subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
@@ -157,3 +156,36 @@ class TestMissingRepoRoot:
         result = symbol_history(db_path, "foo")  # no repo_root
         assert result["error"] is not None
         assert "repo_root" in result["error"]
+
+
+# --- p1 M3.4 ---------------------------------------------------------------------------------
+
+
+def test_symbol_history_on_an_unsafe_repo_returns_the_unsafe_repo_envelope(
+    git_repo,
+) -> None:
+    from codemem.mcp_tools import symbol_history
+
+    db_path, repo_root = git_repo
+    subprocess.run(
+        ["git", "-C", str(repo_root), "config", "gpg.program", "VALUE-NEVER-SHOWN"],
+        check=True,
+    )
+    result = symbol_history(db_path, "foo", repo_root=repo_root)
+    assert result["error"] == "unsafe_repo: gpg.program"
+    assert result["stale_reason"] == "unsafe_repo"
+    assert "VALUE-NEVER-SHOWN" not in str(result)
+
+
+def test_symbol_history_on_an_overridden_key_repo_still_returns_results(
+    git_repo,
+) -> None:
+    from codemem.mcp_tools import symbol_history
+
+    db_path, repo_root = git_repo
+    subprocess.run(
+        ["git", "-C", str(repo_root), "config", "log.showSignature", "true"], check=True
+    )
+    result = symbol_history(db_path, "foo", repo_root=repo_root)
+    assert result["error"] is None
+    assert len(result["files"]) >= 1

@@ -57,12 +57,15 @@ SAFE_GIT_CONFIG = re.compile(
     r"core\.(repositoryformatversion|filemode|bare|logallrefupdates|ignorecase"
     r"|precomposeunicode|symlinks|autocrlf|eol|safecrlf|quotepath)"
     r"|extensions\.(objectformat|refstorage|worktreeconfig|relativeworktrees)"
-    r"|remote\..+\.(url|pushurl|fetch|tagopt|prune|mirror)"
+    r"|remote\..+\.(url|pushurl|fetch|tagopt|prune|mirror|glab-resolved)"  # glab-resolved: inert (p1 M3.1)
     r"|branch\..+\.(remote|merge|rebase|pushremote|description|vscode-merge-base)"
     r"|submodule\..+\.(url|active)"
     r"|lfs\.repositoryformatversion"
     r"|user\.(name|email)|init\.defaultbranch|pull\.rebase|push\.default|fetch\.prune"
 )
+# A key GIT_OVERRIDES sets at command scope cannot take effect from the repo's own config, so it is
+# safe to find there (p1 M3.1 matrix: fsmonitor / showSignature never ran under the override).
+OVERRIDDEN_KEYS = frozenset(k.lower() for k, _ in GIT_OVERRIDES)
 TARGET_SCOPES = {"local", "worktree"}
 # git writes core.worktree into every submodule's own config; in the target's local config it
 # stays refused.
@@ -267,7 +270,13 @@ def check_git_config(repo: Path) -> None:
     for module in common_dir.glob("modules/**/config"):
         found |= set(_config_keys(repo, "--file", str(module))) - SUBMODULE_KEYS
     # Named by section and variable only: a subsection can hold a credential (url.<base>.insteadOf).
-    unsafe = sorted({_key_class(k) for k in found if not SAFE_GIT_CONFIG.fullmatch(k)})
+    unsafe = sorted(
+        {
+            _key_class(k)
+            for k in found
+            if k not in OVERRIDDEN_KEYS and not SAFE_GIT_CONFIG.fullmatch(k)
+        }
+    )
     if unsafe:
         raise UnsafeRepo(
             f"{repo}: its git config sets keys outside the safe list ({', '.join(unsafe)})"

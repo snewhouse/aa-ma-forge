@@ -83,7 +83,7 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
   - Full suite at a6813e4d: pytest 3537 passed/2 skipped rc 0; bats 943/943 rc 0.
 
 ### Sub-step 1.6: [§6.8 r3 remediation] quote-breaking repo paths, double-quoted repo command, launcher-root helper
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 1.5
 - Source: p1-untrusted-repo-hardening-impl-review.md v3 (CRITICAL accepted by Ste 2026-12-07; 4 WARNINGs)
@@ -93,7 +93,14 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
   - `aa-ma-parse.sh`: one `_aa_ma_forge_root` helper replaces the three root expressions. Its comment states that without `readlink -f` the root is CLAUDE_HOME's parent and the launcher fails closed, never the cwd.
   - The readlink-shim bats case pins the exact fallback root.
   - Full pytest + bats green; §6.8 round 4 (M1 delta only) clean.
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched.
+  - RED (8c7e2622): `test_repo_data_quoting_names_the_quote_exclusion` failed on exactly `codebase-onboarding-health.md:41`, `DIMENSIONS.md:95,246` and `assess-codebase/SKILL.md:152`. Fixture self-test green (5 lines). The bats readlink-shim case now pins root == CLAUDE_HOME's parent; it passed before the refactor (contract pin, not new behaviour).
+  - GREEN (2c5ad693):
+    - The three instructions skip a path holding `'`, `$` or a backtick ("not queried").
+    - assess-codebase passes `--cmd '<command>'` with the `not_run` rule.
+    - `aa-ma-parse.sh` has one lazy `_aa_ma_forge_root` helper (no source-time fork) with the honest fallback comment; the 3 launchers call it.
+  - Targeted: scanner 10/10; bats 117/117 (test_lib_resolution, aa-ma-parse, aa-ma-deps, aa-ma-gate-python, test_diagram_verified). shellcheck rc 0.
+  - Full suite at 2c5ad693: pytest 3539 passed/2 skipped rc 0; bats 943/943 rc 0.
 
 ---
 

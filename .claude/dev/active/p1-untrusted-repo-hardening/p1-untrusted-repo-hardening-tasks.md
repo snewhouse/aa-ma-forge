@@ -19,6 +19,9 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Impact-Explained: claude-code/skills/execute-aa-ma-milestone/references/gate-fences.md — doc drift: its `:22` said "the lib resolves repo-local first, so a clone that has not run install.sh works", false after AC 1.3; rewritten to the CLAUDE_HOME-only rule
 - Impact-Explained: tests/hooks/aa-ma-gate-python.bats — its snippet-parity test extracted the old `for _cand … done` shape (0 sites after AC 1.3); extractor moved to the new 3-line shape (7 identical sites, mutation-checked); setup comment updated
 - Impact-Explained: tests/hooks/test_diagram_verified.bats — setup comment only: said the fence resolves the lib "from the git toplevel", false after AC 1.3
+- Impact-Explained: claude-code/rules/aa-ma.md — §6.8 r1 CRITICAL 1 (accepted by Ste, Sub-step 1.4): `:39` ran `uv run aa-ma-gate` without `--project`; now asks the installed lib's `aa_ma_gate`
+- Impact-Explained: claude-code/skills/understand-codebase/SKILL.md — §6.8 r1 CRITICAL 2 (accepted, 1.4): `living_doc` ran `python -c` in the target repo; now `python -I -c`
+- Impact-Explained: claude-code/skills/assess-codebase/SKILL.md — §6.8 r1 CRITICAL 3 (accepted, 1.4): the claude-security probe ran `python3 -` in the assessed repo; now `python3 -I -`
 - Impact-Explained: claude-code/skills/execute-aa-ma-milestone/scripts/impact-verified.sh — co-changes with fence-common.sh, but it only calls `fence_init "$1" "its impact"`, whose signature and exports are unchanged; lib resolution moved inside fence_init (driven end-to-end by test_lib_resolution.bats fence 4 and test_impact_verified.bats)
 
 ### Sub-step 1.1: RED tests — lib-resolution scanner and hostile-files bats
@@ -43,12 +46,24 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Result Log: Mode: AFK — auto-dispatched. ❓ checkpoint: `execute-aa-ma-milestone/SKILL.md:60` is advisory (sources if found, else "(dependency advisory unavailable — continuing)"; kept); the other 11 are hard-fail (`:?` or the BLOCKED block; kept). All 12 rewritten to the same 3-line shape: `VAR=""` reset, `_cand=`/`_tv=`/`_iv=` set to the `${CLAUDE_HOME:-${HOME}/.claude}` path, `if [ -f ]; then VAR=…; fi`. `test_lib_resolution.py`: 4 passed (0 repo-tree, 0 un-isolated). Hostile bats 8/8 ok; fence 3, fence 4 and chart now also assert the installed copy ran ("Running Test-Command", "aa-ma-impact", guard usage line). Stale prose fixed: SKILL.md `:194` ("installed lib only"), `references/gate-fences.md:22` (clone without install.sh is BLOCKED), `aa-ma-chart/SKILL.md:59`, `phase-1-context.md:16`, comments in `aa-ma-gate-python.bats:26` and `test_diagram_verified.bats:26`. The `aa-ma-gate-python.bats` parity test ("every lib-resolution snippet is byte-identical") extracted the old `for _cand` shape and failed; its extractor now reads the new shape: 7 sites, identical. Mutation check: one perturbed copy makes it fail; restored. Full suite: pytest 3533 passed/2 skipped rc 0; bats 939/940 before the parity fix (only that case failed), then `aa-ma-gate-python.bats` + `test_lib_resolution.bats` 40/40. gate-fences.md and the two bats comment edits are outside the M1 Contract (doc-drift and parity follow-ons; to explain at fence 4).
 
 ### Sub-step 1.4: [§6.8 remediation] cwd-resolved python/uv runs and scanner blind spots
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 1.3
 - Source: p1-untrusted-repo-hardening-impl-review.md v1, User Override Decisions rows 1-3 (all accept, Ste 2026-12-07)
 - Acceptance Criteria: RED first — `tests/test_lib_resolution.py` widened so that (a) any non-comment `python[0-9.]*` run in `-m`, `-c`, `-` or bare-heredoc stdin mode without `-I` is reported, (b) `uv run` of an AA-MA/codemem CLI (`aa-ma-*`, `codemem`) without `--project` is reported, (c) a `${VAR}/claude-code/(hooks|skills)/` path whose variable is not an own-forge root (`FORGE`, `FORGE_ROOT`, `_forge`, `REPO_ROOT`) is reported, each with fixture self-tests; it fails on `rules/aa-ma.md:39`, `understand-codebase/SKILL.md:316`, `assess-codebase/SKILL.md:119`. GREEN — `rules/aa-ma.md:39` uses the installed lib launcher (`aa_ma_gate … | aa_ma_gate_field pending_steps`); `understand-codebase` uses `python -I -c`; `assess-codebase` uses `python3 -I -`; both behave as before on a benign repo. Also: `fence-common.sh`/`sdm.sh` use `cd -P` with an accurate why (code-reviewer WARNINGs); scanner docstring says it is a deny-list backed by the bats; `aa-ma-gate-python.bats` comment drops the "3 lines" count; reference.md Trust Boundary notes that fence 3's default `uv run pytest` runs repo code by design. Full pytest + bats green; §6.8 re-run clean.
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched.
+  - RED (17ca8d5f): the scanner covers python `-m`/`-c`/`-`/heredoc/pipe stdin without `-I`, `uv run` of `aa-ma-*`/`codemem`/`python` without `--project`, and non-own-forge `${VAR}/claude-code/(hooks|skills)/`, `$(pwd)/` and cwd-relative sources. 4 fixture self-tests green (18-line python fixture, 7-line uv fixture, 13-line tree fixture). Shipped scans failed on exactly the 3 accepted sites. The generalised tree scan has 0 shipped hits. A first cut flagged ```` ```python ```` fences and `python <path>` prose; tightened to `<<`, `< ` or `| python` at end of line. New bats case: a hostile `json.py` beside the assess-codebase probe left its marker (RED).
+  - GREEN (12a50424):
+    - `rules/aa-ma.md:39` asks `aa_ma_gate … | aa_ma_gate_field pending_steps` through the installed lib.
+    - `understand-codebase/SKILL.md` uses `python -I -c`; `assess-codebase/SKILL.md` uses `python3 -I -`.
+    - `fence-common.sh` and `sdm.sh` use `cd -P` with a corrected why.
+    - The parity comment drops "3 lines"; reference.md Trust Boundary notes fence 3 runs repo code by design.
+  - Benign-repo equivalence: the rule's answer matches old `uv run aa-ma-gate` (pending_steps=1); understand-codebase output is identical with and without `-I`; the assess probe answer is identical. With a failing `readlink` stub, `sdm_footer` through a symlinked skill dir now emits the plan footer; it would have been `[ad-hoc]` before.
+  - Full suite at 12a50424: bats 942/942, pytest 2 failed:
+    - `test_autoload_budget`: the rules were 20205 bytes > the 20072 ratchet; the rule line was trimmed.
+    - `test_plugin_surface` golden: regen added the edge `rule:aa-ma → hook:aa-ma-parse.sh` (ON_DISK, correct); 4 other docs changed only their stamp.
+  - Fix in beb42aae. After it: pytest 3535 passed/2 skipped (full), `aa-ma-parse.bats` 47/47 (the only bats suite that reads the rule; comment reference).
+  - Follow-up, not in M1 Contract: the same inaccurate why and logical `cd` remain in `code-intel-refresh.sh:42-43` (M2 Contract), `predicted-vs-actual.sh:51-52` and codemem `post-commit.sh:43-44`. Apply the `cd -P` sweep in M2.3 (code-intel-refresh is already in scope there).
 
 ---
 

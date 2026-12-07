@@ -398,3 +398,46 @@ def test_a_directory_query_matches_its_prefix_literally(tmp_path: Path) -> None:
     conn.close()
     got = mcp_tools.owners(db_path, "a_c/")
     assert len(got["authors"]) == 1
+
+
+# --- p1 M3.4: unsafe repos get the unsafe_repo envelope; overridden keys keep full results ----
+
+
+def _live_db(tmp_path: Path) -> Path:
+    db_path = tmp_path / "live-m34.db"
+    conn = connect(db_path)
+    apply_schema(conn)
+    migrate(conn)
+    conn.execute(
+        "INSERT INTO files (path, lang, last_indexed) VALUES ('a.py', 'python', 0)"
+    )
+    conn.commit()
+    conn.close()
+    return db_path
+
+
+def test_owners_on_an_unsafe_repo_returns_the_unsafe_repo_envelope(
+    tmp_path: Path, git_repo: Path
+) -> None:
+    from codemem.mcp_tools import owners
+
+    subprocess.run(
+        ["git", "-C", str(git_repo), "config", "filter.x.clean", "VALUE-NEVER-SHOWN"],
+        check=True,
+    )
+    result = owners(_live_db(tmp_path), "a.py", refresh=True, repo_root=git_repo)
+    assert result["error"] == "unsafe_repo: filter.*.clean"
+    assert result["stale_reason"] == "unsafe_repo" and result["stale"] == "unknown"
+    assert "VALUE-NEVER-SHOWN" not in str(result)
+
+
+def test_hookspath_repo_owners_returns_data(tmp_path: Path, git_repo: Path) -> None:
+    from codemem.mcp_tools import owners
+
+    subprocess.run(
+        ["git", "-C", str(git_repo), "config", "core.hooksPath", "/elsewhere"],
+        check=True,
+    )
+    result = owners(_live_db(tmp_path), "a.py", refresh=True, repo_root=git_repo)
+    assert result["error"] is None
+    assert len(result["authors"]) >= 1

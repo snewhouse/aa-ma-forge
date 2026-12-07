@@ -355,3 +355,19 @@ class TestCanonicalSurfaceCoverage:
         assert not missing, (
             f"Integration test missing alias entries for: {sorted(missing)}"
         )
+
+
+def test_a_tools_own_unsafe_repo_freshness_survives_the_server_merge(
+    server_mod, populated_env
+) -> None:
+    """p1 M3.4: owners on an unsafe repo answers stale_reason=unsafe_repo; the server's freshness
+    fields must not overwrite a tool's own verdict."""
+    subprocess.run(
+        ["git", "-C", str(populated_env), "config", "filter.x.clean", "evil"],
+        check=True,
+    )
+    payload = _run_tool(
+        server_mod.build_server(), "owners", {"path": "a.py", "refresh": True}
+    )
+    assert payload["error"] == "unsafe_repo: filter.*.clean"
+    assert payload["stale_reason"] == "unsafe_repo"

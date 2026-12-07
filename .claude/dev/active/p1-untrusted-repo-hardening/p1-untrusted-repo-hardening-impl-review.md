@@ -186,3 +186,40 @@ The 3 WARNINGs are fixed in 1.5 as well (in M1 scope, verified).
 - v2: 2026-12-07 — Re-run after 1.4: 1 CRITICAL, 4 WARNING, 18 INFO → BLOCKED (1 accepted; remediation 1.5)
 - v3: 2026-12-07 — Re-run after 1.5: 1 CRITICAL, 4 WARNING, 17 INFO → BLOCKED (1 accepted; remediation 1.6; audit 4.3)
 - v4: 2026-12-07 — Re-run after 1.6 (M1 delta scope): 0 CRITICAL, 0 WARNING, 13 INFO → PASS
+
+
+---
+
+# Impl Review Report: p1-untrusted-repo-hardening / Milestone 2 (Safe appends)
+
+## Summary (round 1 — window 2097d5e1..96517fe8, Audit-Profile: full, budget normal)
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 4 | 10 | WARN |
+| security-auditor | 0 | 1 | 5 | WARN |
+| tdd-sequence-auditor | 1 | 0 | 0 | FAIL → disputed |
+| context7-evidence-auditor | 0 | 0 | 0 | PASS |
+| future-proofing-auditor | 0 | 0 | 3 | PASS |
+| **TOTAL** | **1** | **5** | **18** | PASS_WITH_WARNINGS (CRITICAL disputed by Ste) |
+
+Mechanical pre-check (security-static-check.sh): PASS (no `[security-bypass]` in window).
+Unpredicted files handed to code-reviewer: claude-code/codemem/hooks/post-commit.sh, tests/hooks/{aa-ma-parse,code-intel-refresh,test_impact_verified,test_tests_verified}.bats — all judged forced by the change, none scope creep.
+
+## Findings and dispositions (round 1)
+
+- [CRITICAL] tdd-sequence: each sub-step 2.1–2.5 commit carries its RED tests and its implementation together; git cannot prove tests-first (RED runs are recorded in Result Logs, 2.1 also in provenance). → **Disputed** (Ste, see below); rule adopted as L-082; the §6.8 fixes below were committed RED-first (957ba6c4 → 226c23ae).
+- [WARNING] code W1: `aa_ma_append_target_ok` falsely refused a logical-alias ROOT with `//` (reproduced). → Fixed: trailing slashes collapsed; header states an absolute FILE must be spelled under ROOT or its physical path (never resolved — resolving would follow the links being checked).
+- [WARNING] code W2: submodules now refused by pre-compact `root_of`, notice blamed core.worktree. → Refusal kept by design (a submodule's gitdir carries a repo-local core.worktree, the attack's shape); notice now names submodules. Recorded in context-log.
+- [WARNING] code W3: plan-marker hard-required `readlink -f`. → Fixed: one-level readlink fallback, else the invoked path.
+- [WARNING] code W4: the 14 non-diagram snippet blocks were never exercised. → Fixed: `tests/test_append_sites.py` runs `bash -n` on every fenced bash block calling `aa_ma_safe_append` (+ extractor self-test).
+- [WARNING] security: chart-guard import never checked `<map>`; a committed symlink let `readlink -f` + `mv` + `git add` move and stage an operator file (probe-proven). → Fixed: `precheck "$top" "$1"` + regular-file check before `readlink -f`.
+- [INFO] fixed: GIT_DIR-free probe in `root_of`; kill-switch line now says the append is still checked; `aa_ma_trusted_toplevel` moved above the parse.sh footer; count prose removed from two test headers (future-proofing).
+- [INFO] deferred to Sub-step 4.3 / TODOS: chart-guard claim/reclaim through a symlinked charting dir (not an append; P2 residual); cwd inside a planted symlink makes ROOT its target (needs the operator in the wrong dir); snippets use plain `--show-toplevel` (no failure path, noted); 6-line lib bootstrap duplication (convention, later wrapper); CHANGELOG note that a `..` in CLAUDE_HOOK_LOG is now refused (M4.2).
+- [INFO] no action: plan-marker ROOT `/tmp/.claude` with HOME unset (unchanged, needs a concurrent local attacker); relative CODEMEM_DB nesting (operator-set); LOG_NAME_RE is a deny-list (documented, bats backstop).
+
+## User Override Decisions (round 1)
+
+| Finding | Decision | By | Note |
+|---|---|---|---|
+| tdd-sequence CRITICAL (same-commit RED) | Dispute + adopt rule | Ste (AskUserQuestion, 2026-12-07) | RED runs were executed and recorded; from M3 on RED tests are committed separately before the fix (L-082) |

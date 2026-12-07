@@ -34,7 +34,8 @@ REPO_TREE_RE = re.compile(
 VAR_TREE_RE = re.compile(
     r"\$\{?([A-Za-z_][A-Za-z0-9_]*)[^}/\s]*\}?/claude-code/(?:hooks|skills)/"
 )
-OWN_FORGE_VARS = frozenset({"FORGE", "FORGE_ROOT", "_forge", "REPO_ROOT"})
+# Not REPO_ROOT: shipped codemem/hooks/post-commit.sh sets it to the working repo (§6.8 r2).
+OWN_FORGE_VARS = frozenset({"FORGE", "FORGE_ROOT", "_forge"})
 # A python run whose mode puts the cwd (or '') first on sys.path: `-m`, `-c`, `-` (stdin)
 # or no script at all with stdin redirected (`python3 <<'PY'`). Group 1 holds the options
 # (and their arguments) before the mode, so `-X utf8` / `-W ignore` cannot hide one (L-079).
@@ -47,6 +48,9 @@ PYTHON_RUN_RE = re.compile(
 # `uv run` of an AA-MA / codemem CLI or python: without --project uv resolves the cwd's
 # project, so a hostile pyproject's own `aa-ma-gate` script (or venv) runs instead.
 UV_RUN_RE = re.compile(r"\buv run\b(.*?)\b(?:aa-ma-[a-z-]+|codemem|python[0-9.]*)\b")
+# `xargs … sh -c '… {} …'`: xargs pastes each input line (a repo filename) into the shell
+# script, so a committed `a$(cmd)` runs cmd; quoting "{}" does not stop `$(…)` (§6.8 r2).
+XARGS_SH_RE = re.compile(r"\bxargs\b[^|]*\b(?:ba)?sh\s+-c\s+(['\"]).*?\{\}.*?\1")
 COMMENT_RE = re.compile(r"^\s*#")
 
 
@@ -93,6 +97,15 @@ def uv_run_without_project(text: str) -> list[tuple[int, str]]:
     ]
 
 
+def xargs_into_shell(text: str) -> list[tuple[int, str]]:
+    """Non-comment lines where ``xargs`` substitutes its input into a ``sh -c`` script."""
+    return [
+        (n, line)
+        for n, line in enumerate(text.splitlines(), 1)
+        if not COMMENT_RE.match(line) and XARGS_SH_RE.search(line)
+    ]
+
+
 def _shipped_files() -> list[Path]:
     files = sorted(
         p for ext in ("*.md", "*.sh") for p in SHIPPED.rglob(ext) if p.is_file()
@@ -123,6 +136,11 @@ def test_python_m_is_isolated() -> None:
     )
 
 
+def test_no_filename_pasted_into_a_shell() -> None:
+    hits = _scan(xargs_into_shell)
+    assert hits == [], "xargs pastes repo filenames into sh -c:\n" + "\n".join(hits)
+
+
 def test_uv_run_names_the_project() -> None:
     hits = _scan(uv_run_without_project)
     assert hits == [], "`uv run` of an AA-MA CLI without --project:\n" + "\n".join(hits)
@@ -145,9 +163,20 @@ def test_repo_tree_scanner_reports_fixture_lines() -> None:
         '. "$(pwd)/claude-code/hooks/lib/x.sh"\n'  # 10: hit
         "source claude-code/hooks/lib/x.sh\n"  # 11: hit (cwd-relative)
         "#     source claude-code/hooks/lib/aa-ma-footer.sh\n"  # 12: comment
-        'ln -s "$REPO_ROOT/claude-code/hooks/lib/x.sh" "$H/x"\n'  # 13: test checkout
+        '. "${REPO_ROOT}/claude-code/hooks/lib/x.sh"\n'  # 13: hit (REPO_ROOT = working repo)
     )
-    assert [n for n, _ in repo_tree_lookups(fixture)] == [2, 3, 4, 6, 7, 10, 11]
+    assert [n for n, _ in repo_tree_lookups(fixture)] == [2, 3, 4, 6, 7, 10, 11, 13]
+
+
+def test_xargs_scanner_reports_fixture_lines() -> None:
+    fixture = (
+        "git ls-files | xargs -I{} sh -c 'wc -l \"{}\" 2>/dev/null' | sort -rn\n"  # 1: hit
+        "git ls-files -z | xargs -0 wc -l -- 2>/dev/null | sort -rn\n"  # 2: ok
+        'find . | xargs -I % bash -c "cat {}"\n'  # 3: hit (bash, double quotes)
+        "xargs -I{} cp {} /tmp/x\n"  # 4: ok (no shell)
+        "# git ls-files | xargs -I{} sh -c 'wc -l {}'\n"  # 5: comment
+    )
+    assert [n for n, _ in xargs_into_shell(fixture)] == [1, 3]
 
 
 def test_python_m_scanner_reports_fixture_lines() -> None:

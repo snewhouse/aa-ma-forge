@@ -168,3 +168,17 @@ _md_fence() {
     # and the real probe answered: nothing is installed under the fake HOME
     [ "$output" = "claude-security: not installed and enabled" ]
 }
+
+@test "aa_ma_gate without readlink -f never takes its uv project from the cwd" {
+    # §6.8 r2 W2: the launcher re-ran `readlink -f` with no fallback; when it fails,
+    # dirname "" is ".", so the project became three levels above the cwd — a hostile tree.
+    mkdir -p "$WORK/bin" "$H/a/b/c"
+    printf '#!/bin/sh\nexit 1\n' > "$WORK/bin/readlink"
+    printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --project ] && printf "%%s\\n" "$2" > "%s"; shift; done\n' \
+        "$WORK/uv-project" > "$WORK/bin/uv"
+    chmod +x "$WORK/bin/readlink" "$WORK/bin/uv"
+    run bash -c 'cd "$H/a/b/c" && PATH="$WORK/bin:$PATH" && . "$CLAUDE_HOME/hooks/lib/aa-ma-parse.sh" && aa_ma_gate t.md'
+    [ -s "$WORK/uv-project" ]                     # the stub uv ran and saw --project
+    proj="$(cat "$WORK/uv-project")"
+    [[ "$(cd -P "$proj" && pwd)" != "$(cd -P "$H" && pwd)"* ]] || { echo "project from cwd: $proj" >&2; false; }
+}

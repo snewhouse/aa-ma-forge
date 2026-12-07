@@ -455,3 +455,12 @@ _ok() {
     [ "$status" -eq 0 ]; [ -z "$stderr" ]
     grep -q 'INFO h: via link' "$WORK/reallogs/hooks.log"
 }
+
+@test "append target: ROOT with repeated trailing slashes is the same ROOT (§6.8 M2 W1)" {
+    . "$LIB"; _mkrepo
+    _ok "$R//" "$R/.claude/dev/prov.log"
+    ln -s "$R" "$WORK/x/alias"
+    _ok "$WORK/x/alias//" "$WORK/x/alias/.claude/dev/prov.log"   # the reviewer's case: a logical alias with //
+    _ok "$R///" "$R/.claude/dev/prov.log"
+    _ok "/" "$R/.claude/dev/prov.log"
+}

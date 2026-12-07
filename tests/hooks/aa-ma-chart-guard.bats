@@ -383,3 +383,24 @@ _unmoved() {  # _unmoved <repo>
     [ "$status" -eq 0 ]
     [[ "$output" == *"symlink pre-checks NOT run"* ]]
 }
+
+@test "import: a symlinked <map> → 'refused:', the operator file it points at is neither moved nor staged (§6.8 M2 security W)" {
+    r="$(_repo)"
+    mkdir -p "${WORK}/victim"
+    cp "${FIXDIR}/clear-map.md" "${WORK}/victim/demo-effort-map.md"
+    before="$(sha256sum < "${WORK}/victim/demo-effort-map.md")"
+    rm "$r/.claude/dev/charting/demo-effort/demo-effort-map.md"
+    ln -s "${WORK}/victim/demo-effort-map.md" "$r/.claude/dev/charting/demo-effort/demo-effort-map.md"
+    _import "$r" .claude/dev/active/demo-task/demo-task-provenance.log
+    [ "$status" -eq 1 ]
+    [[ "$output" == "refused: "*symlink* ]]
+    [ "$(sha256sum < "${WORK}/victim/demo-effort-map.md")" = "$before" ]
+    [ -z "$(git -C "$r" diff --cached --name-only)" ]
+    [ ! -e "$r/.claude/dev/active/demo-task/demo-task-map.md" ]
+}
+
+@test "import: the kill-switch line says the append itself is still checked (§6.8 M2 INFO)" {
+    r="$(_repo)"
+    _import "$r" .claude/dev/active/demo-task/demo-task-provenance.log AA_MA_HOOKS_DISABLE=1
+    [[ "$output" == *"symlink pre-checks NOT run"*"append itself is still checked"* ]]
+}

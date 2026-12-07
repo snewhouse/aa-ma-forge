@@ -523,3 +523,26 @@ STUB
     grep -q 'CHECKPOINT — ActiveStep' "$BATS_TMP_HOME/.claude/dev/active/task-1/task-1-provenance.log"
     grep -q 'Compaction Summary' "$BATS_TMP_HOME/.claude/dev/active/task-1/task-1-context-log.md"
 }
+
+@test "a submodule checkout: refused as ROOT, and the notice names submodules, not only core.worktree (§6.8 M2 W2)" {
+    git init -q -b main "$BATS_TMP/sub-src"
+    git -C "$BATS_TMP/sub-src" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --allow-empty -m s
+    git init -q -b main "$BATS_TMP/super"
+    git -C "$BATS_TMP/super" -c protocol.file.allow=always submodule -q add "$BATS_TMP/sub-src" sub
+    "$FIXTURE" "$BATS_TMP/super/sub/.claude/dev/active" 1 plain   # a task, so the notice is printed
+    cd "$BATS_TMP/super/sub"
+    HOME="$BATS_TMP_HOME" run bash -c "bash '$HOOK' 2>/dev/null </dev/null"
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" | jq -e '.systemMessage | test("submodule")' >/dev/null
+}
+
+@test "an inherited GIT_DIR with a non-repo cwd is 'not a repo', not 'steered' (§6.8 M2 INFO)" {
+    git init -q -b main "$BATS_TMP/other"
+    "$FIXTURE" "$BATS_TMP/plain/.claude/dev/active" 1 plain   # a task, so notices are printed
+    cd "$BATS_TMP/plain"
+    HOME="$BATS_TMP_HOME" GIT_DIR="$BATS_TMP/other/.git" GIT_CEILING_DIRECTORIES="$BATS_TMP" \
+        run bash -c "bash '$HOOK' 2>/dev/null </dev/null"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"outside it or not a checkout"* ]]
+    [[ "$output" != *"submodule"* ]]
+}

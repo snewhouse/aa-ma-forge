@@ -109,3 +109,13 @@ teardown() {
 @test "header: a refused append exits 0 with a stderr line" {
     grep -q '0 with a stderr line on a refused append' "$HELPER"
 }
+
+@test "no readlink -f (old macOS): still sources its lib and appends (§6.8 M2 W3)" {
+    mkdir -p "$BATS_TMP_HOME/bin"
+    real_readlink=$(command -v readlink)
+    printf '#!/usr/bin/env bash\n[ "$1" = -f ] && exit 1\nexec %s "$@"\n' "$real_readlink" > "$BATS_TMP_HOME/bin/readlink"
+    chmod +x "$BATS_TMP_HOME/bin/readlink"
+    HOME="$BATS_TMP_HOME" PATH="$BATS_TMP_HOME/bin:$PATH" run bash "$HELPER" t 3 DONE k=v
+    [ "$status" -eq 0 ]
+    grep -q 'PHASE_3 DONE — k=v' "$BATS_TMP_HOME/.claude/runtime/aa-ma-plan-t.log"
+}

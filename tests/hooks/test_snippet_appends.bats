@@ -1,11 +1,12 @@
 #!/usr/bin/env bats
 # test_snippet_appends.bats — the agent snippets append through aa_ma_safe_append (p1 M2.4).
 #
-# The 15 markdown snippet appends load the installed lib (CLAUDE_HOME only) and call
+# The markdown snippet appends load the installed lib (CLAUDE_HOME only) and call
 # `aa_ma_safe_append "$(git rev-parse --show-toplevel)" <file> <line> || { echo "BLOCKED: …"; exit 1; }`.
 # This executes one as shipped — the §6.7 diagram fence's DIAGRAM_VERIFIED append in
 # execute-aa-ma-milestone/SKILL.md — against a symlinked provenance.log, with a sigil edge
-# that holds so the fence reaches the append. tests/test_append_sites.py pins the other 14.
+# that holds so the fence reaches the append. tests/test_append_sites.py checks the others
+# use no raw `>>` and that every snippet block is valid bash (`bash -n`); it does not run them.
 
 bats_require_minimum_version 1.5.0
 

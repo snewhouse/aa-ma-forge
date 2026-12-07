@@ -7,12 +7,16 @@ added to one and not the other fails here (M15 §6.8 re-run 2).
 
 from __future__ import annotations
 
+import os
 import sqlite3
+import subprocess
 from pathlib import Path
 
 import pytest
 
+from aa_ma.analysis import stamp as aa_stamp
 from aa_ma.render.graph import _unsafe_reason
+from codemem import safety as cm_safety
 from codemem.safety import UnsafeDbPath, check_db_path
 from codemem.storage import db
 
@@ -210,3 +214,184 @@ def test_every_twin_resolves_the_same_index_dir(tmp_path, monkeypatch, case):
     assert _shell_dir(root, dict(os.environ)) == str(py)
     if not case.startswith("CODEMEM_DB"):
         assert py.parent.name == "codemem" and real not in py.parents
+
+
+# --- git-config twin (p1 M3.3): codemem.safety.check_git_config vs aa_ma stamp --------------
+# codemem cannot import aa_ma, so it carries stamp's rule. Both must refuse exactly the same
+# repos and name the same key classes (never a value).
+
+
+_ISOLATED = {
+    "GIT_CONFIG_GLOBAL": os.devnull,
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_AUTHOR_NAME": "t",
+    "GIT_AUTHOR_EMAIL": "t@t",
+    "GIT_COMMITTER_NAME": "t",
+    "GIT_COMMITTER_EMAIL": "t@t",
+}
+
+
+def _g(repo: Path, *args: str) -> str:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")} | _ISOLATED
+    return subprocess.run(
+        ["git", "-C", str(repo), *args],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+
+
+def _repo(path: Path) -> Path:
+    path.mkdir(parents=True)
+    _g(path, "init", "-q", "-b", "main")
+    (path / "a.py").write_text("def f():\n    return 1\n", encoding="utf-8")
+    _g(path, "add", "a.py")
+    _g(path, "commit", "-q", "-m", "init")
+    return path
+
+
+def _outcome(check, repo: Path) -> tuple[bool, frozenset[str]]:
+    try:
+        check(repo)
+    except (aa_stamp.UnsafeRepo, cm_safety.UnsafeRepo) as e:
+        return True, frozenset(e.key_classes)
+    return False, frozenset()
+
+
+CFG_VALUE = "cfg-value-never-shown"
+CONFIG_CASES = [
+    # refused by both
+    ("filter.lfs.clean", CFG_VALUE),
+    ("filter.x.process", CFG_VALUE),
+    ("diff.x.textconv", CFG_VALUE),
+    ("diff.x.command", CFG_VALUE),
+    ("diff.external", CFG_VALUE),
+    ("include.path", CFG_VALUE),
+    ("includeIf.gitdir:/x.path", CFG_VALUE),
+    ("core.sshCommand", CFG_VALUE),
+    ("core.pager", CFG_VALUE),
+    ("gpg.program", CFG_VALUE),
+    ("commit.gpgsign", "true"),
+    ("core.worktree", "/elsewhere"),
+    ("remote.a.url.b.uploadpack", CFG_VALUE),
+    ("url.https://x/.insteadOf", CFG_VALUE),
+    ("some.unknownkey", CFG_VALUE),
+    # accepted by both (overridden at command scope, or inert)
+    ("core.fsmonitor", CFG_VALUE),
+    ("core.hooksPath", "/elsewhere"),
+    ("log.showSignature", "true"),
+    ("remote.origin.glab-resolved", "base"),
+    ("remote.origin.url", "https://example.invalid/r.git"),
+    ("user.email", "s@example.invalid"),
+]
+
+
+@pytest.mark.parametrize("key,value", CONFIG_CASES)
+def test_git_config_twin_matches_stamp(tmp_path: Path, key: str, value: str) -> None:
+    repo = _repo(tmp_path / "r")
+    _g(repo, "config", key, value)
+    assert _outcome(cm_safety.check_git_config, repo) == _outcome(
+        aa_stamp.check_git_config, repo
+    )
+
+
+def test_git_config_twin_matches_stamp_for_worktree_and_submodule_config(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path / "r")
+    _g(repo, "config", "extensions.worktreeConfig", "true")
+    _g(repo, "config", "--worktree", "diff.x.textconv", CFG_VALUE)
+    mods = repo / ".git" / "modules" / "sub"
+    mods.mkdir(parents=True)
+    (mods / "config").write_text(
+        f'[core]\n\tworktree = ../../../sub\n[filter "x"]\n\tclean = {CFG_VALUE}\n',
+        encoding="utf-8",
+    )
+    cm, st = (
+        _outcome(cm_safety.check_git_config, repo),
+        _outcome(aa_stamp.check_git_config, repo),
+    )
+    assert cm == st
+    assert cm[0] and {"diff.*.textconv", "filter.*.clean"} <= cm[1]
+
+
+def test_refusal_never_contains_a_config_value(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "r")
+    _g(repo, "config", "filter.x.clean", CFG_VALUE)
+    with pytest.raises(cm_safety.UnsafeRepo) as e:
+        cm_safety.check_git_config(repo)
+    assert CFG_VALUE not in str(e.value)
+    assert e.value.key_classes == ["filter.*.clean"]
+
+
+def test_attacker_git_file_naming_another_repo_is_refused_by_both(
+    tmp_path: Path,
+) -> None:
+    victim = _repo(tmp_path / "victim")
+    evil = tmp_path / "evil"
+    evil.mkdir()
+    (evil / ".git").write_text(f"gitdir: {victim / '.git'}\n", encoding="utf-8")
+    assert _outcome(cm_safety.check_git_config, evil)[0]
+    assert _outcome(aa_stamp.check_git_config, evil)[0]
+
+
+def test_attacker_commondir_is_refused_by_both(tmp_path: Path) -> None:
+    victim = _repo(tmp_path / "victim")
+    repo = _repo(tmp_path / "r")
+    (repo / ".git" / "commondir").write_text(
+        str(victim / ".git") + "\n", encoding="utf-8"
+    )
+    assert _outcome(cm_safety.check_git_config, repo)[0]
+    assert _outcome(aa_stamp.check_git_config, repo)[0]
+
+
+def test_a_real_linked_worktree_is_accepted_by_both(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "r")
+    _g(repo, "worktree", "add", "-q", str(tmp_path / "wt"), "-b", "wt")
+    assert _outcome(cm_safety.check_git_config, tmp_path / "wt") == (False, frozenset())
+    assert _outcome(aa_stamp.check_git_config, tmp_path / "wt") == (False, frozenset())
+
+
+def test_a_subdirectory_is_checked_as_its_toplevel(tmp_path: Path) -> None:
+    """Codemem may be handed a subdirectory; it normalises to the toplevel first (stamp is
+    always handed the toplevel).
+    """
+    repo = _repo(tmp_path / "r")
+    (repo / "pkg").mkdir()
+    assert _outcome(cm_safety.check_git_config, repo / "pkg") == (False, frozenset())
+    _g(repo, "config", "gpg.program", CFG_VALUE)
+    assert _outcome(cm_safety.check_git_config, repo / "pkg") == _outcome(
+        aa_stamp.check_git_config, repo
+    )
+
+
+def test_inherited_git_dir_is_scrubbed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = _repo(tmp_path / "r")
+    evil = _repo(tmp_path / "evil")
+    _g(evil, "config", "gpg.program", CFG_VALUE)
+    monkeypatch.setenv("GIT_DIR", str(evil / ".git"))
+    monkeypatch.setenv("GIT_CONFIG_PARAMETERS", "'core.fsmonitor=x'")
+    assert _outcome(cm_safety.check_git_config, repo) == (False, frozenset())
+
+
+def test_safe_git_env_matches_stamp_less_quotepath(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PATH", f"relative/bin{os.pathsep}/usr/bin{os.pathsep}.")
+    monkeypatch.setenv("GIT_DIR", "/elsewhere/.git")
+    env = cm_safety.safe_git_env()
+    assert env["PATH"] == "/usr/bin"
+    assert "GIT_DIR" not in env
+    assert env["GIT_CONFIG_GLOBAL"] == os.devnull and env["GIT_CONFIG_NOSYSTEM"] == "1"
+    pairs = {
+        (env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"])
+        for i in range(int(env["GIT_CONFIG_COUNT"]))
+    }
+    assert pairs == set(cm_safety.GIT_OVERRIDES)
+    assert set(cm_safety.GIT_OVERRIDES) == {
+        kv for kv in aa_stamp.GIT_OVERRIDES if kv[0] != "core.quotePath"
+    }
+    assert cm_safety.GIT_LOCATION == aa_stamp.GIT_LOCATION

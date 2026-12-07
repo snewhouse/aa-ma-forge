@@ -240,3 +240,39 @@ All six round-1 fixes confirmed correct; every RED test in 957ba6c4 confirmed no
 - [INFO] limit noted: plan-marker without readlink -f resolves one link level only (install.sh's shape).
 
 Verdict after round 2: PASS (0 CRITICAL open; WARNINGs fixed).
+
+
+---
+
+# Impl Review Report: p1-untrusted-repo-hardening / Milestone 3 (codemem git isolation)
+
+## Summary (round 1 — window 5e913f39..e1412b7d, Audit-Profile: full, budget normal)
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 7 | 8 | WARN |
+| security-auditor | 0 | 2 | 4 | WARN |
+| tdd-sequence-auditor | 0 | 0 | 2 | PASS (RED-first per sub-step, L-082) |
+| context7-evidence-auditor | 0 | 0 | 0 | PASS |
+| future-proofing-auditor | 0 | 1 | 3 | WARN |
+| **TOTAL** | **0** | **10** (9 distinct) | **17** | PASS_WITH_WARNINGS |
+
+Mechanical layer: commit 31c91064 used `[security-bypass]` for pre-existing annotated S608 sites in touched files; both code-reviewer and security-auditor verified 0 S608 lines added in the window.
+
+## Findings and dispositions (round 1) — all WARNINGs fixed RED-first (45d125f0 tests → ae60bc71 fixes)
+
+- [WARNING] security W1: `check_git_config` bypass — a hostile repo with `core.worktree=../..` steered at a clean ancestor made `_toplevel` normalise to the ancestor, whose clean config was checked while GitMiner mined the hostile repo (probe: check PASSED with textconv/filter/gpg keys set; only the argv/env layer held). → Fixed: rev-parse and config are read with `-C <given repo>`; the toplevel is only the containment root (`_containment_root`). Steering needs a `core.worktree` key in the config read, which is refused. RED test reproduced the bypass.
+- [WARNING] security W2: the check's git calls inherited stdin; `.git/modules/x/config -> /dev/stdin` consumed the MCP JSON-RPC stream. → Fixed: `stdin=DEVNULL` in `_run`, `GitMiner._git`, `views._head_sha`; non-regular submodule configs refused. RED test feeds stdin to a child and checks it is left unread.
+- [WARNING] code W1 / future-proofing W: parity sampled 21 keys only. → Fixed: structural asserts — allowlist pattern, target scopes, submodule keys, isolated config, backref limit, GIT_LOCATION, and the quotePath override difference proven allowlisted.
+- [WARNING] code W2: a plain non-git directory became `unsafe_repo` (codemem indexes non-git projects). → Fixed: a directory git cannot open passes (git reads no repo config there).
+- [WARNING] code W3: `_toplevel` docstring overclaimed. → Replaced by `_containment_root` with an accurate docstring.
+- [WARNING] code W4: the server merge replaced measured index shas with None. → Fixed: only `stale` / `stale_reason` are taken from a refusing tool; shas stay measured (test asserts index_sha == head_sha).
+- [WARNING] code W5: moved `test_measure` marker could not fire. → `.gitattributes` `* filter=x` added.
+- [WARNING] code W6: `_head_sha` test depended on global config. → expected value computed under `safe_git_env()`. Note recorded in reference.md: isolating global config also drops a global `safe.directory` for `_head_sha` (a foreign-owned repo gets NO_SHA).
+- [WARNING] code W7: `CHECK_TIMEOUT_S` divergence unexplained. → comment: a tenth of stamp's 300 s because it runs in interactive MCP calls.
+- [INFO] fixed: `GIT_CONFIG` added to GIT_LOCATION (codemem and stamp); `views._head_sha` gets a timeout.
+- [INFO] recorded, no change: FIFO config bounded by CHECK_TIMEOUT_S; indexer/incremental plumbing keeps `SAFE_GIT` + inherited env (operator env; M3.1 measured 0/90 plumbing cells) — TODOS candidate to merge SAFE_GIT into safe_git_env; `_read_backref` duplication forced by import-linter contract 4 (now structurally pinned); the `"unsafe_repo"` text appears twice (cli, mcp_tools) — below the extraction threshold.
+
+## User Override Decisions (round 1)
+
+None needed: 0 CRITICAL.

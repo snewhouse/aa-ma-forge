@@ -165,3 +165,8 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
   2. Adopt `blame --no-textconv --line-porcelain HEAD -- <rel>` in M3.4 as a second guard (no driver ran in any row under it); trade-off accepted: owners/blame reflect HEAD, uncommitted lines drop out.
 - Kept: refuse `core.worktree` (steers blame to another directory's file); keep `gpg.program` refused; never add command-scope `safe.directory` to GIT_OVERRIDES (it is honoured and lets git read a foreign-owned repo's config and run its gpg.program).
 - Not tested (operator env, not repo): inherited GIT_EXTERNAL_DIFF, GIT_PAGER, GIT_EXEC_PATH.
+
+## [2026-12-07] Milestone 3 §6.8 round 1 — decisions
+- 0 CRITICAL; 9 distinct WARNINGs, all fixed RED-first (45d125f0 → ae60bc71). The important one: security W1 — `check_git_config` normalised a steered `core.worktree` to a clean ancestor and checked the ancestor's config. Design rule now: every check reads the repo as given (`git -C repo`, GitMiner's view); the toplevel is only a containment root.
+- Behaviour decisions: a directory git cannot open passes the check (codemem indexes non-git projects; git reads no repo config there). The server keeps measured index shas and takes only `stale`/`stale_reason` from a refusing tool. `GIT_CONFIG` joins GIT_LOCATION in both twins.
+- Deferred: merge `SAFE_GIT` (indexer/incremental plumbing) into `safe_git_env` — TODOS candidate (operator env; plumbing measured inert).

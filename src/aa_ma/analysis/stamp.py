@@ -190,6 +190,7 @@ def run_git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
             text=True,
             check=False,
             env=safe_env(),
+            stdin=subprocess.DEVNULL,  # a config linked to /dev/stdin must not read ours
             timeout=GIT_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
@@ -266,6 +267,31 @@ def _key_class(key: str) -> str:
     return f"{section}.*.{rest.rsplit('.', 1)[1]}" if "." in rest else key
 
 
+def _module_configs(common_dir: Path) -> list[Path]:
+    """Every submodule config under ``<common>/modules``, never through a link.
+
+    Refuses a symlinked directory or a config that is not a regular file (a link to /dev/stdin,
+    a FIFO): git would read whatever it names. Walks without following links, since glob skips
+    linked directories silently (§6.8 M3 r2). Twinned in codemem.safety / aa_ma stamp.
+    """
+    found: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(
+        common_dir / "modules", followlinks=False
+    ):
+        for name in dirnames + filenames:
+            path = Path(dirpath, name)
+            if path.is_symlink() and (name in dirnames or name == "config"):
+                raise UnsafeRepo(f"{common_dir}: a submodule config path is a symlink")
+        if "config" in filenames:
+            config = Path(dirpath, "config")
+            if not config.is_file():
+                raise UnsafeRepo(
+                    f"{common_dir}: a submodule config is not a regular file"
+                )
+            found.append(config)
+    return sorted(found)
+
+
 def check_git_config(repo: Path) -> None:
     """Refuse a repo whose own git config holds a key outside SAFE_GIT_CONFIG.
 
@@ -276,7 +302,7 @@ def check_git_config(repo: Path) -> None:
     found = {
         k for scope, k in zip(entries[::2], entries[1::2]) if scope in TARGET_SCOPES
     }
-    for module in common_dir.glob("modules/**/config"):
+    for module in _module_configs(common_dir):
         found |= set(_config_keys(repo, "--file", str(module))) - SUBMODULE_KEYS
     # Named by section and variable only: a subsection can hold a credential (url.<base>.insteadOf).
     unsafe = sorted(

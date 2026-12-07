@@ -421,7 +421,8 @@ def _is_worktree_of(root: str, git_dir: str, common: str) -> bool:
 def _containment_root(repo: Path) -> str:
     """The directory the repo's git dir must sit in.
 
-    The toplevel when it contains ``repo`` (a subdirectory was given), else ``repo`` itself. Only containment uses it. Every check reads the repo as given (``git -C repo``), the view
+    The toplevel when it contains ``repo`` (a subdirectory was given), else ``repo`` itself.
+    Only containment uses it. Every check reads the repo as given (``git -C repo``), the view
     GitMiner mines: reading the toplevel's config instead let a ``core.worktree`` steered at a
     clean ancestor launder a hostile repo (§6.8 M3 security W1). Steering needs a
     ``core.worktree`` key in the config that is read, and that key is refused.
@@ -468,6 +469,31 @@ def _key_class(key: str) -> str:
     return f"{section}.*.{rest.rsplit('.', 1)[1]}" if "." in rest else key
 
 
+def _module_configs(common_dir: Path) -> list[Path]:
+    """Every submodule config under ``<common>/modules``, never through a link.
+
+    Refuses a symlinked directory or a config that is not a regular file (a link to /dev/stdin,
+    a FIFO): git would read whatever it names. Walks without following links, since glob skips
+    linked directories silently (§6.8 M3 r2). Twinned in codemem.safety / aa_ma stamp.
+    """
+    found: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(
+        common_dir / "modules", followlinks=False
+    ):
+        for name in dirnames + filenames:
+            path = Path(dirpath, name)
+            if path.is_symlink() and (name in dirnames or name == "config"):
+                raise UnsafeRepo(f"{common_dir}: a submodule config path is a symlink")
+        if "config" in filenames:
+            config = Path(dirpath, "config")
+            if not config.is_file():
+                raise UnsafeRepo(
+                    f"{common_dir}: a submodule config is not a regular file"
+                )
+            found.append(config)
+    return sorted(found)
+
+
 def check_git_config(repo: Path) -> None:
     """Refuse a repo whose git config could make codemem's git calls run commands.
 
@@ -478,6 +504,8 @@ def check_git_config(repo: Path) -> None:
     :class:`UnsafeRepo`; the message names key classes, never values.
     """
     repo = Path(repo)
+    # Safe only because GitMiner runs every later call with the same `-C repo` and env: a value
+    # that breaks this rev-parse breaks those too (§6.8 M3 r2: 48 bad values probed).
     if _run(repo, "rev-parse", "--git-dir").returncode != 0:
         return
     common_dir = _check_git_dir(repo)
@@ -485,10 +513,7 @@ def check_git_config(repo: Path) -> None:
     found = {
         k for scope, k in zip(entries[::2], entries[1::2]) if scope in _TARGET_SCOPES
     }
-    for module in common_dir.glob("modules/**/config"):
-        # A link (e.g. to /dev/stdin) or FIFO would hand git something other than a config file.
-        if module.is_symlink() or not module.is_file():
-            raise UnsafeRepo(f"{repo}: a submodule config is not a regular file")
+    for module in _module_configs(common_dir):
         found |= set(_config_keys(repo, "--file", str(module))) - _SUBMODULE_KEYS
     unsafe = sorted(
         {

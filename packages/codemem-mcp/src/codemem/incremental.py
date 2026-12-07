@@ -450,6 +450,7 @@ def _git(repo_root: Path, *args: str) -> str | None:
             capture_output=True,
             text=True,
             check=False,
+            stdin=subprocess.DEVNULL,  # never the MCP server's JSON-RPC stdin (§6.8 M3)
             timeout=GIT_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:

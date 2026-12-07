@@ -458,6 +458,8 @@ Files:
   Test    tests/codemem/test_symbol_history.py
   Test    tests/codemem/test_cli_refresh_commits.py (new)
   Test    tests/codemem/test_post_commit_storm.py
+API-Break: aa_ma.analysis.stamp.SAFE_GIT_CONFIG — value widened by one alternative (`remote.*.glab-resolved`, M3.1 verdict: inert); its only consumer is stamp.check_git_config, and the codemem twin matches (structural parity test)
+API-Break: aa_ma.analysis.stamp.GIT_LOCATION — value gains `GIT_CONFIG` (§6.8 M3: it blinded `git config --list`); only consumer is stamp.safe_env, twin matches
 Python API (codemem.safety):
   class UnsafeRepo(Exception): key_classes: list[str]
   safe_git_env() -> dict[str, str]

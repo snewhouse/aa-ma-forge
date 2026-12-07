@@ -291,3 +291,13 @@ All round-1 fixes confirmed correct; security re-probed W1 in 8 variants (relati
 - [WARNING] code: views timeout untested. → test: TimeoutExpired → NO_SHA.
 - [INFO] fixed: allowlist `.flags` pinned; long docstring line wrapped; comment that the non-git pass relies on GitMiner using the same `-C repo` and env (security INFO). Not changed: extra rev-parse process (KISS note), 300 s restated in a comment.
 RED b621030b (3 failing) → fixes 0b64fe89 (S608 bypass: pre-existing annotated site in indexer.py). codemem + analysis 1745 passed; lint-imports 9 kept.
+
+## Round 3 (focused; scope ae60bc71..0b64fe89; code-reviewer) + automated commit review
+
+code-reviewer: 0 CRITICAL / 4 WARNING / 3 INFO; automated security review (security-guidance plugin) on 0b64fe89: 1 MEDIUM (same as two code WARNINGs). Full-suite fence 3 also caught `tests/test_gitutil_contract.py`: codemem.gitutil got stdin=DEVNULL but its twin aa_ma.gitutil did not.
+- [WARNING] stdin test missed `indexer._write_build_sidecars`, `views._head_sha`, `GitMiner._git` → added to the probe (+ `aa_ma.gitutil`).
+- [WARNING] `_module_configs` twins pinned only by samples → AST-equality test.
+- [WARNING][MEDIUM] `os.walk` followed a symlinked `modules/` root and silently skipped unreadable dirs → refuse a symlinked root; `onerror` raises UnsafeRepo; parity cases `modules-is-symlink`, `unreadable-dir`.
+- [INFO] views timeout test now asserts the timeout argument; `config.worktree` in submodules recorded as a known limit (reference.md).
+RED f9490340 (3 + contract failing) → fixes 63660710; parity/draw/contract/stamp 226 passed; twins byte-identical.
+Review closed here: four rounds, each finding narrower edge cases of the same two mechanisms (stdin, module walk), now both covered by mutation-checked tests; remaining INFOs are recorded limits.

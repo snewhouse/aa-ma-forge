@@ -101,6 +101,7 @@ def git(
             cwd=repo,
             env=_child_env(),
             capture_output=True,
+            stdin=subprocess.DEVNULL,  # never the MCP server's JSON-RPC stdin (§6.8 M3)
             timeout=timeout,
             check=False,
         )

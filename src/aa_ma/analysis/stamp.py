@@ -274,9 +274,20 @@ def _module_configs(common_dir: Path) -> list[Path]:
     a FIFO): git would read whatever it names. Walks without following links, since glob skips
     linked directories silently (§6.8 M3 r2). Twinned in codemem.safety / aa_ma stamp.
     """
+    modules = common_dir / "modules"
+    # os.walk follows a link given as its root, and by default skips a directory it cannot read
+    # without a word: both would let a config go unchecked (§6.8 M3 r3).
+    if modules.is_symlink():
+        raise UnsafeRepo(f"{common_dir}: modules/ is a symlink")
+
+    def unreadable(err: OSError) -> None:
+        raise UnsafeRepo(f"{common_dir}: a submodule dir cannot be read") from err
+
     found: list[Path] = []
+    if not modules.exists():
+        return found
     for dirpath, dirnames, filenames in os.walk(
-        common_dir / "modules", followlinks=False
+        modules, onerror=unreadable, followlinks=False
     ):
         for name in dirnames + filenames:
             path = Path(dirpath, name)

@@ -398,6 +398,37 @@ class TestOutwardTrackedLinks:
             if "tracked symlink" in r.getMessage()
         ] == [_SKIP_LINE.format(n=1)]
 
+    def test_repeat_calls_log_once(self, tiny_repo, tmp_path_factory, caplog):
+        # discover_files runs on every MCP query's freshness check (§6.8 M4 W1): one line
+        # per repo and count, not one per query.
+        repo = _link_repo(tiny_repo, tmp_path_factory.mktemp("outside-repeat"))
+        with caplog.at_level("WARNING", logger="codemem.indexer"):
+            discover_files(repo)
+            discover_files(repo)
+        assert [
+            r.getMessage()
+            for r in caplog.records
+            if "tracked symlink" in r.getMessage()
+        ] == [_SKIP_LINE.format(n=1)]
+
+    def test_rglob_fallback_filters_by_name_before_resolve(
+        self, tmp_path, tmp_path_factory, caplog
+    ):
+        # As the ls-files branch: a non-indexable name is never resolved, so an outward
+        # `blob.bin` link is neither resolved nor counted (§6.8 M4 W2).
+        outside = tmp_path_factory.mktemp("outside-names")
+        (outside / "evil.py").write_text("def stolen(): pass\n")
+        (outside / "blob.bin").write_bytes(b"\0")
+        (tmp_path / "x.py").symlink_to(outside / "evil.py")
+        (tmp_path / "blob.bin").symlink_to(outside / "blob.bin")
+        with caplog.at_level("WARNING", logger="codemem.indexer"):
+            discover_files(tmp_path)  # not a git repo
+        assert [
+            r.getMessage()
+            for r in caplog.records
+            if "tracked symlink" in r.getMessage()
+        ] == [_SKIP_LINE.format(n=1)]
+
     def test_build_never_opens_the_outside_target_and_exits_cleanly(
         self, tiny_repo, tmp_path_factory, tmp_path, monkeypatch
     ):

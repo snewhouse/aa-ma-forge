@@ -2,8 +2,8 @@
 # fence-common.sh — the shared start of the §6.7 fence scripts (sourced, never run).
 #
 # tests-verified.sh (fence 3) and impact-verified.sh (fence 4) both: refuse a task name that is
-# not a plain slug, refuse to append provenance through a symlink, load aa-ma-parse.sh
-# from this script's own forge (never the working repo's tree) and read the milestone they
+# not a plain slug, load aa-ma-parse.sh from this script's own forge, refuse to append
+# provenance through a symlink (aa_ma_append_target_ok; root = cwd) (never the working repo's tree) and read the milestone they
 # certify from the Python SSoT gate. One copy here so the two fences cannot drift (M11 §6.6).
 #
 # Usage (cwd: the repository top level):
@@ -19,19 +19,12 @@ blocked() {
 
 fence_init() {
     TASK_NAME="${1:-}"
-    local what="${2:-the milestone}" _p _rc _self _forge
+    local what="${2:-the milestone}" _rc _self _forge
     if ! [[ "${TASK_NAME}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ && "${TASK_NAME}" != *..* ]]; then
         blocked "TASK_NAME must be a plain task slug (got '${TASK_NAME}')."
     fi
     TASK_DIR=".claude/dev/active/${TASK_NAME}"
     PROV="${TASK_DIR}/${TASK_NAME}-provenance.log"
-
-    # The append target must be a regular file reached through no symlink. A committed link
-    # would redirect the line — which carries the repo's own heading text — into, say, ~/.bashrc.
-    for _p in .claude .claude/dev .claude/dev/active "${TASK_DIR}" "${PROV}"; do
-        [[ -L "${_p}" ]] && blocked "${_p} is a symlink; refusing to write provenance through it."
-    done
-    [[ ! -e "${PROV}" || -f "${PROV}" ]] || blocked "${PROV} is not a regular file."
 
     # This file's own forge, never the working repo's tree: a repo that commits
     # claude-code/hooks/lib/aa-ma-parse.sh would otherwise run inside the gate (p1 M1).
@@ -44,6 +37,10 @@ fence_init() {
     [[ -f "${AA_MA_LIB}" ]] || blocked "aa-ma-parse.sh not found at ${AA_MA_LIB} — run scripts/install.sh."
     # shellcheck source=/dev/null
     . "${AA_MA_LIB}"
+    # The append target must be a regular file reached through no symlink below the repo top level
+    # (cwd). A committed link would redirect the line — which carries the repo's own heading
+    # text — into, say, ~/.bashrc. Checked again at the append (aa_ma_safe_append, p1 M2).
+    aa_ma_append_target_ok "${PWD}" "${PROV}" || blocked "refusing to write provenance to ${PROV} (reason above)."
     GATE_KV=$(aa_ma_gate "${TASK_DIR}/${TASK_NAME}-tasks.md") || {
         _rc=$?
         printf '%s\n' "${GATE_KV:-}" | sed -n 's/^error=/  - /p'

@@ -103,11 +103,9 @@ readonly STDIN_READ_TIMEOUT_S=2
 # a clone) can point it at another project, whose AA-MA files this hook would
 # then append to.
 root_of() {
-    local top real
-    top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || return 1   # why: not a repo is the caller's case
-    real=$(cd "$1" 2>/dev/null && pwd -P) || return 1   # why: an unreadable dir reads as not a repo
-    [[ "$real/" == "$top/"* && -e "$top/.git" ]] || return 2
-    printf '%s\n' "$top"
+    git -C "$1" rev-parse --git-dir > /dev/null 2>&1 || return 1   # why: not a repo is the caller's case
+    # aa_ma_trusted_toplevel (aa-ma-parse.sh): the toplevel must contain <dir> and own its git dir
+    (cd "$1" 2>/dev/null && aa_ma_trusted_toplevel) || return 2   # why: an unreadable dir is refused like a steered one
 }
 
 base=$PWD   # the directory whose toplevel becomes ROOT

@@ -208,9 +208,29 @@ do_from_map() {  # <map> → prints what blocks the handoff, or the counts
     echo "clear: tickets=$n_all resolved=$n_res ruled_out=$n_out"
 }
 
+# precheck <root> <file> — aa_ma_append_target_ok as one `refused: …` stdout line (p1 M2).
+precheck() {
+    local why
+    why="$(aa_ma_append_target_ok "$1" "$2" 2>&1)" && return 0
+    echo "refused: ${why#aa-ma: refused append to }"
+    return 1
+}
+
 do_import() {  # <map> <task> <provenance>
     local map task="$2" prov="$3" top effort n dest clear
     slug_ok "$task" || { echo "refused: task '$task' is not [a-z0-9-]+"; usage; }
+    # The repo's own toplevel, never one a core.worktree steers at (aa_ma_trusted_toplevel).
+    if ! top="$(aa_ma_trusted_toplevel)"; then
+        echo "refused: import needs a git repository (cwd is not inside one, or a core.worktree steers its toplevel)"; return 1
+    fi
+    dest=".claude/dev/active/${task}/${task}-map.md"
+    # Symlink pre-checks, before readlink -f resolves <provenance> and before anything moves.
+    if aa_ma_is_disabled; then
+        echo "symlink pre-checks NOT run (AA_MA_HOOKS_DISABLE=1)"
+    else
+        precheck "$top" "$prov" || return 1
+        precheck "$top" "$top/$dest" || return 1
+    fi
     map="$(readlink -f "$1")"; prov="$(readlink -f "$prov")"
     effort="$(map_effort "$map")" || exit 2
     # One parse: the clear check also yields the ticket count. Under the kill
@@ -221,11 +241,7 @@ do_import() {  # <map> <task> <provenance>
         clear="$(do_from_map "$map")" || { printf '%s\n' "$clear"; return 1; }
         n="${clear##*tickets=}"; n="${n%% *}"
     fi
-    if ! top="$(git rev-parse --show-toplevel 2>/dev/null)"; then
-        echo "refused: import needs a git repository (cwd is not inside one)"; return 1
-    fi
     cd "$top" || { echo "refused: cannot cd to $top"; return 1; }
-    dest=".claude/dev/active/${task}/${task}-map.md"
     [ -e "$dest" ] && { echo "refused: $dest already exists — import never overwrites"; return 1; }
     mkdir -p "$(dirname "$dest")" || { echo "refused: cannot create $(dirname "$dest")"; return 1; }
     if git ls-files --error-unmatch -- "$map" > /dev/null 2>&1; then
@@ -235,7 +251,7 @@ do_import() {  # <map> <task> <provenance>
             echo "refused: mv + git add failed"; return 1
         fi
     fi
-    printf '[%s] MAP_IMPORTED effort=%s tickets=%s\n' "$(date -Iseconds)" "$effort" "$n" >> "$prov" \
+    aa_ma_safe_append "$top" "$prov" "$(printf '[%s] MAP_IMPORTED effort=%s tickets=%s' "$(date -Iseconds)" "$effort" "$n")" \
         || { echo "refused: cannot append to $prov"; return 1; }
     echo "imported: $dest (effort=$effort tickets=$n)"
 }

@@ -81,12 +81,11 @@ elif [[ -z "${TEST_CMD}" ]]; then
     blocked "'Test-Command:' is empty in ${REF} (${REF_FROM})."
 fi
 
-# append <line>: re-check the path just before writing (it may change during a long run) and
-# refuse to report success when the line did not land.
+# append <line>: aa_ma_safe_append re-checks every component just before writing (any may change
+# during a long run) and refuses to report success when the line did not land.
 append() {
-    [[ ! -L "${PROV}" && ( ! -e "${PROV}" || -f "${PROV}" ) ]] \
-        || blocked "${PROV} became a symlink or a non-file during the run; nothing written."
-    printf '%s\n' "$1" >> "${PROV}" || blocked "cannot write ${PROV}; no TESTS_VERIFIED line was recorded."
+    aa_ma_safe_append "${PWD}" "${PROV}" "$1" \
+        || blocked "nothing written to ${PROV} (reason above); no TESTS_VERIFIED line was recorded."
 }
 
 # -- Opt-out (D10): `Test-Command: none — <reason>` + a context-log GATE APPROVAL ----------

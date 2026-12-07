@@ -28,6 +28,7 @@
 #     aa_ma_impact <plan> <tasks> --milestone N [--base SHA] -> aa-ma-impact kv lines; rc 0/1/2/3/5 passed through, 127 if it cannot run  (ENFORCING, §6.7 fence 4)
 #     aa_ma_read_sidecar_sha <file>      -> stdout: the 40/64-hex SHA in a repo-controlled sidecar (rc 0), nothing for anything else (rc 1)
 #     aa_ma_sha_behind <repo> <sidecar>  -> stdout: commits from the sidecar's SHA to HEAD (rc 0), or a reason: bad sha | not in history | git timeout | git failed (rc 1)
+#     aa_ma_trusted_toplevel             -> stdout: cwd's git toplevel when it is that checkout's own (rc 0); rc 1 not a repo, a steered core.worktree or a foreign git dir
 #
 # Also sources aa-ma-log.sh from this file's real directory, so every hook that sources this
 # library has log_info|log_warn|log_error|log_debug, fail_open_notice and mask_secrets.
@@ -697,3 +698,35 @@ aa_ma_sha_behind() {
 # End of aa-ma-parse.sh
 # -----------------------------------------------------------------------------
 
+# aa_ma_trusted_toplevel — cwd's git toplevel, only when git was not steered (p1 M2). A repo-local
+# core.worktree (a tarball, an embedded gitdir) makes a nested .git claim an ancestor or another
+# project as its toplevel, whose AA-MA files a hook would then write. Accepted: the toplevel
+# contains cwd and its git dir is $top/.git, or $top/.git is a `gitdir: <gd>` file whose
+# <gd>/gitdir points back at it (a linked worktree; git's own back-link). Inherited GIT_DIR /
+# GIT_WORK_TREE are dropped. ponytail: a submodule (.git file, no back-link) is refused too.
+aa_ma_trusted_toplevel() {
+    local out top gd real line gd_of back
+    # why: not a repo is the caller's case (rc 1); git's message is not wanted
+    out=$(env -u GIT_DIR -u GIT_WORK_TREE git rev-parse --show-toplevel --absolute-git-dir 2>/dev/null) || return 1
+    top=${out%%$'\n'*}
+    gd=${out#*$'\n'}
+    [[ -n "${top}" && -n "${gd}" && "${top}" != "${out}" ]] || return 1
+    real=$(pwd -P) || return 1
+    [[ "${real}" == "${top}" || "${real}" == "${top}"/* ]] || return 1
+    if [[ "${gd}" == "${top}/.git" && -d "${top}/.git" && ! -L "${top}/.git" ]]; then
+        printf '%s\n' "${top}"
+        return 0
+    fi
+    [[ -f "${top}/.git" && ! -L "${top}/.git" && -f "${gd}/gitdir" ]] || return 1
+    IFS= read -r line < "${top}/.git" || return 1
+    [[ "${line}" == "gitdir: "* ]] || return 1
+    # why: an unresolvable gitdir line is a refusal, reported by the rc
+    gd_of=$(cd "${top}" 2>/dev/null && cd -P "${line#gitdir: }" 2>/dev/null && pwd) || return 1
+    [[ "${gd_of}" == "${gd}" ]] || return 1
+    IFS= read -r back < "${gd}/gitdir" || return 1
+    [[ "${back}" == /* ]] || back="${gd}/${back}"
+    # why: as above — a back-link to a missing dir is a refusal
+    back="$(cd -P "${back%/*}" 2>/dev/null && pwd)/${back##*/}" || return 1
+    [[ "${back}" == "${top}/.git" ]] || return 1
+    printf '%s\n' "${top}"
+}

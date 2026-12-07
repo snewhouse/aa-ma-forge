@@ -218,3 +218,19 @@ line_count() { grep -c 'CODE_INTEL_REFRESH' "$PROV" || true; }
     [ "$status" -eq 0 ]
     grep -qE "— codemem=${head} graphify=" "$PROV"
 }
+
+# p1 M2.3: a task dir swapped for a symlink during the refresh is not written through.
+@test "task dir swapped for a symlink during the refresh → BLOCKED, the outside file untouched" {
+    mkdir -p "${WORK}/elsewhere"
+    cat >> "${STUBS}/graphify" <<EOF2
+if [ ! -L "$T" ]; then
+    cp -r "$T" "${WORK}/elsewhere/t" && : > "${WORK}/elsewhere/t/t-provenance.log"
+    rm -rf "$T" && ln -s "${WORK}/elsewhere/t" "$T"
+fi
+EOF2
+    run bash "$SCRIPT" t
+    [ -L "$T" ]   # the swap happened
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"BLOCKED"* ]]
+    [ ! -s "${WORK}/elsewhere/t/t-provenance.log" ]
+}

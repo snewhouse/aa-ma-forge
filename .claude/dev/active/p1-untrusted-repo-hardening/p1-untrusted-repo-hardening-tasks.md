@@ -225,6 +225,8 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Complexity: 30%
 - Gate: SOFT
 - Audit-Profile: code-only
+- Impact-Explained: docs/spec/aa-ma-specification.md — co-change partner of CHANGELOG/SECURITY; checked: no gate, fence, append or lib-resolution statement changed by M4 (its §6.7 row and fence-4 text still match)
+- Impact-Explained: docs/spec/claude-code-foundations.md — co-change partner; checked: no asset count changed (no skill/agent/hook added or removed), and the understand-/assess-codebase and codebase-onboarding-* rows still describe the agents accurately after the 4.3 wording fixes
 - Acceptance Criteria:
   - AC 4.1: `indexer.discover_files` (git `ls-files` path and rglob fallback) skips tracked links resolving outside `repo_root` without opening the target, dedupes in-repo links, skips dangling links without raising, logs exactly one `codemem: skipped N tracked symlink(s) resolving outside the repo` line when N ≥ 1 and none when N = 0; `build_index` exits 0.
   - AC 4.2: `TODOS.md` gains 3 `**Done 2026-MM-DD**` lines naming merge shas (the two P1 entries + lib trust); `SECURITY.md` contains `aa_ma_append_target_ok`, `check_git_config` and `installed forge`; CHANGELOG `## Unreleased` has a bullet per M1-M4; codemem README and `docs/codemem/install-zero-config.md` document `refresh-commits` exit 2; `docs/adr/NNNN-stamp-allows-overridden-git-keys.md` exists.

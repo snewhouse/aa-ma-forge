@@ -242,7 +242,7 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Mode: AFK
 - Dependencies: None
 - Source: §6.8 M1 rounds 2-3 (Ste, 2026-12-07). Two pre-existing CRITICALs (xargs into `sh -c`; single-quoted repo paths with no `'` rule) were found one per round in `claude-code/agents/codebase-onboarding-*.md` and `claude-code/skills/{understand,assess}-codebase/**`. A whole-surface audit replaces the one-per-round pattern.
-- Acceptance Criteria:
+- Acceptance Criteria: M2 §6.8 carry-ins: pre-compact `git -C "$ROOT" worktree list` drops inherited GIT_DIR/GIT_WORK_TREE (as `root_of` now does); chart-guard claim/reclaim through a symlinked `.claude/dev/charting/<effort>` dir (or TODOS P2 residual); cwd inside a planted repo symlink makes ROOT its target (optional logical-$PWD `-L` walk); `predicted-vs-actual.sh:51-52` `cd -P`.
   - Every instruction in those files that puts repo-derived data (paths, filenames, commands, branch/author names, config values) into a shell command is listed with its quoting rule. Each follows `understand-codebase/SKILL.md:133` (single quotes; skip or `not_run` on `'`, `$`, backtick) or uses NUL-separated data (`-z`/`-0`) or argv positions.
   - Scanner rules in `tests/test_lib_resolution.py` (or a sibling) pin each class, including the round-3 INFO gaps: `xargs -I % … %`, `find -exec sh -c`, unquoted `$(git …)` interpolation.
   - A hostile-repo bats case per class.

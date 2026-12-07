@@ -223,3 +223,20 @@ Unpredicted files handed to code-reviewer: claude-code/codemem/hooks/post-commit
 | Finding | Decision | By | Note |
 |---|---|---|---|
 | tdd-sequence CRITICAL (same-commit RED) | Dispute + adopt rule | Ste (AskUserQuestion, 2026-12-07) | RED runs were executed and recorded; from M3 on RED tests are committed separately before the fix (L-082) |
+
+## Round 2 (scope: remediation diff 96517fe8..226c23ae; code-reviewer + security-auditor)
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 3 | 2 | WARN |
+| security-auditor | 0 | 0 | 2 | PASS |
+
+All six round-1 fixes confirmed correct; every RED test in 957ba6c4 confirmed non-vacuous (security probes: symlinked map, symlinked charting dir, outside map, FIFO/dir map, relative link — all refused).
+- [WARNING] code: extractor negative test never called the extractor → fixed: `snippet_blocks(root)` + a tmp_path fixture with an indented broken block (found at `s.md:2`, fails `bash -n`).
+- [WARNING] code: plan-marker fallback's one-level-link branch untested → fixed: bats runs it through an install-shaped RELATIVE link with `readlink -f` failing (fails against 957ba6c4, passes now; decoy lib never sourced).
+- [WARNING] code: extractor opened only on bare ```bash → fixed: accepts bash|sh|shell + info string; new check that calls inside extracted blocks == calls in shipped md (15 = 15, 13 blocks).
+- [INFO] deferred (Sub-step 4.3): pre-compact `git -C "$ROOT" worktree list` still inherits GIT_DIR (pre-existing line).
+- [INFO] security, recorded not changed: under AA_MA_HOOKS_DISABLE=1 the `<map>` precheck is skipped (AC 2.3 by design; kill switch is operator-set; `map_effort` limits it to another project's charting map). Check-then-act race: documented ponytail ceiling.
+- [INFO] limit noted: plan-marker without readlink -f resolves one link level only (install.sh's shape).
+
+Verdict after round 2: PASS (0 CRITICAL open; WARNINGs fixed).

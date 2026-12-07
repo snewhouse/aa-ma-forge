@@ -84,30 +84,32 @@ def test_exactly_one_helper_line() -> None:
     ]
 
 
+# A fenced shell block (```bash, ```sh or ```shell, optional info string), closed by ``` at the
+# same indent. A block the regex misses is caught by the call-count check below.
 FENCE_RE = re.compile(
-    r"^(?P<ind>[ \t]*)```bash\n(?P<body>.*?)^(?P=ind)```", re.M | re.S
+    r"^(?P<ind>[ \t]*)```(?:bash|sh|shell)\b[^\n]*\n(?P<body>.*?)^(?P=ind)```[ \t]*$",
+    re.M | re.S,
 )
+CALL = "aa_ma_safe_append"
 
 
-def snippet_blocks() -> list[tuple[str, str]]:
-    """(location, dedented body) for every fenced bash block in shipped markdown that appends via the helper."""
+def snippet_blocks(root: Path = SHIPPED) -> list[tuple[str, str]]:
+    """(location, dedented body) for every fenced shell block under ``root`` that calls the helper."""
     out = []
-    for path in sorted(SHIPPED.rglob("*.md")):
+    for path in sorted(root.rglob("*.md")):
         text = path.read_text(encoding="utf-8")
         for m in FENCE_RE.finditer(text):
-            if "aa_ma_safe_append" not in m.group("body"):
+            if CALL not in m.group("body"):
                 continue
             ind = len(m.group("ind"))
             body = "\n".join(line[ind:] for line in m.group("body").splitlines())
             line_no = text.count("\n", 0, m.start()) + 1
-            out.append((f"{path.relative_to(REPO_ROOT)}:{line_no}", body))
+            out.append((f"{path.relative_to(root)}:{line_no}", body))
     return out
 
 
-def test_every_snippet_append_block_parses() -> None:
-    """§6.8 M2 W4: the snippet appends are not executed by CI; at least prove each block is valid bash."""
-    blocks = snippet_blocks()
-    assert blocks, "no fenced block calls aa_ma_safe_append: the extractor is broken"
+def bash_n_failures(blocks: list[tuple[str, str]]) -> list[str]:
+    """``bash -n`` each block; one line per block that does not parse."""
     bad = []
     for where, body in blocks:
         r = subprocess.run(
@@ -115,12 +117,41 @@ def test_every_snippet_append_block_parses() -> None:
         )
         if r.returncode != 0:
             bad.append(f"{where}: {r.stderr.strip()}")
-    assert not bad, "\n".join(bad)
+    return bad
 
 
-def test_snippet_block_extractor_catches_a_broken_block(tmp_path: Path) -> None:
-    body = 'aa_ma_safe_append "$top" "f" \\\n  "line \\\n  || exit 1\n'
-    r = subprocess.run(
-        ["bash", "-n"], input=body, capture_output=True, text=True, check=False
+def test_every_snippet_append_block_parses() -> None:
+    """§6.8 M2 W4: CI does not run the snippet appends; at least each block must be valid bash."""
+    blocks = snippet_blocks()
+    assert blocks, "no fenced block calls aa_ma_safe_append: the extractor is broken"
+    assert not bash_n_failures(blocks), "\n".join(bash_n_failures(blocks))
+
+
+def test_every_snippet_call_is_inside_an_extracted_block() -> None:
+    """§6.8 M2 r2: a call in a block the extractor misses would escape the bash -n check."""
+    in_blocks = sum(body.count(CALL) for _, body in snippet_blocks())
+    in_md = sum(
+        p.read_text(encoding="utf-8").count(CALL) for p in SHIPPED.rglob("*.md")
     )
-    assert r.returncode != 0
+    assert in_blocks == in_md, (
+        f"{in_md - in_blocks} {CALL} call(s) outside an extracted block"
+    )
+
+
+def test_extractor_finds_and_bash_n_fails_a_broken_indented_block(
+    tmp_path: Path,
+) -> None:
+    md = tmp_path / "s.md"
+    md.write_text(
+        "1. Log it:\n"
+        "   ```bash\n"
+        '   aa_ma_safe_append "$top" "f" \\\n'
+        '     "unterminated \\\n'
+        "     || exit 1\n"
+        "   ```\n"
+        "\n```bash\necho no helper here\n```\n",
+        encoding="utf-8",
+    )
+    blocks = snippet_blocks(tmp_path)
+    assert [where for where, _ in blocks] == ["s.md:2"]
+    assert bash_n_failures(blocks)

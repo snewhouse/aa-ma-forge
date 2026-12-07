@@ -23,10 +23,9 @@ setup() {
     MILESTONE_CMD="${REPO_ROOT}/claude-code/skills/execute-aa-ma-milestone/SKILL.md"
     FIXDIR="${BATS_TEST_DIRNAME}/fixtures/gate-scans"
     WORK="$(mktemp -d "${BATS_TMPDIR}/gate-py.XXXXXX")"
-    # The fences resolve the lib from the git toplevel, else ${CLAUDE_HOME:-~/.claude}.
-    # Fence tests run from a non-git temp dir, so give them a CLAUDE_HOME that holds the
-    # in-repo lib — otherwise they pass only on a machine that ran install.sh (CI had
-    # been red on exactly this since the file landed).
+    # The fences resolve the lib from ${CLAUDE_HOME:-~/.claude} only (p1 M1), so give them
+    # a CLAUDE_HOME that holds the in-repo lib — otherwise they pass only on a machine
+    # that ran install.sh (CI had been red on exactly this since the file landed).
     CLAUDE_HOME="$WORK/claude-home"
     mkdir -p "$CLAUDE_HOME/hooks/lib" && ln -s "$HELPER" "$CLAUDE_HOME/hooks/lib/aa-ma-parse.sh"
     export REPO_ROOT HELPER MILESTONE_CMD FIXDIR WORK CLAUDE_HOME
@@ -428,8 +427,9 @@ _resolution_snippets() {  # prints one normalised snippet per site
     # split skills are read with their references/ (L-047)
     mapfile -t files < <(skill_files "$MILESTONE_CMD"; echo "$REPO_ROOT/claude-code/skills/verify-impl/SKILL.md"; skill_files "$REPO_ROOT/claude-code/skills/plan-verification/SKILL.md")
     for f in "${files[@]}"; do
-        awk '/^[[:space:]]*for _cand in \\$/{f=1} f{print} f && /aa-ma-parse.sh"; do$/{g=1} g && /^[[:space:]]*done$/{f=0; g=0; print "--"}' "$f" \
-            | sed -E 's/^[[:space:]]+//; s/\[\[ -f/[ -f/; s/\]\] &&/] \&\&/'
+        # p1 M1 shape: AA_MA_LIB="" / _cand=<CLAUDE_HOME lib> / if [ -f ]; then AA_MA_LIB=…; fi
+        awk '/^[[:space:]]*AA_MA_LIB=""/{f=1} f{print} f && /then AA_MA_LIB=/{f=0; print "--"}' "$f" \
+            | sed -E 's/^[[:space:]]+//; s/\[\[ -f/[ -f/; s/\]\];/];/'
     done
 }
 
@@ -438,7 +438,7 @@ _resolution_snippets() {  # prints one normalised snippet per site
     local n; n=$(printf '%s\n' "$snippets" | grep -c '^--$')
     [ "$n" -ge 5 ] || { echo "expected >=5 resolution sites, found $n" >&2; false; }
     local distinct; distinct=$(printf '%s\n' "$snippets" | awk 'BEGIN{RS="--\n"} NF{print}' | sort -u | wc -l)
-    # One canonical snippet (3 lines: for / cand1 / cand2 / done) => sort -u of
+    # One canonical snippet (3 lines: reset / candidate / if) => sort -u of
     # the concatenated lines has exactly as many lines as one snippet.
     local one; one=$(printf '%s\n' "$snippets" | awk 'BEGIN{RS="--\n"} NF{print; exit}' | wc -l)
     [ "$distinct" -eq "$one" ] || { printf '%s\n' "$snippets" >&2; false; }

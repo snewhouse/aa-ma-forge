@@ -10,3 +10,4 @@
 [2026-12-07T11:22:43+00:00] Sub-step 1.1 COMPLETE — RED: pytest 2 failed (14 + 2 sites), bats 6 entry points each leave own marker; self-tests green
 [2026-12-07T11:28:22+00:00] BASELINE — main code: pytest 3529 passed/2 skipped rc 0; bats 940 run, 9 not ok, all 9 from this milestone's in-progress files (the slow run picked up test_lib_resolution.bats and the sdm.sh edit); 931 pre-existing cases ok
 [2026-12-07T11:28:22+00:00] Sub-step 1.2 COMPLETE — fence_init/sdm_footer own forge, aa_ma_deps -I; 285/285 bats in affected suites; flipped tests mutation-checked against old sdm.sh
+[2026-12-07T11:39:08+00:00] Sub-step 1.3 COMPLETE — 12 snippet loops CLAUDE_HOME-only; scanner 0/0; hostile bats 8/8; full pytest 3533 passed; bats 939/940 then parity-extractor fix 40/40

@@ -23,8 +23,8 @@ setup() {
     # ... and its default index under XDG_CACHE_HOME (M16)
     export XDG_CACHE_HOME="${WORK}/cache"
     unset CODEMEM_DB
-    # The fence resolves the lib from the git toplevel (the throwaway repo has none),
-    # else ${CLAUDE_HOME:-~/.claude}: point that at the in-repo lib.
+    # The fence resolves the lib from ${CLAUDE_HOME:-~/.claude} only (p1 M1): point that
+    # at the in-repo lib.
     CLAUDE_HOME="$WORK/claude-home"
     mkdir -p "$CLAUDE_HOME/hooks/lib" && ln -s "$HELPER" "$CLAUDE_HOME/hooks/lib/aa-ma-parse.sh"
     R="$WORK/r"

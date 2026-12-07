@@ -128,12 +128,14 @@ _md_fence() {
     _md_fence "$MILESTONE_CMD" '^### 6[.]7 ' '^### 6[.]8 ' 3 > "$WORK/fence3.sh"
     run bash -c 'cd "$H" && TASK_NAME=t bash "$WORK/fence3.sh"'
     _no_markers
+    [[ "$output" == *"Running Test-Command"* ]]   # the installed tests-verified.sh ran
 }
 
 @test "execute-aa-ma-milestone §6.7 fence 4 never runs the repo's impact-verified.sh" {
     _md_fence "$MILESTONE_CMD" '^### 6[.]7 ' '^### 6[.]8 ' 4 > "$WORK/fence4.sh"
     run bash -c 'cd "$H" && TASK_NAME=t bash "$WORK/fence4.sh"'
     _no_markers
+    [[ "$output" == *"aa-ma-impact"* ]]   # the installed impact-verified.sh ran
 }
 
 @test "aa-ma-chart guard resolution never picks the repo's aa-ma-chart-guard.sh" {
@@ -142,6 +144,7 @@ _md_fence() {
       printf '%s\n' '"$GUARD" fog "$MAP"'; } > "$WORK/chart.sh"
     run bash -c 'cd "$H" && bash "$WORK/chart.sh"'
     _no_markers
+    [[ "$output" == *"usage: aa-ma-chart-guard.sh"* ]]   # the installed guard ran
 }
 
 @test "aa_ma_deps check never imports the repo-root aa_ma package" {

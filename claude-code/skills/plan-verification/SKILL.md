@@ -177,11 +177,9 @@ evaluates these structural conditions against the plan:
    if [ ! -f "$TASKS_MD" ]; then
      echo "SKIP: $TASKS_MD not yet written (Phase 5) — re-run /verify-plan after artifacts exist"
    else
-   for _cand in \
-     "$(git rev-parse --show-toplevel 2>/dev/null)/claude-code/hooks/lib/aa-ma-parse.sh" \
-     "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"; do
-     [ -f "${_cand}" ] && AA_MA_LIB="${_cand}" && break
-   done
+   AA_MA_LIB=""   # the installed copy only, never the working repo's tree (p1 M1)
+   _cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-parse.sh"
+   if [ -f "${_cand}" ]; then AA_MA_LIB="${_cand}"; fi
    # shellcheck source=/dev/null
    . "${AA_MA_LIB:?aa-ma-parse.sh not found — run scripts/install.sh}"
    GATE_KV=$(aa_ma_gate "$TASKS_MD"); rc=$?

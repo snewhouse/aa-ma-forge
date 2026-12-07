@@ -46,19 +46,17 @@ the signal you have reached the edge of the map: stop and tell the user to run `
 ## Guard resolution (run once per session)
 
 ```bash
-for _cand in \
-  "$(git rev-parse --show-toplevel)/claude-code/hooks/lib/aa-ma-chart-guard.sh" \
-  "${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-chart-guard.sh"; do
-  [ -f "$_cand" ] && GUARD="$_cand" && break
-done 2>/dev/null   # outside a repo the first candidate is "/claude-code/…": absent, silent
+GUARD=""   # the installed copy only, never the working repo's tree (p1 M1)
+_cand="${CLAUDE_HOME:-${HOME}/.claude}/hooks/lib/aa-ma-chart-guard.sh"
+if [ -f "$_cand" ]; then GUARD="${_cand}"; fi
 : "${GUARD:?aa-ma-chart-guard.sh not found — run scripts/install.sh}"
 EFFORT="<effort>"
 [[ "$EFFORT" =~ ^[a-z0-9-]+$ ]] || { echo "effort must be [a-z0-9-]+ (got '${EFFORT}')"; exit 2; }
 MAP=".claude/dev/charting/${EFFORT}/${EFFORT}-map.md"
 ```
 
-Never write a literal `~/.claude` path: the bats suite runs the guard under a fake `CLAUDE_HOME`, and a
-checkout that has not run `install.sh` still has the repo-local copy. Guard checks: `fog | claim | reclaim |
+Never write a literal `~/.claude` path: the bats suite runs the guard under a fake `CLAUDE_HOME`. Never
+add the working repo's copy back as a candidate: a charted repo could commit its own guard. Guard checks: `fog | claim | reclaim |
 from-map | import` — exit 0 ok, 1 refused (reason on stdout), 2 usage. `AA_MA_HOOKS_DISABLE=1` makes every
 check a no-op.
 

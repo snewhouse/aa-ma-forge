@@ -1,0 +1,106 @@
+# Impl Review Report: p1-untrusted-repo-hardening / Milestone 1
+Generated: 2026-12-07T11:55:00Z | Audit-Profile: full | Budget: normal
+Window: d1e144e5..8b76a579 (merge-base with origin/main .. HEAD)
+Dispatch: 5 general-purpose agents, each following its `claude-code/agents/<name>.md` spec (the named agent types are not registered in this session).
+
+## Summary
+- CRITICAL: 3 findings (3 accepted, 0 disputed, 0 deferred)
+- WARNING: 3 findings
+- INFO: 15 findings
+- Overall: BLOCKED (v1) — remediation is Sub-step 1.4; §6.8 re-runs after it
+
+| Agent                     | CRITICAL | WARNING | INFO | Verdict |
+|---------------------------|:--------:|:-------:|:----:|---------|
+| code-reviewer             |    0     |    2    |  5   | WARN    |
+| security-auditor          |    3     |    1    |  2   | BLOCKED |
+| tdd-sequence-auditor      |    0     |    0    |  1   | PASS    |
+| context7-evidence-auditor |    0     |    0    |  1   | PASS    |
+| future-proofing-auditor   |    0     |    0    |  6   | PASS    |
+| TOTAL                     |    3     |    3    |  15  | BLOCKED |
+
+---
+
+## Code Review (code-reviewer agent)
+
+Mandatory patterns: scope clean; no mechanism duplication (snippets read CLAUDE_HOME, scripts their own forge, by design AC 1.2 vs 1.3); no schema-breaking output (fence_init's BLOCKED text now names the path; no consumer matches the old text); no dead code; no magic numbers added.
+
+### Findings
+- [WARNING] `fence-common.sh:39` — the `# why: readlink -f is absent on old macOS; the sourced path still works` is false: through the `~/.claude/skills/<skill>` directory symlink, the logical `cd …/../../../..` lands in `$HOME`, so the fence is BLOCKED. Lead verified (scratch probe: logical → `home`, `cd -P` → `forge`). Fix in 1.4: `cd -P` + accurate why.
+- [WARNING] `sdm.sh:27` — same false why; without readlink -f the footer silently becomes `[ad-hoc]`. Fix in 1.4: `cd -P` + accurate why.
+- [INFO] DRY — the own-forge idiom now has 5 copies (code-intel-refresh.sh, predicted-vs-actual.sh, codemem post-commit.sh pre-existing); justified (they locate the lib itself). The 3 pre-existing copies carry the same why; out of M1's Contract — follow-up recorded in 1.4's Result Log.
+- [INFO] `tests/test_lib_resolution.py:21` — `REPO_TREE_RE` knows two spellings; suggest flagging `${VAR}/claude-code/(hooks|skills)/` outside an own-forge allowlist. Taken into 1.4.
+- [INFO] unpredicted `references/gate-fences.md` — missed impact (doc drift), not scope creep.
+- [INFO] unpredicted `tests/hooks/aa-ma-gate-python.bats` — missed impact (test forced by the change).
+- [INFO] unpredicted `tests/hooks/test_diagram_verified.bats` — missed impact (comment drift).
+
+---
+
+## Security (security-auditor agent)
+
+### Mechanical pre-check (security-static-check.sh): PASS (no `[security-bypass]` in window)
+
+### Semantic findings
+- [CRITICAL] `claude-code/rules/aa-ma.md:39` — the auto-loaded rule tells the agent to run `uv run aa-ma-gate <task>-tasks.md --format kv | grep ^pending_steps=` with no `--project`; in a hostile repo uv resolves that repo's pyproject, its `aa-ma-gate` console script runs and can print `pending_steps=0`. Reproduced by the agent (secaudit/hostile2, marker PWNED_UVRUN). Lead verified the line.
+- [CRITICAL] `claude-code/skills/understand-codebase/SKILL.md:316` — `uv run --project <forge> python -c 'from codemem.draw.views import …'` with cwd = target repo; `-c` puts `''` first on sys.path, so a committed `codemem/draw/views.py` runs. Reproduced by the agent (marker PWNED_CODEMEM; `-I` resolves the forge copy). Lead verified `python -c` → `sys.path[0]=''`, `-I -c` → stdlib zip.
+- [CRITICAL] `claude-code/skills/assess-codebase/SKILL.md:119` — `python3 - <<'PY'` (stdin, no -I) imports `json` with cwd = assessed repo; a repo-root `json.py` runs silently (stderr dropped) and can spoof the probe, before Step 4's consent question. Reproduced by the agent (marker PWNED_JSON) and by the lead (scratch: runs without -I, not with -I).
+- [WARNING] `tests/test_lib_resolution.py:21,24` — scanner blind spots: `python -c`, `python -` / heredoc stdin, `uv run <console-script>` without `--project`, two-step repo-tree spellings. Taken into 1.4.
+- [INFO] `tests-verified.sh:79` — fence 3's default `uv run pytest` runs repo code by design; state it in the Trust Boundary text (reference.md now; SECURITY.md in M4.2).
+- [INFO] `sole-dev-merge/SKILL.md:14-17` — known residual (plan §8); no new exposure.
+- Verified clean: uv 0.13.9 with `--project <forge>` ignores the cwd's `uv.toml`, `[tool.uv]` and `.python-version`.
+
+---
+
+## TDD Sequence (tdd-sequence-auditor agent)
+
+### Verdict: PASS
+
+### Evidence
+- First tests/ commit 3cf4db4d (M1.1 RED, 11:22:47Z) precedes first implementation commit 9b0af6f9 (M1.2, 11:28:22Z) by 5m35s; M1.3 9f05735d follows.
+- RED recorded in 1.1 Result Log (pytest 2 failed; bats 6 entry points each leaving its marker); GREEN in 1.2/1.3.
+
+### Per-file pairing (informational only)
+- aa-ma-parse.sh → test_python_m_is_isolated + hostile bats aa_ma_deps: paired, RED first.
+- fence-common.sh → hostile bats fence_init: paired, RED first.
+- sdm.sh → hostile bats sdm_footer (RED first); aa-ma-footer.bats / check.bats flips land with GREEN (old assertions encoded the removed behaviour; red shown by the mutation check).
+- 12 snippet loops → test_no_repo_tree_candidate + hostile bats fences 3/4 and chart: paired, RED first.
+- [INFO] flips and parity extractor change ride in GREEN commits; their red state is evidenced by mutation checks.
+
+---
+
+## External Library Evidence (context7-evidence-auditor agent)
+
+### New PyPI dependencies in milestone diff
+None (`pyproject.toml`, `packages/**/pyproject.toml`, `uv.lock` unchanged).
+
+### Major version bumps in milestone diff
+None.
+
+- [INFO] CPython `-I` evidence was judged static only. Lead correction: `tests/hooks/test_lib_resolution.bats` case "aa_ma_deps check never imports the repo-root aa_ma package" is a behavioural proof — it plants `aa_ma/__init__.py` in cwd, was RED (marker `py`) before `-I` and is GREEN with status 0 after. uv `--project` config evidence (provenance §6.1 PROBE) judged adequate.
+
+---
+
+## Future-Proofing (future-proofing-auditor agent)
+
+### Findings
+- [INFO] `../../../..` forge-root depth literal now in 4 script copies; fails closed if a script moves. Leave (rule of three is a heuristic).
+- [INFO] 12 snippet loops duplicate one 3-line resolver; guarded by the parity bats + scanner. (aa-ma-chart / phase-1-context GUARD variants are outside the parity set.)
+- [INFO] `test_lib_resolution.bats` picks §6.7 fences by position (3, 4); self-test fails loudly on drift. Accept.
+- [INFO] `aa-ma-gate-python.bats:441` comment hardcodes "3 lines". Fix in 1.4 (drop the number).
+- [INFO] `REPO_TREE_RE` is a deny-list of known spellings; say so in the docstring. Fix in 1.4.
+- [INFO] no count-bearing doc needs changing; CHANGELOG/SECURITY notes for the two user-visible behaviour changes belong to M4.2 (planned).
+
+---
+
+## User Override Decisions
+
+| Severity | Finding | Decision | Rationale |
+|---|---|---|---|
+| CRITICAL | `rules/aa-ma.md:39` `uv run aa-ma-gate` without `--project` | accept | Ste, 2026-12-07: fix in M1 (Sub-step 1.4) |
+| CRITICAL | `understand-codebase/SKILL.md:316` `python -c` without `-I` | accept | Ste, 2026-12-07: fix in M1 (Sub-step 1.4) |
+| CRITICAL | `assess-codebase/SKILL.md:119` `python3 -` without `-I` | accept | Ste, 2026-12-07: fix in M1 (Sub-step 1.4) |
+
+---
+
+## Revision History
+
+- v1: 2026-12-07 — Initial impl review: 3 CRITICAL, 3 WARNING, 15 INFO → BLOCKED (3 accepted)

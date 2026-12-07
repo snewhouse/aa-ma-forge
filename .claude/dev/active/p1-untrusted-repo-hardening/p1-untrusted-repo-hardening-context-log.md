@@ -94,3 +94,12 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
 **Remaining Questions / Unresolved Issues:**
 - M3.1 verdicts pending: whether `remote.*.glab-resolved`, `core.worktree` and `commit.gpgsign` run anything or should be allowlisted; whether `-c safe.directory=<repo>` at command scope restores dubious-ownership repos (drvfs `/mnt/d`) once global config is dropped. Unresolved because they need the prototype measurement.
 - Residuals noted in SECURITY.md and not fixed here: see plan §8 (Edit/Write follow symlinks; forge fork's own `sdm.sh`; pre-commit bash git calls honour `core.fsmonitor`; codemem `post-commit.sh:124` lock open).
+
+## [2026-12-07] §6.8 BLOCKED — Milestone 1: Installed-lib trust
+- The security-auditor found 3 shipped paths that still run code resolved from the cwd repo. The M1 scanner missed them: it knew `python -m` and two lookup spellings only.
+  - `rules/aa-ma.md:39` (`uv run aa-ma-gate` without `--project`)
+  - `understand-codebase/SKILL.md:316` (`python -c`)
+  - `assess-codebase/SKILL.md:119` (`python3 -` stdin)
+- The lead verified each site and reproduced both python mechanisms in a scratch dir.
+- Decision (Ste, AskUserQuestion): all 3 **accept**; fix inside M1 as Sub-step 1.4, test-first (widen the scanner, then fix), then re-run §6.8.
+- Lesson candidate: a scanner pinned to the spellings found during planning re-implements "what puts cwd on sys.path" (L-079). The widened scanner covers every interpreter mode that does so.

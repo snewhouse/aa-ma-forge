@@ -38,3 +38,6 @@
 [2026-12-07T13:06:25+00:00] Sub-step 1.6 COMPLETE — §6.8 r3 remediation: RED 8c7e2622, GREEN 2c5ad693; full pytest 3539 passed; bats 943/943
 [2026-12-07T13:06:25+00:00] CRITICAL_PATH_REVIEW — Milestone 1: Installed-lib trust — hook-modification — addendum for Sub-step 1.6 — files: claude-code/hooks/lib/aa-ma-parse.sh — evidence: diff 8c7e2622..2c5ad693 re-read; three identical root expressions replaced by _aa_ma_forge_root (same expression, called in a command substitution so cd never moves the caller); no source-time cost; fallback root pinned by bats (CLAUDE_HOME parent); install-symlink-from-another-dir case green; exit codes and BLOCKED texts unchanged; shellcheck rc 0
 [2026-12-07T13:06:47+00:00] CODE_INTEL_REFRESH — Milestone 1: Installed-lib trust — codemem=8131122d948c45f8c360bbc8ee92d8abc2d4a0fd graphify=8131122d948c45f8c360bbc8ee92d8abc2d4a0fd
+[2026-12-07T13:06:50+00:00] DIAGRAM_VERIFIED — Milestone 1: Installed-lib trust — edges=64 checked=64 phantom=0 unknown=0
+[2026-12-07T13:09:13+00:00] TESTS_VERIFIED — Milestone 1: Installed-lib trust — passed=3539 cmd=uv run pytest
+[2026-12-07T13:09:14+00:00] IMPACT_VERIFIED — Milestone 1: Installed-lib trust — changed=22 predicted=14 cochange=1 unexplained=0 api_diff=skipped(no aa_ma or codemem file changed)

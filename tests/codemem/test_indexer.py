@@ -68,6 +68,7 @@ def tiny_repo(tmp_path: Path) -> Path:
 # discover_files
 # ---------------------------------------------------------------------
 
+
 class TestDiscoverFiles:
     def test_returns_tracked_indexable_files(self, tiny_repo):
         # discover_files returns only files with parseable extensions —
@@ -101,6 +102,7 @@ class TestDiscoverFiles:
 # ---------------------------------------------------------------------
 # build_index — end-to-end
 # ---------------------------------------------------------------------
+
 
 class TestBuildIndex:
     def test_stats_shape(self, tiny_repo, tmp_path):
@@ -151,9 +153,12 @@ class TestBuildIndex:
         db_path = tmp_path / ".codemem" / "index.db"
         build_index(tiny_repo, db_path, package=".")
         with db.connect(db_path, read_only=True) as conn:
-            names = {row[0] for row in conn.execute(
-                "SELECT name FROM symbols WHERE kind IN ('function','method','class')"
-            )}
+            names = {
+                row[0]
+                for row in conn.execute(
+                    "SELECT name FROM symbols WHERE kind IN ('function','method','class')"
+                )
+            }
             assert {"greet", "main"}.issubset(names)
 
     def test_inserts_typescript_symbols(self, tiny_repo, tmp_path):
@@ -249,12 +254,19 @@ class TestBuildIndex:
 # path reused their file id. Adding one early-sorting file was enough.
 # ---------------------------------------------------------------------
 
+
 def _git_repo(root: Path, files: dict[str, str]) -> None:
     import subprocess
+
     (root / ".gitignore").write_text(".codemem/\n")
     for name, body in files.items():
         (root / name).write_text(body)
-    run = lambda *a: subprocess.run(["git", "-C", str(root), *a], check=True, capture_output=True)  # noqa: E731
+
+    def run(*a: str) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            ["git", "-C", str(root), *a], check=True, capture_output=True
+        )
+
     if not (root / ".git").exists():
         run("init", "-q")
         run("config", "user.email", "t@x")
@@ -279,12 +291,16 @@ class TestRebuildIntegrity:
     B = "def beta():\n    return 1\n"
     C = "from b import beta\n\ndef gamma():\n    return beta()\n"
 
-    def test_rebuild_after_adding_early_file_keeps_attribution(self, tmp_path: Path) -> None:
+    def test_rebuild_after_adding_early_file_keeps_attribution(
+        self, tmp_path: Path
+    ) -> None:
         root, db_path = tmp_path / "r", tmp_path / "idx.db"
         root.mkdir()
         _git_repo(root, {"b.py": self.B, "c.py": self.C})
         build_index(root, db_path, package=".")
-        _git_repo(root, {"a.py": "def alpha():\n    return 0\n"})  # sorts first: shifts ids
+        _git_repo(
+            root, {"a.py": "def alpha():\n    return 0\n"}
+        )  # sorts first: shifts ids
         build_index(root, db_path, package=".")
         assert _misattributed(db_path) == []
         with db.connect(db_path, read_only=True) as conn:
@@ -313,8 +329,97 @@ class TestRebuildIntegrity:
             fid = conn.execute("SELECT id FROM files WHERE path = 'b.py'").fetchone()[0]
             conn.execute(
                 "INSERT INTO symbols(file_id, scip_id, name, kind) "
-                "VALUES (?, 'codemem . /gone.py#ghost', 'ghost', 'function')", (fid,),
+                "VALUES (?, 'codemem . /gone.py#ghost', 'ghost', 'function')",
+                (fid,),
             )
         assert _misattributed(db_path)
         build_index(root, db_path, package=".")
         assert _misattributed(db_path) == []
+
+
+# ---------------------------------------------------------------------
+# p1 M4.1: tracked symlinks resolving outside the repo
+# ---------------------------------------------------------------------
+
+_SKIP_LINE = "codemem: skipped {n} tracked symlink(s) resolving outside the repo"
+
+
+def _link_repo(tiny_repo: Path, outside: Path) -> Path:
+    """tiny_repo plus x.py -> <outside>/evil.py, y.py -> src/real.py, gone.py -> missing."""
+    (outside / "evil.py").write_text("def stolen(): return 'secret'\n")
+    (tiny_repo / "src").mkdir()
+    (tiny_repo / "src" / "real.py").write_text("def real(): return 1\n")
+    (tiny_repo / "x.py").symlink_to(outside / "evil.py")
+    (tiny_repo / "y.py").symlink_to("src/real.py")
+    (tiny_repo / "gone.py").symlink_to(tiny_repo / "nowhere.py")
+    _git_add_commit(tiny_repo)
+    return tiny_repo
+
+
+class TestOutwardTrackedLinks:
+    def test_outward_link_skipped_inward_deduped_dangling_ignored(
+        self, tiny_repo, tmp_path_factory, caplog
+    ):
+        outside = tmp_path_factory.mktemp("outside")
+        repo = _link_repo(tiny_repo, outside)
+        with caplog.at_level("WARNING", logger="codemem.indexer"):
+            files = discover_files(repo)
+        resolved = [f.resolve() for f in files]
+        assert (outside / "evil.py").resolve() not in resolved
+        assert not any(outside.resolve() in f.parents for f in resolved)
+        assert resolved.count((repo / "src" / "real.py").resolve()) == 1
+        lines = [
+            r.getMessage()
+            for r in caplog.records
+            if "tracked symlink" in r.getMessage()
+        ]
+        assert lines == [_SKIP_LINE.format(n=1)]
+
+    def test_no_line_when_nothing_is_skipped(self, tiny_repo, caplog):
+        with caplog.at_level("WARNING", logger="codemem.indexer"):
+            discover_files(tiny_repo)
+        assert not [r for r in caplog.records if "tracked symlink" in r.getMessage()]
+
+    def test_rglob_fallback_skips_outward_link(
+        self, tmp_path, tmp_path_factory, caplog
+    ):
+        outside = tmp_path_factory.mktemp("outside-rglob")
+        (outside / "evil.py").write_text("def stolen(): pass\n")
+        (tmp_path / "a.py").write_text("def a(): pass\n")
+        (tmp_path / "x.py").symlink_to(outside / "evil.py")
+        with caplog.at_level("WARNING", logger="codemem.indexer"):
+            files = discover_files(tmp_path)  # not a git repo
+        resolved = {f.resolve() for f in files}
+        assert (tmp_path / "a.py").resolve() in resolved
+        assert (outside / "evil.py").resolve() not in resolved
+        assert [
+            r.getMessage()
+            for r in caplog.records
+            if "tracked symlink" in r.getMessage()
+        ] == [_SKIP_LINE.format(n=1)]
+
+    def test_build_never_opens_the_outside_target_and_exits_cleanly(
+        self, tiny_repo, tmp_path_factory, tmp_path, monkeypatch
+    ):
+        outside = tmp_path_factory.mktemp("outside-build")
+        repo = _link_repo(tiny_repo, outside)
+        evil = (outside / "evil.py").resolve()
+        opened: list[Path] = []
+        real_open = Path.open
+        real_read_bytes = Path.read_bytes
+        real_read_text = Path.read_text
+
+        def spy(fn):
+            def wrapper(self, *a, **k):
+                if self.resolve() == evil:
+                    opened.append(self)
+                return fn(self, *a, **k)
+
+            return wrapper
+
+        monkeypatch.setattr(Path, "open", spy(real_open))
+        monkeypatch.setattr(Path, "read_bytes", spy(real_read_bytes))
+        monkeypatch.setattr(Path, "read_text", spy(real_read_text))
+        stats = build_index(repo, tmp_path / "db" / "index.db", package=".")
+        assert stats.files_indexed >= 2
+        assert opened == []

@@ -232,11 +232,11 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
 
 ### Sub-step 4.1: `discover_files` skips outward tracked links
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: None
 - Acceptance Criteria: AC 4.1 — in `tests/codemem/test_indexer.py`: tracked `x.py -> <tmp outside>/evil.py` skipped and never opened (spy on read); `y.py -> src/real.py` yields `src/real.py` once; dangling link skipped without raising; `rglob_fallback_skips_outward_link` passes; one stderr count line when N ≥ 1, none when N = 0; `build_index` exits 0.
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED committed alone (aaca7842, L-082): 3 failed (outward link indexed; rglob fallback indexed it; build opened the outside target). GREEN: `indexer.discover_files` (ls-files path and rglob fallback, which now resolves too) drops any candidate whose resolved path is not under `repo_root` before anything opens it (resolve() names the target without reading), dedupes in-repo links (resolved path set), skips dangling/missing via `is_file()`, and logs exactly one `codemem: skipped N tracked symlink(s) resolving outside the repo` warning when N ≥ 1 (none at 0). Tests: outward skipped + inward once + dangling ignored + one line; no line at N=0; rglob fallback; build_index with a spy on Path.open/read_bytes/read_text never touches the outside target and indexes ≥ 2 files. `views._tracked` (other git_tracked_files caller) already filters `is_relative_to` and reads names only — unchanged. tests/codemem 1178 passed; `pytest -m perf` 4 passed. Test file reformatted for the touched-file format check (one pre-existing lambda → def). Commit uses [security-bypass] for the pre-existing annotated S608 sites in indexer.py.
 
 ### Sub-step 4.2: Docs, ADR and handover archive
 - Status: PENDING

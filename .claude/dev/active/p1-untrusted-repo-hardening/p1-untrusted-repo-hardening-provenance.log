@@ -91,3 +91,4 @@
 [2026-12-07T19:58:56+00:00] M3 close-out — CI architecture-drift failed on PR #98 (docs/architecture not regenerated after M3); regenerated and pushed
 [2026-12-07T21:50:05+00:00] M3 CLOSE-OUT — PR #98 squash-merged as 1a74cc20 (Ste approved; arch-drift fixed by regen 449bdbe1 first); main CI run 47926203876 on full SHA 1a74cc20921676620067dae3ce8d77a0ca80831c success; scripts/install.sh rc 0, plugin worktree at 1a74cc20; live smoke (installed codemem): clean repo refresh-commits rc 0 inserted 1, hostile filter.x.clean repo rc 2 'unsafe_repo: filter.*.clean', no PWNED marker. M3 is live.
 [2026-12-07T21:51:18+00:00] M4 ACTIVE — §5.1 on feat/p1-m4-symlinks-closeout from 1a74cc20; dependency advisory: silent (Milestone 3 COMPLETE)
+[2026-12-07T21:54:04+00:00] Sub-step 4.1 COMPLETE — discover_files skips outward tracked links; RED aaca7842 → GREEN; codemem 1178, perf 4

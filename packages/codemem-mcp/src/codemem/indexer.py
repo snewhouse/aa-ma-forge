@@ -100,13 +100,31 @@ def discover_files(repo_root: Path) -> list[Path]:
             if Path(rel).suffix.lower() in _INDEXABLE_EXTENSIONS
         ]
     else:
-        candidates = [p for p in repo_root.rglob("*") if p.is_file()]
+        candidates = [p.resolve() for p in repo_root.rglob("*") if p.is_file()]
 
-    return [
-        p
-        for p in candidates
-        if p.suffix.lower() in _INDEXABLE_EXTENSIONS and p.is_file()
-    ]
+    # A tracked symlink can point outside the repo (a clone can commit `x.py -> ~/.ssh/...`):
+    # resolve() names its target without opening it, and anything outside repo_root is dropped
+    # before a byte is read. In-repo links resolve to their target, so dedupe (p1 M4.1).
+    files: list[Path] = []
+    seen: set[Path] = set()
+    outside = 0
+    for p in candidates:
+        if not p.is_relative_to(repo_root):
+            outside += 1
+            continue
+        if (
+            p in seen
+            or p.suffix.lower() not in _INDEXABLE_EXTENSIONS
+            or not p.is_file()
+        ):
+            continue  # a duplicate, a non-indexable target, or a dangling / missing file
+        seen.add(p)
+        files.append(p)
+    if outside:
+        logger.warning(
+            "codemem: skipped %d tracked symlink(s) resolving outside the repo", outside
+        )
+    return files
 
 
 def git_tracked_files(repo_root: Path) -> list[Path] | None:

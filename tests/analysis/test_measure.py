@@ -829,6 +829,9 @@ def test_measure_refuses_a_target_whose_git_config_runs_commands(
     # core.fsmonitor is now accepted (overridden at command scope, p1 M3.2): use a key still refused.
     marker = tmp_path / "filter-ran"
     git(target, "config", "filter.x.clean", f"touch '{marker}'; false")
+    (target / ".gitattributes").write_text(
+        "* filter=x\n", encoding="utf-8"
+    )  # so it could fire
     assert cli.main(["measure", "--repo", str(target), "--tier", "quick"]) == 2
     assert "filter.*.clean" in capsys.readouterr().err
     assert not marker.exists()

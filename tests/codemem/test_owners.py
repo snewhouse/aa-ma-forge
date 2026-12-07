@@ -446,3 +446,13 @@ def test_hookspath_repo_owners_returns_data(tmp_path: Path, git_repo: Path) -> N
     result = owners(_live_db(tmp_path), "a.py", refresh=True, repo_root=git_repo)
     assert result["error"] is None
     assert len(result["authors"]) >= 1
+
+
+def test_owners_on_a_plain_directory_is_not_unsafe_repo(tmp_path: Path) -> None:
+    """§6.8 M3 code W2: a non-git project gets no blame rows, not an unsafe_repo error."""
+    from codemem.mcp_tools import owners
+
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    result = owners(_live_db(tmp_path), "a.py", refresh=True, repo_root=plain)
+    assert result["error"] is None

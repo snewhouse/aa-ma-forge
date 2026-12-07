@@ -389,11 +389,15 @@ def test_head_sha_ignores_an_inherited_git_dir(tmp_path, monkeypatch) -> None:
             ],
             check=True,
         )
+        from codemem.safety import safe_git_env
+
+        # Same isolation as views._head_sha (a global core.abbrev must not change the length).
         return sp.run(
             ["git", "-C", str(p), "rev-parse", "--short", "HEAD"],
             capture_output=True,
             text=True,
             check=True,
+            env=safe_git_env(),
         ).stdout.strip()
 
     mine, other = mk(tmp_path / "mine"), mk(tmp_path / "other")

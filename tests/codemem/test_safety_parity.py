@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -395,3 +396,86 @@ def test_safe_git_env_matches_stamp_less_quotepath(
         kv for kv in aa_stamp.GIT_OVERRIDES if kv[0] != "core.quotePath"
     }
     assert cm_safety.GIT_LOCATION == aa_stamp.GIT_LOCATION
+
+
+# --- §6.8 M3 round 1 RED -----------------------------------------------------------------------
+
+
+def test_a_core_worktree_steered_at_a_clean_ancestor_is_still_refused(
+    tmp_path: Path,
+) -> None:
+    """§6.8 M3 security W1: the toplevel is only for containment; the config read is the given
+    repo's own (what GitMiner runs `git -C` on), so a clean ancestor cannot launder it.
+    """
+    parent = _repo(tmp_path / "P")
+    hostile = parent / "h"
+    hostile.mkdir()
+    _g(hostile, "init", "-q", "-b", "main")
+    _g(hostile, "config", "core.worktree", "../..")
+    _g(hostile, "config", "diff.evil.textconv", CFG_VALUE)
+    refused, classes = _outcome(cm_safety.check_git_config, hostile)
+    assert refused
+    assert {"core.worktree", "diff.*.textconv"} <= classes
+
+
+def test_a_non_regular_submodule_config_is_refused_and_stdin_is_never_read(
+    tmp_path: Path,
+) -> None:
+    """§6.8 M3 security W2: a module config linked to /dev/stdin must not consume the caller's
+    stdin (the MCP stdio stream); the check refuses it and never hands git our stdin.
+    """
+    repo = _repo(tmp_path / "r")
+    mods = repo / ".git" / "modules" / "x"
+    mods.mkdir(parents=True)
+    (mods / "config").symlink_to("/dev/stdin")
+    script = (
+        "import sys; from pathlib import Path; from codemem import safety as s\n"
+        "try:\n    s.check_git_config(Path(sys.argv[1])); print('ACCEPTED')\n"
+        "except s.UnsafeRepo as e:\n    print('REFUSED', e.key_classes)\n"
+        "print('LEFT:' + sys.stdin.read())\n"
+    )
+    r = subprocess.run(
+        [sys.executable, "-I", "-c", script, str(repo)],
+        input="PAYLOAD-LINE\n",
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    )
+    assert "REFUSED" in r.stdout
+    assert "LEFT:PAYLOAD-LINE" in r.stdout
+
+
+def test_a_plain_directory_is_not_an_unsafe_repo(tmp_path: Path) -> None:
+    """§6.8 M3 code W2: codemem indexes non-git projects; no repo means no repo config to run."""
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    cm_safety.check_git_config(plain)
+
+
+def test_an_inherited_git_config_does_not_blind_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """§6.8 M3 security INFO: GIT_CONFIG redirects `git config --list`; it is scrubbed."""
+    repo = _repo(tmp_path / "r")
+    _g(repo, "config", "diff.evil.textconv", CFG_VALUE)
+    empty = tmp_path / "empty.cfg"
+    empty.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG", str(empty))
+    assert _outcome(cm_safety.check_git_config, repo)[0]
+    assert _outcome(aa_stamp.check_git_config, repo)[0]
+
+
+def test_every_twinned_fact_equals_stamps() -> None:
+    """§6.8 M3 code W1 / future-proofing W: pin the duplicated facts structurally, not by sample."""
+    assert cm_safety.SAFE_GIT_CONFIG.pattern == aa_stamp.SAFE_GIT_CONFIG.pattern
+    assert cm_safety._TARGET_SCOPES == aa_stamp.TARGET_SCOPES
+    assert cm_safety._SUBMODULE_KEYS == aa_stamp.SUBMODULE_KEYS
+    assert cm_safety._ISOLATED_CONFIG == aa_stamp.ISOLATED_CONFIG
+    assert cm_safety._BACKREF_MAX_BYTES == aa_stamp.BACKREF_MAX_BYTES
+    assert cm_safety.GIT_LOCATION == aa_stamp.GIT_LOCATION
+    assert "GIT_CONFIG" in cm_safety.GIT_LOCATION
+    # codemem omits core.quotePath from its overrides; it must still be allowlisted, so both
+    # twins accept and refuse the same repos.
+    for key in aa_stamp.OVERRIDDEN_KEYS - cm_safety.OVERRIDDEN_KEYS:
+        assert cm_safety.SAFE_GIT_CONFIG.fullmatch(key), key

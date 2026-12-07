@@ -371,3 +371,7 @@ def test_a_tools_own_unsafe_repo_freshness_survives_the_server_merge(
     )
     assert payload["error"] == "unsafe_repo: filter.*.clean"
     assert payload["stale_reason"] == "unsafe_repo"
+    # §6.8 M3 code W4: only the repo was refused; the index's own freshness is kept.
+    assert (
+        payload["index_sha"] is not None and payload["index_sha"] == payload["head_sha"]
+    )

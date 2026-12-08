@@ -46,7 +46,7 @@ It only reads and writes files under `~/.claude/`. It always exits 0, so it neve
 
 On first MCP query against a repo without an index, codemem runs `git ls-files` and parses every tracked `.py`, `.ts`, `.tsx`, `.js`, `.go`, `.rs`, `.java`, `.rb`, and `.sh` file with either the Python stdlib `ast` module or the `ast-grep` binary. It reads full file contents into memory, computes SHA-256 hashes, and stores signatures plus intra- and cross-file call edges to `index.db` (SQLite) in the index dir: by default `${XDG_CACHE_HOME:-~/.cache}/codemem/<sha256(realpath repo root)>/`, outside the repo; `--db` or `CODEMEM_DB` overrides it.
 
-codemem does **not** transmit anything off the machine. All parsing is local. Subprocess calls to `git` and `ast-grep` use `shell=False` and `--` separators; no shell interpolation.
+codemem does **not** transmit anything off the machine. All parsing is local. Subprocess calls to `git` and `ast-grep` use `shell=False` (git calls add `--` separators; ast-grep gets absolute resolved paths); no shell interpolation.
 
 ### Trusted-environment recommendation
 
@@ -100,6 +100,7 @@ AA-MA's hooks, gate fences and skill snippets run inside whatever repo the sessi
 - **Code comes from the installed forge only.** Every lib load and AA-MA CLI launch resolves from `${CLAUDE_HOME:-~/.claude}` (the links `install.sh` made) and never from `<repo>/claude-code/…`, so a repo that ships its own `aa-ma-parse.sh` or gate scripts does not run them. Python runs with `-I`; `uv run` names the installed forge with `--project`. `tests/test_lib_resolution.py` fails CI if shipped text resolves code from the working tree.
 - **Appends cannot be redirected.** Every append to a provenance log, context log or hook log goes through `aa_ma_append_target_ok` / `aa_ma_safe_append` (`hooks/lib/aa-ma-log.sh`): a symlink anywhere below the root, a `..`, a path outside the root or a non-regular file is refused with one stderr line. A committed `<task>-provenance.log -> ~/.bashrc` gets nothing written to it.
 - **The repo root is checked.** `aa_ma_trusted_toplevel` refuses a submodule, a steered `core.worktree` or a forged `.git` file, so hooks that write under the repo root fall back to the current directory instead.
+- **ast-grep does not load the repo's config.** A repo's `sgconfig.yml` can name a library ast-grep loads; codemem and every shipped `sg run`/`sg scan` instruction pass an empty config (`-c /dev/null`), pinned by `tests/test_shell_quoting.py`.
 - **Git does not run the repo's commands.** The analysis stamp (`aa_ma.analysis.stamp`) and codemem (`check_git_config`, above) refuse a repo whose config names commands.
 
 **Trust boundary.** This assumes Claude Code has *not* trusted the workspace. A trusted repo's committed `.claude/settings.json` can set `env` (`CLAUDE_HOME`, `PATH`, `GIT_DIR`, …) and ship its own hooks; that is Claude Code's trust decision and out of scope here.

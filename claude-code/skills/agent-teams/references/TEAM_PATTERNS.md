@@ -4,6 +4,17 @@ Detailed orchestration patterns for each team type supported by the agent-teams 
 
 ---
 
+## Contents
+
+- [Research Team Pattern](#research-team-pattern)
+- [Competing Hypotheses Protocol](#competing-hypotheses-protocol)
+- [Implementation Team Pattern](#implementation-team-pattern)
+- [Hybrid Team Pattern](#hybrid-team-pattern)
+- [Review Team Pattern](#review-team-pattern)
+- [Team Size Guidelines](#team-size-guidelines)
+- [Structural Analysis Team Pattern](#structural-analysis-team-pattern)
+- [Anti-Patterns](#anti-patterns)
+
 ## Research Team Pattern
 
 ### When to Use
@@ -281,7 +292,7 @@ Team Lead (your session)
 ```
 
 ### Workflow
-1. **AST Analyst maps structure** — uses `sg` for call graphs, class hierarchies, import maps, decorator patterns
+1. **AST Analyst maps structure** — uses `sg -c /dev/null` for call graphs, class hierarchies, import maps, decorator patterns
 2. **Researcher gathers context** — git history, documentation, README, configuration patterns
 3. **Synthesizer combines** — merges structural facts with contextual understanding
 4. **Lead reviews** — validates findings, identifies gaps, presents to user

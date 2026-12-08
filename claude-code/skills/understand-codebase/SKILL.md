@@ -214,11 +214,11 @@ Coverage must include **all** of these:
    regenerate only those. Ensure a current codemem index: `codemem build` then `codemem refresh-commits`
    (the git history `hot_spots` / `co_changes` read — empty without it); the main thread runs both, since
    Explore agents are read-only. `PROJECT_INDEX.json` is codemem's equivalent fallback when present.
-2. Detect languages present (gate `sg`/ast-grep patterns accordingly; fall back to `Grep`).
+2. Detect languages present (gate `sg -c /dev/null`/ast-grep patterns accordingly; fall back to `Grep`).
 3. Launch **4 parallel `Agent(subagent_type=Explore)` calls in one message** — each owns a
    cluster and writes a structured summary back (NOT to disk; the main thread synthesizes):
    - **Agent S1 — Structure & Stack:** dimensions 1–4 + 12-integrations. Bootstrap from
-     codemem (or `PROJECT_INDEX.json` when present) / `.planning/codebase/STACK.md|ARCHITECTURE.md|STRUCTURE.md`. Use `sg`
+     codemem (or `PROJECT_INDEX.json` when present) / `.planning/codebase/STACK.md|ARCHITECTURE.md|STRUCTURE.md`. Use `sg -c /dev/null`
      for entry points, class/struct defs, route decorators (patterns from `Skill(code-intelligence)`).
    - **Agent S2 — Build / run / test / CI / config:** dimensions 5–8. Find install/build/run/debug
      commands, test commands & tiers & pyramid, CI workflow contents, `.env.example` variable
@@ -365,7 +365,7 @@ SECRETS line below is its canonical text; `tests/analysis/test_contract_doc.py` 
   It may *additionally* write `AGENTS.md` — **only if absent and only with explicit consent** —
   or `AGENTS.review.md` / `AGENTS.draft.md` (sidecars that never touch an existing `AGENTS.md`).
   It **never** edits an existing `AGENTS.md`, never edits `CLAUDE.md`, and never edits the target's source.
-- **Language-agnostic.** Lean on globs + `git` + `sg` (ast-grep), falling back to `Grep`. Don't
+- **Language-agnostic.** Lean on globs + `git` + `sg -c /dev/null` (ast-grep), falling back to `Grep`. Don't
   assume Python/JS.
 
 ## Error handling / graceful degradation

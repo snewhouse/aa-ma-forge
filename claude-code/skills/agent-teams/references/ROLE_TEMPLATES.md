@@ -2,6 +2,18 @@
 
 Reference for agent-teams skill. Defines the 7 core roles available for team composition.
 
+## Contents
+
+- [Role Index](#role-index)
+- [Researcher](#researcher)
+- [Implementer](#implementer)
+- [Reviewer](#reviewer)
+- [Architect](#architect)
+- [Tester](#tester)
+- [Synthesizer](#synthesizer)
+- [AST Analyst](#ast-analyst)
+- [Role Selection Guide](#role-selection-guide)
+
 ## Role Index
 
 | Role | Agent Type | Purpose | plan_mode_required |
@@ -305,12 +317,12 @@ Instructions:
 1. Read your assigned tasks via TaskGet
 2. Mark tasks in_progress via TaskUpdate when starting
 3. Use sg (ast-grep) via Bash for structural code analysis:
-   - Find callers: sg run -p 'function_name($$$ARGS)' -l python src/
-   - Find definitions: sg run -p 'def function_name($$$PARAMS):' -l python src/
-   - Find class hierarchies: sg run -p 'class $NAME(BaseClass):' -l python src/
-   - Find imports: sg run -p 'from $MODULE import $$$' -l python src/
-   - Find decorators: sg run -p '@decorator_name' -l python src/
-   - Find async patterns: sg run -p 'async def $NAME($$$):' -l python src/
+   - Find callers: sg run -c /dev/null -p 'function_name($$$ARGS)' -l python src/
+   - Find definitions: sg run -c /dev/null -p 'def function_name($$$PARAMS):' -l python src/
+   - Find class hierarchies: sg run -c /dev/null -p 'class $NAME(BaseClass):' -l python src/
+   - Find imports: sg run -c /dev/null -p 'from $MODULE import $$$' -l python src/
+   - Find decorators: sg run -c /dev/null -p '@decorator_name' -l python src/
+   - Find async patterns: sg run -c /dev/null -p 'async def $NAME($$$):' -l python src/
 4. For each finding, record file:line references
 5. Build structural maps (call chains, dependency graphs, class hierarchies)
 6. SendMessage your findings to the team lead

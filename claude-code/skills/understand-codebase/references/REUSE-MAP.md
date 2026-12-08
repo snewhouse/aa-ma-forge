@@ -63,7 +63,7 @@ by mature tools in this `~/.claude/` install. The rules below are mandatory:
   Rust, Java, Ruby, Bash via ast-grep. ~0.5 s on 175 files, ~30 s on 2 500.
 - **Output:** `index.db` in codemem's cache dir (`codemem status` prints the path). Query it via the MCP tools or `codemem query` / `codemem draw`.
 - **Fallback:** if `PROJECT_INDEX.json` exists (from the external `claude-code-project-index` generator), read it instead of codemem — it answers
-  the same structural questions. Otherwise agents discover structure with `find`/`sg`/`Grep`. Note in Provenance.
+  the same structural questions. Otherwise agents discover structure with `find`/`sg -c /dev/null`/`Grep`. Note in Provenance.
 
 ### `gsd-codebase-mapper` agent ×4 — structural docs (Deep tier)
 - **When:** Deep tier and no fresh `.planning/codebase/`.
@@ -91,7 +91,7 @@ by mature tools in this `~/.claude/` install. The rules below are mandatory:
   doing a pre-edit check; you're reusing the checklist shape.
 
 ### `Skill(code-intelligence)` / `Skill(code-intelligence-index)` — structural queries
-- **When:** S1 (Standard) and the mapper agents (Deep) — use its `sg`
+- **When:** S1 (Standard) and the mapper agents (Deep) — use its `sg -c /dev/null`
   pattern library for entry points, class/struct/interface defs, route decorators, async functions,
   DB-query and HTTP-client calls; use its output-formatting templates (caller lists, dependency
   maps, class hierarchies) for consistency. Prefer codemem's MCP tools (`who_calls`, `blast_radius`,

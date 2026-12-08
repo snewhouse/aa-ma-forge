@@ -102,3 +102,4 @@
 [2026-12-08T08:14:00+00:00] TESTS_VERIFIED — Milestone 4: Tracked symlinks + close-out — passed=3628 cmd=uv run pytest
 [2026-12-08T08:19:06+00:00] IMPACT_VERIFIED — Milestone 4: Tracked symlinks + close-out — changed=37 predicted=30 cochange=0 unexplained=0 api_diff=codemem
 [2026-12-08T08:19:19+00:00] DIAGRAM_VERIFIED — Milestone 4: Tracked symlinks + close-out — edges=64 checked=64 phantom=0 unknown=0
+[2026-12-08T081930Z] DOUBLE_CHECK — status=Partially verified effort=standard report=.claude/reports/double-check/2026-12-08T081930Z-p1-untrusted-repo-hardening-milestone-4.md

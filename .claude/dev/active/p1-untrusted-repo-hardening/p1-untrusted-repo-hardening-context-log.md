@@ -191,3 +191,11 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
 
 ## [2026-12-08] M4 Contract clarification — §6.8 remediation files
 - ast_grep.py + its test (r1 CRITICAL, Ste: fix in M4) and the shipped sg instruction files (r2 CRITICAL, Ste: all shipped sg lines + pin) added as Contract rows; they are accepted §6.8 scope, not drift.
+
+## [2026-12-08] GATE APPROVAL: Milestone 4: Tracked symlinks + close-out
+- Gate: SOFT
+- Approved by: Ste
+- Criteria verified: 9/9 rows (7 Verified, 2 Partially verified — accepted)
+- Evidence: TESTS_VERIFIED passed=3628; IMPACT_VERIFIED unexplained=0; DIAGRAM_VERIFIED 64/64; eng gate PASS; bats 1..975 0 not ok; §6.8 rounds 1–4, 0 open CRITICAL; double-check report .claude/reports/double-check/2026-12-08T081930Z-p1-untrusted-repo-hardening-milestone-4.md
+- Accepted gaps: prose-only quoting classes pinned statically (no bats case); deny-list scanner limits; log-once deviation from AC 4.1 per-call wording (§6.8 W1). Round-3 CRITICAL (external bare-sg skill routing) fixed under the round-2 "all shipped sg lines" decision, disclosed at the gate.
+- Decision: APPROVED

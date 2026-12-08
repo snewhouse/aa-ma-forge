@@ -220,7 +220,7 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 ---
 
 ## Milestone 4: Tracked symlinks + close-out
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 3
 - Complexity: 30%
 - Gate: SOFT

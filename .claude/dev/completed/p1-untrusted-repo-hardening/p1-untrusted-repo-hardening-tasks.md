@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-08 11:14 -->
+<!-- Plan: p1-untrusted-repo-hardening - COMPLETE -->
+<!-- Total Milestones: 4 | Duration: 2026-12-07 to 2026-12-08 -->
+
 # p1-untrusted-repo-hardening Tasks (HTP)
 
 _Hierarchical Task Planning roadmap with dependencies and state tracking._

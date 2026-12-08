@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-08 11:14 -->
+<!-- Plan: p1-untrusted-repo-hardening - COMPLETE -->
+<!-- Total Milestones: 4 | Duration: 2026-12-07 to 2026-12-08 -->
+
 # p1-untrusted-repo-hardening Reference
 
 Test-Command: uv run pytest

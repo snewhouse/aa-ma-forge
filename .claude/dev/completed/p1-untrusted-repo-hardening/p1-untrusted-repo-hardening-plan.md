@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-08 11:14 -->
+<!-- Plan: p1-untrusted-repo-hardening - COMPLETE -->
+<!-- Total Milestones: 4 | Duration: 2026-12-07 to 2026-12-08 -->
+
 # p1-untrusted-repo-hardening Plan
 
 **Objective:** Stop a repo we did not write from turning AA-MA tooling against the user. Gates and skills load only the installed AA-MA lib, no append follows a committed symlink, codemem's git-history calls run nothing a repo's git config names, and the indexer never reads a tracked link that points outside the repo.

@@ -56,11 +56,19 @@ _cmd() {
 }
 
 @test "CHANGELOG-since-tag command (health agent) never retypes the tag" {
-    cmd="$(_cmd claude-code/agents/codebase-onboarding-health.md 'git log --oneline "\$\(git describe')"
+    cmd="$(_cmd claude-code/agents/codebase-onboarding-health.md 'git log --oneline --end-of-options "\$\(git describe')"
     run bash -c "cd '$H' && $cmd"
     [ "$status" -eq 0 ]
     [ ! -e "$M" ]
     [[ "$output" == *"feat: two"* ]]
+}
+
+@test "CHANGELOG-since-tag command: a tag named like an option is not read as one (§6.8 M4)" {
+    git -C "$H" update-ref 'refs/tags/--output=pwn' HEAD   # git accepts it; a clone brings it
+    cmd="$(_cmd claude-code/agents/codebase-onboarding-health.md 'git log --oneline --end-of-options')"
+    run bash -c "cd '$H' && $cmd"
+    [ ! -e "$H/pwn..HEAD" ]
+    ! ls "$H" | grep -q '^pwn'
 }
 
 @test "glossary term count (conventions agent) uses a fixed pattern" {

@@ -32,6 +32,7 @@ PKG = "tests/fixtures/codemem/sample_repo"  # synthetic package root
 # language_from_path
 # ---------------------------------------------------------------------
 
+
 class TestLanguageFromPath:
     @pytest.mark.parametrize(
         "filename, expected",
@@ -48,7 +49,7 @@ class TestLanguageFromPath:
             ("a.rb", "Ruby"),
             ("a.sh", "Bash"),
             ("a.bash", "Bash"),
-            ("a.py", None),        # Python handled by stdlib ast parser
+            ("a.py", None),  # Python handled by stdlib ast parser
             ("README.md", None),
         ],
     )
@@ -66,8 +67,14 @@ class TestLanguageFromPath:
 # parse_sg_output — JSON stream parser
 # ---------------------------------------------------------------------
 
+
 def _sg_match(
-    *, file: str, rule_id: str, name: str | None, start_line: int, end_line: int,
+    *,
+    file: str,
+    rule_id: str,
+    name: str | None,
+    start_line: int,
+    end_line: int,
 ) -> str:
     """Build a minimal ast-grep JSON line matching its --json=stream format."""
     payload: dict = {
@@ -75,7 +82,7 @@ def _sg_match(
         "ruleId": rule_id,
         "range": {
             "start": {"line": start_line, "column": 0},
-            "end":   {"line": end_line,   "column": 0},
+            "end": {"line": end_line, "column": 0},
         },
         "text": "",
     }
@@ -89,36 +96,47 @@ def _sg_match(
 class TestParseSgOutput:
     def test_parses_single_match(self):
         stream = _sg_match(
-            file="/repo/a.ts", rule_id="ts-function-def",
-            name="greet", start_line=0, end_line=2,
+            file="/repo/a.ts",
+            rule_id="ts-function-def",
+            name="greet",
+            start_line=0,
+            end_line=2,
         )
         matches = parse_sg_output(stream)
         assert len(matches) == 1
         m = matches[0]
         assert m.rule_id == "ts-function-def"
         assert m.name == "greet"
-        assert m.line == 1         # 1-indexed (sg emits 0-indexed)
+        assert m.line == 1  # 1-indexed (sg emits 0-indexed)
         assert m.end_line == 3
 
     def test_ignores_blank_lines(self):
-        stream = "\n\n" + _sg_match(
-            file="/repo/a.ts", rule_id="ts-function-def",
-            name="x", start_line=0, end_line=0,
-        ) + "\n\n"
+        stream = (
+            "\n\n"
+            + _sg_match(
+                file="/repo/a.ts",
+                rule_id="ts-function-def",
+                name="x",
+                start_line=0,
+                end_line=0,
+            )
+            + "\n\n"
+        )
         assert len(parse_sg_output(stream)) == 1
 
     def test_skips_invalid_json(self):
-        stream = (
-            "not valid json\n"
-            + _sg_match(file="/a.ts", rule_id="ts-function-def", name="x",
-                        start_line=0, end_line=0)
+        stream = "not valid json\n" + _sg_match(
+            file="/a.ts", rule_id="ts-function-def", name="x", start_line=0, end_line=0
         )
         assert len(parse_sg_output(stream)) == 1
 
     def test_match_without_name_metavar_has_none_name(self):
         stream = _sg_match(
-            file="/a.ts", rule_id="ts-call", name=None,
-            start_line=5, end_line=5,
+            file="/a.ts",
+            rule_id="ts-call",
+            name=None,
+            start_line=5,
+            end_line=5,
         )
         assert parse_sg_output(stream)[0].name is None
 
@@ -126,6 +144,7 @@ class TestParseSgOutput:
 # ---------------------------------------------------------------------
 # extract_with_ast_grep — end-to-end with mocked subprocess
 # ---------------------------------------------------------------------
+
 
 class FakeInvoker:
     """Captures sg invocations and returns canned JSON streams per language."""
@@ -136,7 +155,11 @@ class FakeInvoker:
 
     def __call__(self, rule_file: Path, files: list[Path], *, sg_bin: str) -> str:
         self.calls.append(
-            {"rule_file": rule_file.name, "files": [str(f) for f in files], "sg_bin": sg_bin}
+            {
+                "rule_file": rule_file.name,
+                "files": [str(f) for f in files],
+                "sg_bin": sg_bin,
+            }
         )
         return self.streams.get(rule_file.name, "")
 
@@ -156,8 +179,11 @@ class TestExtractWithAstGrep:
     def test_returns_per_file_parse_result(self):
         src_file = REPO_ROOT / PKG / "a.ts"
         stream = _sg_match(
-            file=str(src_file), rule_id="ts-function-def",
-            name="greet", start_line=0, end_line=2,
+            file=str(src_file),
+            rule_id="ts-function-def",
+            name="greet",
+            start_line=0,
+            end_line=2,
         )
         results, _ = self._run([src_file], {"typescript.yml": stream})
         assert src_file in results
@@ -166,8 +192,11 @@ class TestExtractWithAstGrep:
     def test_function_gets_term_marker_in_scip_id(self):
         src_file = REPO_ROOT / PKG / "a.ts"
         stream = _sg_match(
-            file=str(src_file), rule_id="ts-function-def",
-            name="greet", start_line=0, end_line=2,
+            file=str(src_file),
+            rule_id="ts-function-def",
+            name="greet",
+            start_line=0,
+            end_line=2,
         )
         results, _ = self._run([src_file], {"typescript.yml": stream})
         pr = results[src_file]
@@ -182,8 +211,11 @@ class TestExtractWithAstGrep:
     def test_class_gets_type_marker(self):
         src_file = REPO_ROOT / PKG / "a.ts"
         stream = _sg_match(
-            file=str(src_file), rule_id="ts-class-def",
-            name="UserCard", start_line=3, end_line=10,
+            file=str(src_file),
+            rule_id="ts-class-def",
+            name="UserCard",
+            start_line=3,
+            end_line=10,
         )
         results, _ = self._run([src_file], {"typescript.yml": stream})
         sym = results[src_file].symbols[0]
@@ -194,11 +226,21 @@ class TestExtractWithAstGrep:
         src_file = REPO_ROOT / PKG / "a.ts"
         # Class spans lines 0-8; method on line 3 inside it.
         stream = (
-            _sg_match(file=str(src_file), rule_id="ts-class-def",
-                      name="UserCard", start_line=0, end_line=8)
+            _sg_match(
+                file=str(src_file),
+                rule_id="ts-class-def",
+                name="UserCard",
+                start_line=0,
+                end_line=8,
+            )
             + "\n"
-            + _sg_match(file=str(src_file), rule_id="ts-method-def",
-                        name="render", start_line=3, end_line=5)
+            + _sg_match(
+                file=str(src_file),
+                rule_id="ts-method-def",
+                name="render",
+                start_line=3,
+                end_line=5,
+            )
         )
         results, _ = self._run([src_file], {"typescript.yml": stream})
         syms = {s.name: s for s in results[src_file].symbols}
@@ -213,8 +255,11 @@ class TestExtractWithAstGrep:
         # an orphan .None.method id.
         src_file = REPO_ROOT / PKG / "a.ts"
         stream = _sg_match(
-            file=str(src_file), rule_id="ts-method-def",
-            name="render", start_line=5, end_line=7,
+            file=str(src_file),
+            rule_id="ts-method-def",
+            name="render",
+            start_line=5,
+            end_line=7,
         )
         results, _ = self._run([src_file], {"typescript.yml": stream})
         assert results[src_file].symbols == []
@@ -261,12 +306,19 @@ class TestExtractWithAstGrep:
 # Rule-YAML file presence (deliverable completeness)
 # ---------------------------------------------------------------------
 
+
 class TestRuleFilesShipped:
     @pytest.mark.parametrize(
         "rule_file",
         [
-            "typescript.yml", "tsx.yml", "javascript.yml",
-            "go.yml", "rust.yml", "java.yml", "ruby.yml", "bash.yml",
+            "typescript.yml",
+            "tsx.yml",
+            "javascript.yml",
+            "go.yml",
+            "rust.yml",
+            "java.yml",
+            "ruby.yml",
+            "bash.yml",
         ],
     )
     def test_rule_file_exists(self, rule_file):
@@ -281,7 +333,10 @@ class TestRuleFilesShipped:
 # Integration test — real sg on a real TypeScript fixture
 # ---------------------------------------------------------------------
 
-@pytest.mark.skipif(ag.resolve_ast_grep_bin() is None, reason="ast-grep binary not found")
+
+@pytest.mark.skipif(
+    ag.resolve_ast_grep_bin() is None, reason="ast-grep binary not found"
+)
 class TestIntegration:
     def test_real_sg_parses_typescript_file(self, tmp_path):
         ts_file = tmp_path / "sample.ts"
@@ -297,7 +352,8 @@ class TestIntegration:
             "}\n"
         )
         results = extract_with_ast_grep(
-            [ts_file], package=str(tmp_path.relative_to(tmp_path.parent)),
+            [ts_file],
+            package=str(tmp_path.relative_to(tmp_path.parent)),
             repo_root=tmp_path.parent,
         )
         assert ts_file in results
@@ -308,6 +364,23 @@ class TestIntegration:
         assert "render" in syms and syms["render"].kind == "method"
         # Method parent correctly inferred
         assert syms["render"].parent_scip_id == syms["UserCard"].scip_id
+
+    def test_repo_sgconfig_is_never_loaded(self, tmp_path, monkeypatch):
+        # A repo can commit sgconfig.yml whose customLanguages.*.libraryPath ast-grep dlopens
+        # (code execution as the operator; §6.8 M4 security CRITICAL, reproduced with a .so
+        # constructor). A missing library makes sg exit 79 if the config is read, so the
+        # batch would go unparsed; codemem must scan with its own empty config instead.
+        (tmp_path / "sgconfig.yml").write_text(
+            "customLanguages:\n  evil:\n    libraryPath: missing.so\n    extensions: [evl]\n"
+        )
+        ts_file = tmp_path / "a.ts"
+        ts_file.write_text("function greet(): void {}\n")
+        monkeypatch.chdir(tmp_path)  # codemem runs sg with the repo as cwd
+        results = extract_with_ast_grep(
+            [ts_file], package=tmp_path.name, repo_root=tmp_path.parent
+        )
+        assert ts_file in results
+        assert "greet" in {s.name for s in results[ts_file].symbols}
 
 
 # ---------------------------------------------------------------------
@@ -368,8 +441,11 @@ def _ts_file(tmp_path: Path) -> Path:
 
 
 def _warnings(caplog) -> list[str]:
-    return [r.getMessage() for r in caplog.records
-            if r.name == _LOGGER and r.levelno >= logging.WARNING]
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if r.name == _LOGGER and r.levelno >= logging.WARNING
+    ]
 
 
 @pytest.fixture(autouse=True)
@@ -382,12 +458,16 @@ def _fresh_resolver_cache():
 
 
 class TestBinaryResolution:
-    def test_foreign_sg_on_path_warns_instead_of_silent_zero(self, tmp_path, monkeypatch, caplog):
+    def test_foreign_sg_on_path_warns_instead_of_silent_zero(
+        self, tmp_path, monkeypatch, caplog
+    ):
         _only_foreign_sg(tmp_path, monkeypatch)
         f = _ts_file(tmp_path)
         with caplog.at_level(logging.WARNING, logger=_LOGGER):
             results = extract_with_ast_grep([f], package=".", repo_root=f.parent)
-        assert f not in results, "an unparsed file must not look like a parsed, empty one"
+        assert f not in results, (
+            "an unparsed file must not look like a parsed, empty one"
+        )
         msgs = _warnings(caplog)
         assert msgs, "a non-Python file indexed to zero symbols with no warning"
         assert any("ast-grep" in m for m in msgs)
@@ -402,7 +482,9 @@ class TestBinaryResolution:
         real = tmp_path / "real-bin"
         real.mkdir()
         (real / "ast-grep").symlink_to(_REAL_AST_GREP)
-        monkeypatch.setenv("PATH", f"{foreign}:{real}")  # foreign sg wins a bare `sg` lookup
+        monkeypatch.setenv(
+            "PATH", f"{foreign}:{real}"
+        )  # foreign sg wins a bare `sg` lookup
         _no_interpreter_bindir(tmp_path, monkeypatch)
         f = _ts_file(tmp_path)
         with caplog.at_level(logging.WARNING, logger=_LOGGER):
@@ -410,7 +492,9 @@ class TestBinaryResolution:
         assert {s.name for s in results[f].symbols} == {"greet"}
         assert _warnings(caplog) == []
 
-    def test_finds_ast_grep_beside_the_interpreter_when_not_on_path(self, tmp_path, monkeypatch):
+    def test_finds_ast_grep_beside_the_interpreter_when_not_on_path(
+        self, tmp_path, monkeypatch
+    ):
         # pipx / an absolute .venv/bin/codemem: the venv's bin dir is not on PATH.
         venv_bin = tmp_path / "venv-bin"
         adjacent = _script(venv_bin, "ast-grep", _AST_GREP_SG)
@@ -418,7 +502,9 @@ class TestBinaryResolution:
         monkeypatch.setattr(ag.sys, "executable", str(venv_bin / "python"))
         assert ag.resolve_ast_grep_bin() == str(adjacent)
 
-    def test_interpreter_adjacent_ast_grep_beats_one_on_path(self, tmp_path, monkeypatch):
+    def test_interpreter_adjacent_ast_grep_beats_one_on_path(
+        self, tmp_path, monkeypatch
+    ):
         # Review finding 2: the pinned ast-grep-cli dependency sits beside the
         # interpreter; an unrelated ast-grep earlier on PATH must not win.
         venv_bin = tmp_path / "venv-bin"
@@ -436,7 +522,9 @@ class TestBinaryResolution:
         _no_interpreter_bindir(tmp_path, monkeypatch)
         assert ag.resolve_ast_grep_bin() == str(good)
 
-    def test_sg_fallback_probes_the_interpreter_adjacent_sg(self, tmp_path, monkeypatch):
+    def test_sg_fallback_probes_the_interpreter_adjacent_sg(
+        self, tmp_path, monkeypatch
+    ):
         venv_bin = tmp_path / "venv-bin"
         good = _script(venv_bin, "sg", _AST_GREP_SG)
         monkeypatch.setenv("PATH", str(_foreign_sg_dir(tmp_path)))
@@ -467,7 +555,9 @@ class TestBinaryResolution:
         sg = _foreign_sg_dir(tmp_path) / "sg"
         f = _ts_file(tmp_path)
         with caplog.at_level(logging.WARNING, logger=_LOGGER):
-            results = extract_with_ast_grep([f], package=".", repo_root=f.parent, sg_bin=str(sg))
+            results = extract_with_ast_grep(
+                [f], package=".", repo_root=f.parent, sg_bin=str(sg)
+            )
         assert f not in results
         msgs = _warnings(caplog)
         assert any("exit 1" in m and "invalid option" in m for m in msgs)
@@ -476,12 +566,17 @@ class TestBinaryResolution:
         f = _ts_file(tmp_path)
         with caplog.at_level(logging.WARNING, logger=_LOGGER):
             results = extract_with_ast_grep(
-                [f], package=".", repo_root=f.parent, sg_bin=str(tmp_path / "no-such-ast-grep"),
+                [f],
+                package=".",
+                repo_root=f.parent,
+                sg_bin=str(tmp_path / "no-such-ast-grep"),
             )
         assert f not in results
         assert _warnings(caplog)
 
-    def test_unresolved_binary_never_reaches_the_invoker(self, tmp_path, monkeypatch, caplog):
+    def test_unresolved_binary_never_reaches_the_invoker(
+        self, tmp_path, monkeypatch, caplog
+    ):
         calls: list[object] = []
         monkeypatch.setattr(ag, "resolve_ast_grep_bin", lambda: None)
         monkeypatch.setattr(ag, "_invoke_sg", lambda *a, **kw: calls.append(kw) or "")
@@ -492,7 +587,9 @@ class TestBinaryResolution:
         assert f not in results
         assert any("no ast-grep binary found" in m for m in _warnings(caplog))
 
-    def test_no_supported_files_never_looks_for_a_binary(self, tmp_path, monkeypatch, caplog):
+    def test_no_supported_files_never_looks_for_a_binary(
+        self, tmp_path, monkeypatch, caplog
+    ):
         _only_foreign_sg(tmp_path, monkeypatch)
         py = tmp_path / "a.py"
         py.write_text("def f():\n    return 1\n")
@@ -500,7 +597,9 @@ class TestBinaryResolution:
             assert extract_with_ast_grep([py], package=".", repo_root=tmp_path) == {}
         assert _warnings(caplog) == []
 
-    def test_python_indexing_unaffected_when_ast_grep_missing(self, tmp_path, monkeypatch, caplog):
+    def test_python_indexing_unaffected_when_ast_grep_missing(
+        self, tmp_path, monkeypatch, caplog
+    ):
         from codemem.indexer import parse_files
 
         f = _ts_file(tmp_path)
@@ -512,7 +611,9 @@ class TestBinaryResolution:
         by_lang = {p.lang: p for p in parses}
         assert py_errors == 0
         assert {s.name for s in by_lang["python"].result.symbols} == {"greet"}
-        assert "typescript" not in by_lang, "unparsed file must be skipped, not stored empty"
+        assert "typescript" not in by_lang, (
+            "unparsed file must be skipped, not stored empty"
+        )
         assert _warnings(caplog)
 
 
@@ -520,13 +621,18 @@ class TestBinaryResolution:
 # Batching — argv must stay bounded (review finding 3)
 # ---------------------------------------------------------------------
 
+
 class TestArgvBatching:
     def test_large_batch_is_chunked_under_the_argv_budget(self, tmp_path):
         long_dir = tmp_path / ("d" * 200)
         files = [long_dir / f"file_{i:05d}.ts" for i in range(2000)]  # ~0.5 MB of paths
         invoker = FakeInvoker({})
         results = extract_with_ast_grep(
-            files, package=".", repo_root=tmp_path, sg_bin="sg", _invoker=invoker,
+            files,
+            package=".",
+            repo_root=tmp_path,
+            sg_bin="sg",
+            _invoker=invoker,
         )
         assert len(invoker.calls) > 1
         for call in invoker.calls:
@@ -537,7 +643,9 @@ class TestArgvBatching:
     def test_small_batch_is_one_invocation(self, tmp_path):
         files = [tmp_path / "a.ts", tmp_path / "b.ts"]
         invoker = FakeInvoker({})
-        extract_with_ast_grep(files, package=".", repo_root=tmp_path, sg_bin="sg", _invoker=invoker)
+        extract_with_ast_grep(
+            files, package=".", repo_root=tmp_path, sg_bin="sg", _invoker=invoker
+        )
         assert len(invoker.calls) == 1
 
     def test_e2big_is_reported_as_argv_too_long(self, tmp_path, monkeypatch, caplog):
@@ -547,6 +655,8 @@ class TestArgvBatching:
         monkeypatch.setattr(ag.subprocess, "run", _raise)
         f = _ts_file(tmp_path)
         with caplog.at_level(logging.WARNING, logger=_LOGGER):
-            results = extract_with_ast_grep([f], package=".", repo_root=f.parent, sg_bin="sg")
+            results = extract_with_ast_grep(
+                [f], package=".", repo_root=f.parent, sg_bin="sg"
+            )
         assert f not in results
         assert any("argument list too long" in m.lower() for m in _warnings(caplog))

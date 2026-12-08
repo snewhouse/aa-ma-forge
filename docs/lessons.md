@@ -5,6 +5,10 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ---
 
+## L-083 (2026-12-08) — I pushed a plan archive to main after a filtered test run, and main CI went red
+**Pattern:** after `/archive-aa-ma p1-untrusted-repo-hardening` moved the plan to `.claude/dev/completed/`, I ran `pytest -k 'active or canonical or aa_ma_share or doc'` and pushed. `tests/render/test_phantom_edge.py::test_sigil_bearing_completed_plans_are_the_named_set` pins the set of sigil-bearing completed plans, and the `-k` filter never selected it; main CI failed on the archive commit (cc45c179).
+**Rule:** before pushing anything that adds, moves or removes files the tests read (an archived plan, a renamed skill or reference, a fixture), run the full `uv run pytest`, not a `-k` subset; a keyword filter picks tests by name, not by the files they read. Archiving a plan whose §13 has sigil edges also means naming it in that test.
+
 ## L-082 (2026-12-07) — My RED tests shared a commit with the fix, so git could not prove tests-first
 **Pattern:** in p1 M2 I ran each sub-step's RED tests, watched them fail, implemented, and then committed tests and implementation together (2.1–2.5). The §6.8 tdd-sequence auditor returned CRITICAL: the first `tests/` and first `claude-code/` commit were the same commit, and the RED evidence existed only in Result Logs I wrote myself. Ste disputed the finding but adopted the rule below.
 **Rule:** during AA-MA execution, commit the RED tests on their own (`test(...): RED for …`, noting they fail until the next commit) before the implementation commit, so the order is in git and not only in my Result Log.

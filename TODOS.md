@@ -231,7 +231,7 @@ Then replace step 1's advisory sentence with a pointer to the script and re-run 
 - `hooks/aa-ma-commit-drift.sh`.
 
 One shared guard in `hooks/lib/aa-ma-parse.sh` would cover them all.
-**Why:** a repo can commit `<task>-provenance.log` as a link to `~/.bashrc`. The appended line carries repo-controlled text (the milestone heading), so the next shell start runs it. Found by the background security review of the fence 3 commit (de3f390, 2026-10-13). **Effort:** S · **Priority:** P1
+**Why:** a repo can commit `<task>-provenance.log` as a link to `~/.bashrc`. The appended line carries repo-controlled text (the milestone heading), so the next shell start runs it. Found by the background security review of the fence 3 commit (de3f390, 2026-10-13). **Effort:** S · **Priority:** P1 — **Done 2026-12-07** (p1-untrusted-repo-hardening M2, merge 5e913f39: all 24 append sites go through `aa_ma_safe_append` in `hooks/lib/aa-ma-log.sh`, which refuses a symlink component, `..` or a path outside the root; `tests/test_append_sites.py` pins 0 raw `>>` appends)
 
 ### Fence 3 (TESTS_VERIFIED) follow-ups from the M9 §6.6 review
 **What:**
@@ -424,7 +424,19 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 
 ### /sole-dev-merge: source the repo's own `aa-ma-footer.sh` only inside aa-ma-forge
 **What:** `sdm_footer` in `sdm.sh` (was the `footer-resolve` chain; re-homed in sole-dev-merge-simplify M2) tries `<toplevel>/claude-code/hooks/lib/aa-ma-footer.sh` in **any** repo and sources it for the auto-fix commit's footer. Check that the repo is aa-ma-forge (plugin manifest name) before taking the repo copy; otherwise use the installed `~/.claude/hooks/lib` link.
-**Why:** §6.8 security review of M1 (INFO, A08). Low risk, because `sdm.sh check` already runs the repo's own pre-commit hooks (repo code) on the branch's files. **Effort:** S · **Priority:** P3
+**Why:** §6.8 security review of M1 (INFO, A08). Low risk, because `sdm.sh check` already runs the repo's own pre-commit hooks (repo code) on the branch's files. **Effort:** S · **Priority:** P3 — resolved by the installed-lib trust entry below: `sdm_footer` now takes only the installed forge's copy.
+
+### Installed-lib trust: never resolve AA-MA code from the working repo
+**What:** the hooks, gate fences and skill snippets sourced `aa-ma-parse.sh` (and ran `uv run` CLIs) from `<toplevel>/claude-code/…` first, so any repo that ships that path ran its own code as the gate.
+**Why:** found by Phase 4.5 Angle 2 of the p1 plan (decided with Ste 2026-12-07). **Effort:** M · **Priority:** P1 — **Done 2026-12-07** (p1-untrusted-repo-hardening M1, merge 2097d5e1: every lib load takes `${CLAUDE_HOME:-~/.claude}/hooks/lib` only, the uv launchers derive the forge root from the installed link, and `tests/test_lib_resolution.py` scans shipped text for repo-tree paths)
+
+### p1 hardening residuals (deferred from M4.3, 2026-12-07)
+**What:**
+- `aa-ma-chart-guard.sh` claim/reclaim still follow a symlinked `.claude/dev/charting/<effort>` dir (the import path prechecks it since M2; claim/reclaim do not).
+- A cwd inside a planted repo symlink makes the hook ROOT its target; a logical-`$PWD` walk (`pwd -L` components checked with `-L`) would refuse it.
+- codemem's plugin-surface scan (`draw/plugin_surface.py`) skips leaf symlinks only: a symlinked `claude-code/`, `claude-code/<top>` or `scripts/lib/aa-ma-install-lib.sh` is followed on every refresh (only regex-matched names reach `plugin_edges`). Refuse when they resolve outside the repo (§6.8 M4 security W4).
+- codemem has two git-env builders, `indexer.SAFE_GIT` (index path) and `safety.safe_git_env()` (history path); fold the first into the second so one helper owns the overrides.
+**Why:** found by §6.8 of p1 M2/M3; each needs a planted symlink or is a refactor, so they were not worth widening M4. **Effort:** S · **Priority:** P2
 
 ### A reusable `secops-ci` template for other repos
 **What:** a drop-in set (security.yml jobs ruff-security / gitleaks / deps, `.gitleaksignore`, `.pip-audit-ignore`, `dependabot.yml`, a pre-commit gitleaks entry) plus a short install note in `Skill(secops)`.
@@ -538,6 +550,7 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **Effort:** M
 **Priority:** P1
 **Depends on:** code-conventions-impact M15.2 (`SAFE_GIT`)
+**Done 2026-12-07** (p1-untrusted-repo-hardening M3, merge 1a74cc20: `codemem.safety.check_git_config` refuses a repo whose own config sets a key outside the allowlist, and every git-history call runs with a scrubbed env, command-scope overrides and `/dev/null` stdin; blame reads HEAD with `--no-textconv`. Tracked symlinks resolving outside the repo are skipped by `discover_files` in M4.1, on `feat/p1-m4-symlinks-closeout`.)
 
 ### codemem positioning after kill Signal 4 fired (2026-10-14)
 

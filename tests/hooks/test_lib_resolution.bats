@@ -177,7 +177,7 @@ _md_fence() {
     printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --project ] && printf "%%s\\n" "$2" > "%s"; shift; done\n' \
         "$WORK/uv-project" > "$WORK/bin/uv"
     chmod +x "$WORK/bin/readlink" "$WORK/bin/uv"
-    run bash -c 'cd "$H/a/b/c" && PATH="$WORK/bin:$PATH" && . "$CLAUDE_HOME/hooks/lib/aa-ma-parse.sh" && aa_ma_gate t.md'
+    run -127 bash -c 'cd "$H/a/b/c" && PATH="$WORK/bin:$PATH" && . "$CLAUDE_HOME/hooks/lib/aa-ma-parse.sh" && aa_ma_gate t.md'
     [ -s "$WORK/uv-project" ]                     # the stub uv ran and saw --project
     proj="$(cat "$WORK/uv-project")"
     [[ "$(cd -P "$proj" && pwd)" != "$(cd -P "$H" && pwd)"* ]] || { echo "project from cwd: $proj" >&2; false; }
@@ -185,4 +185,15 @@ _md_fence() {
     # dir, so with no readlink -f the root is CLAUDE_HOME's parent — fixed, operator-owned,
     # holds no forge, so the launcher fails closed. Pinned so "safe" cannot hide "anywhere".
     [ "$(cd -P "$proj" && pwd)" = "$(cd -P "$CLAUDE_HOME/.." && pwd)" ]
+}
+
+@test "sourced by a relative path with no readlink -f, the forge root survives a later cd (p1 M4.3)" {
+    # _aa_ma_parse_real kept the relative spelling, so _aa_ma_forge_root resolved it against
+    # whatever the cwd was at call time — a hostile repo after a `cd`.
+    mkdir -p "$WORK/bin" "$H/x/hooks/lib"
+    printf '#!/bin/sh\nexit 1\n' > "$WORK/bin/readlink"
+    chmod +x "$WORK/bin/readlink"
+    run bash -c 'cd "$CLAUDE_HOME" && PATH="$WORK/bin:$PATH" && . hooks/lib/aa-ma-parse.sh && cd "$H/x" && _aa_ma_forge_root'
+    [ "$status" -eq 0 ]
+    [ "$output" = "$(cd -P "$CLAUDE_HOME/.." && pwd)" ] || { echo "root: $output" >&2; false; }
 }

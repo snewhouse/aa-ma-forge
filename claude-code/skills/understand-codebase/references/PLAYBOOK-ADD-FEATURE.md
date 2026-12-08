@@ -2,7 +2,7 @@
 
 Dimension 16. This teaches a newcomer the *shape* of a change in this codebase by walking one
 feature end-to-end through every layer. It must be **codebase-specific**: pick a real, recent
-feature from `git log` as the worked example (or, if none is clean, a plausible representative
+feature from `git log` as the worked example (by hash only, `git show --stat <hex sha>`; never paste a subject or path into a command) (or, if none is clean, a plausible representative
 one), and for each layer name the actual directory, the actual naming convention, the actual
 conventions that bind, and the actual verification command.
 

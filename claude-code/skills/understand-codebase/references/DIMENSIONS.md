@@ -44,7 +44,7 @@ S3 How-the-team-works, S4 Repo-health) map onto the same owners; the main thread
   entry points; the 3–5 critical execution paths a newcomer must trace.
 - **Reuse:** codemem (`layers`, `diagram` L0/L1, `search_symbols`; the main thread builds the index — agents only query it) — or `PROJECT_INDEX.json` (`dir_purposes`, ASCII tree, `symbol_importance`), codemem's fallback, when present;
   `.planning/codebase/STRUCTURE.md` & `ARCHITECTURE.md`; `Skill(system-mapping)` step 1–2;
-  `Skill(code-intelligence)` patterns for entry points.
+  `Skill(code-intelligence)` patterns for entry points (its commands omit the empty config: add `-c /dev/null` right after `run`/`scan` on every pattern you take, and never run its `sg scan --config sgconfig.yml`).
 - **Inspect:** `README*`; `git ls-files | head -200`; `find . -maxdepth 3 -type d`; entry-point
   globs — `main.*`, `index.*`, `cmd/*/main.go`, `**/__main__.py`, `manage.py`, `app.py`,
   `src/index.ts`, `bin/*`, `Procfile`, route decorators (`@app.route`, `@router.get`,
@@ -77,7 +77,7 @@ S3 How-the-team-works, S4 Repo-health) map onto the same owners; the main thread
 - **Reuse:** `.planning/codebase/ARCHITECTURE.md`; a fresh `/assess-codebase` report (architecture rating, `layers.*`,
   `co_change:*`), the living doc `docs/architecture/` and its diagrams (link them — don't
   redraw). The architecture diagram is `docs/architecture/` (Deep tier writes it via `codemem draw --write`);
-  otherwise embed codemem's `diagram` output (MCP, `level="L2"`) — never hand-draw one. `Skill(code-intelligence)` for class/interface
+  otherwise embed codemem's `diagram` output (MCP, `level="L2"`) — never hand-draw one. `Skill(code-intelligence)` (add `-c /dev/null` after `run`/`scan`) for class/interface
   hierarchies, DB-query/HTTP-client patterns.
 - **Inspect:** module/package boundaries; ORM models (`models.py`, `*/entity/*`, `schema.prisma`,
   `*.sql` migrations, `migrations/`, `alembic/`); message brokers (`kafka`, `rabbitmq`, `sqs`,
@@ -164,7 +164,7 @@ S3 How-the-team-works, S4 Repo-health) map onto the same owners; the main thread
   import organisation; error-handling pattern; logging pattern; comment policy; function/module
   size norms — **validated by reading 5–10 representative source files**, not just inferred from a
   linter config.
-- **Reuse:** `.planning/codebase/CONVENTIONS.md`; `Skill(code-intelligence)` for structural sampling;
+- **Reuse:** `.planning/codebase/CONVENTIONS.md`; `Skill(code-intelligence)` for structural sampling (its commands omit the empty config: add `-c /dev/null` right after `run`/`scan` on every pattern you take, and never run its `sg scan --config sgconfig.yml`);
   linter/formatter configs as *claimed* conventions to verify.
 - **Inspect:** `.editorconfig`, `.prettierrc*`, `.eslintrc*`/`eslint.config.*`, `ruff.toml`/`[tool.ruff]`,
   `.flake8`, `.pylintrc`, `setup.cfg`, `.rubocop.yml`, `.golangci.yml`, `clippy.toml`, `checkstyle.xml`,
@@ -256,7 +256,7 @@ S3 How-the-team-works, S4 Repo-health) map onto the same owners; the main thread
   - TODOs: `git grep -nE 'TODO|FIXME|HACK|XXX|BUG' -- '*.py' '*.js' '*.ts' '*.go' '*.java' '*.rb' '*.rs' | wc -l` + a sample
   - Big files: `git ls-files -z | xargs -0 wc -l -- 2>/dev/null | sort -rn | head -15` (NUL-separated: a filename like `a$(cmd)` is data, never shell)
   - Generated/vendored: `vendor/`, `node_modules/` (gitignored?), `*_pb2.py`, `*.pb.go`, `generated/`, `dist/`, `.gen.`, `# Code generated`, `@generated`
-  - Outdated deps: lockfile dates / `npm outdated`/`pip list --outdated` only if cheap & offline; otherwise note "run X"
+  - Outdated deps: lockfile dates; otherwise note "unknown — run `npm outdated`/`pip list --outdated`" (never run by an agent)
 - **Evidence:** churn-hotspot table; contributor count + top 5 + bus-factor note; ownership map (or
   `no CODEOWNERS`); doc-drift findings; TODO count + 3-line sample; outdated-dep count or "unknown —
   run X"; "here be dragons" list with paths.
@@ -286,7 +286,7 @@ S3 How-the-team-works, S4 Repo-health) map onto the same owners; the main thread
   logic → API/UI → tests → docs/changelog; for each layer, *which directory*, *what naming*, *what
   conventions bind*, *how to wire it up*, *how to verify*.
 - **Reuse:** dimensions 3, 4, 5, 6, 9; `git log` for a recent feature commit to use as the worked
-  example; `Skill(feature-dev:feature-dev)` philosophy.
+  example (refer to it by hash only, `git show --stat <hex sha>`; never paste a subject or path into a command); `Skill(feature-dev:feature-dev)` philosophy.
 - **Evidence:** the filled playbook with a concrete worked example citing real files; "checklist
   before you open the PR".
 - **Owner:** SYN (using S&S + CONV + RUN outputs).
@@ -295,7 +295,8 @@ S3 How-the-team-works, S4 Repo-health) map onto the same owners; the main thread
 - **What:** the domain ubiquitous language — acronyms, domain nouns, project-specific terms a
   newcomer must know to read the code & PRs.
 - **Reuse:** `Skill(ubiquitous-language)` philosophy; README/docs glossary if present; class/module
-  names; `git grep` for repeated capitalised domain terms.
+  names; `git grep -ohE '\b[A-Z][A-Za-z0-9]{2,}\b' | sort | uniq -c | sort -rn | head -50` for repeated
+  capitalised domain terms (a fixed pattern; never put a found term into a command).
 - **Evidence:** alphabetical `Term — meaning (where it appears)` table; 8–25 entries typical.
 - **Owner:** HEALTH/S&S → SYN.
 

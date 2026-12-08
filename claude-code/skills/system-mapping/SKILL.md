@@ -93,18 +93,18 @@ Grep: pattern="@app.route|@click.command|def main|if __name__"
 **AST-enhanced (preferred when sg available):**
 ```bash
 # Find class definitions structurally
-sg run -p 'class $NAME($$$BASES):' -l python src/
+sg run -c /dev/null -p 'class $NAME($$$BASES):' -l python src/
 
 # Find decorated entry points (Flask/FastAPI)
-sg run -p '@app.route($$$ARGS)
+sg run -c /dev/null -p '@app.route($$$ARGS)
 def $NAME($$$PARAMS):' -l python src/
 
 # Find CLI entry points (Click)
-sg run -p '@click.command($$$)
+sg run -c /dev/null -p '@click.command($$$)
 def $NAME($$$):' -l python src/
 
 # Find all function definitions in a module
-sg run -p 'def $NAME($$$PARAMS):' -l python src/[module]/
+sg run -c /dev/null -p 'def $NAME($$$PARAMS):' -l python src/[module]/
 ```
 
 **Output:**
@@ -154,16 +154,16 @@ Grep: pattern="except|raise|try:" path="src/[module]/"
 **AST-enhanced (preferred when sg available):**
 ```bash
 # Find all callers of a function (structural — catches multiline calls)
-sg run -p 'target_function($$$ARGS)' -l python src/
+sg run -c /dev/null -p 'target_function($$$ARGS)' -l python src/
 
 # Trace async boundaries
-sg run -p 'await $EXPR' -l python src/[module]/
+sg run -c /dev/null -p 'await $EXPR' -l python src/[module]/
 
 # Map error propagation paths
-sg run -p 'raise $EXCEPTION' -l python src/[module]/
+sg run -c /dev/null -p 'raise $EXCEPTION' -l python src/[module]/
 
 # Find all try/except handlers for a specific exception
-sg run -p 'except $TYPE as $VAR:' -l python src/
+sg run -c /dev/null -p 'except $TYPE as $VAR:' -l python src/
 
 # If sg unavailable, fall back to Grep patterns above
 ```
@@ -253,15 +253,15 @@ Grep: pattern="from [module] import|import [module]" path="src/"
 **AST-enhanced (preferred when sg available):**
 ```bash
 # Structural import detection (distinguishes import forms)
-sg run -p 'from $MODULE import $$$NAMES' -l python src/
-sg run -p 'import $MODULE' -l python src/
+sg run -c /dev/null -p 'from $MODULE import $$$NAMES' -l python src/
+sg run -c /dev/null -p 'import $MODULE' -l python src/
 
 # Find who imports a specific module
-sg run -p 'from [module] import $$$' -l python src/
-sg run -p 'import [module]' -l python src/
+sg run -c /dev/null -p 'from [module] import $$$' -l python src/
+sg run -c /dev/null -p 'import [module]' -l python src/
 
 # Find all external API calls (method calls on known clients)
-sg run -p 'self.client.$METHOD($$$ARGS)' -l python src/
+sg run -c /dev/null -p 'self.client.$METHOD($$$ARGS)' -l python src/
 
 # If sg unavailable, fall back to Grep patterns above
 ```
@@ -419,4 +419,4 @@ OUTPUT
 - `Skill(aa-ma-plan-workflow)` - Invokes system-mapping in Phase 3 when triggers match
 - `Skill(impact-analysis)` - Use AFTER system mapping to assess change risk
 - codemem MCP `diagram` / `codemem draw` - Whole-repo structural map, directories down to symbols
-- `Skill(ast-grep)` - For structural code search during flow tracing
+- `Skill(ast-grep)` - For structural code search during flow tracing. In a repo you did not write its commands are unsafe as written: pass only `-c /dev/null` right after `run`/`scan`, never any other `-c`/`--config` (short or long form, e.g. its `sg scan -c sgconfig.yml`), and never run its `sg test`/`sg new` commands

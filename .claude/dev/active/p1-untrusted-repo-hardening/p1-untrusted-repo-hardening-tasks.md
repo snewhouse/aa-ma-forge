@@ -220,11 +220,13 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 ---
 
 ## Milestone 4: Tracked symlinks + close-out
-- Status: PENDING
+- Status: COMPLETE
 - Dependencies: Milestone 3
 - Complexity: 30%
 - Gate: SOFT
 - Audit-Profile: code-only
+- Impact-Explained: docs/spec/aa-ma-specification.md — co-change partner of CHANGELOG/SECURITY; checked: no gate, fence, append or lib-resolution statement changed by M4 (its §6.7 row and fence-4 text still match)
+- Impact-Explained: docs/spec/claude-code-foundations.md — co-change partner; checked: no asset count changed (no skill/agent/hook added or removed), and the understand-/assess-codebase and codebase-onboarding-* rows still describe the agents accurately after the 4.3 wording fixes
 - Acceptance Criteria:
   - AC 4.1: `indexer.discover_files` (git `ls-files` path and rglob fallback) skips tracked links resolving outside `repo_root` without opening the target, dedupes in-repo links, skips dangling links without raising, logs exactly one `codemem: skipped N tracked symlink(s) resolving outside the repo` line when N ≥ 1 and none when N = 0; `build_index` exits 0.
   - AC 4.2: `TODOS.md` gains 3 `**Done 2026-MM-DD**` lines naming merge shas (the two P1 entries + lib trust); `SECURITY.md` contains `aa_ma_append_target_ok`, `check_git_config` and `installed forge`; CHANGELOG `## Unreleased` has a bullet per M1-M4; codemem README and `docs/codemem/install-zero-config.md` document `refresh-commits` exit 2; `docs/adr/NNNN-stamp-allows-overridden-git-keys.md` exists.
@@ -232,21 +234,21 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 - Close-out: PR squash-merge, main CI green, then `scripts/install.sh`.
 
 ### Sub-step 4.1: `discover_files` skips outward tracked links
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: None
 - Acceptance Criteria: AC 4.1 — in `tests/codemem/test_indexer.py`: tracked `x.py -> <tmp outside>/evil.py` skipped and never opened (spy on read); `y.py -> src/real.py` yields `src/real.py` once; dangling link skipped without raising; `rglob_fallback_skips_outward_link` passes; one stderr count line when N ≥ 1, none when N = 0; `build_index` exits 0.
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED committed alone (aaca7842, L-082): 3 failed (outward link indexed; rglob fallback indexed it; build opened the outside target). GREEN: `indexer.discover_files` (ls-files path and rglob fallback, which now resolves too) drops any candidate whose resolved path is not under `repo_root` before anything opens it (resolve() names the target without reading), dedupes in-repo links (resolved path set), skips dangling/missing via `is_file()`, and logs exactly one `codemem: skipped N tracked symlink(s) resolving outside the repo` warning when N ≥ 1 (none at 0). Tests: outward skipped + inward once + dangling ignored + one line; no line at N=0; rglob fallback; build_index with a spy on Path.open/read_bytes/read_text never touches the outside target and indexes ≥ 2 files. `views._tracked` (other git_tracked_files caller) already filters `is_relative_to` and reads names only — unchanged. tests/codemem 1178 passed; `pytest -m perf` 4 passed. Test file reformatted for the touched-file format check (one pre-existing lambda → def). Commit uses [security-bypass] for the pre-existing annotated S608 sites in indexer.py.
 
 ### Sub-step 4.2: Docs, ADR and handover archive
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 4.1
 - Acceptance Criteria: AC 4.2 — `grep -cE '\*\*Done 2026-[0-9]{2}-[0-9]{2}\*\*' TODOS.md` increases by 3 (entries at `TODOS.md:217`, `:524`, plus a lib-trust line) with merge shas; `SECURITY.md:70` rewritten (trust boundary, residuals incl. Edit/Write note) containing `aa_ma_append_target_ok`, `check_git_config`, `installed forge`; CHANGELOG `## Unreleased` bullets for M1-M4; `claude-code/codemem/README.md` and `docs/codemem/install-zero-config.md` document `refresh-commits` exit 2; `docs/adr/NNNN-stamp-allows-overridden-git-keys.md` created; handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` archived.
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. TODOS Done count 1→4 (+3: append-symlink entry → M2 5e913f39; codemem git isolation → M3 1a74cc20 + M4.1 note; new installed-lib trust entry → M1 2097d5e1; sdm_footer P3 entry marked resolved). SECURITY.md: :70 paragraph adds tracked-symlink skip + check_git_config/unsafe_repo paragraph (refresh-commits, owners refresh, symbol_history; draw HEAD isolated env); new "Working in a repo you do not trust" section (installed forge, aa_ma_append_target_ok/safe_append, trusted_toplevel, trust boundary, 4 residuals incl. Edit/Write). CHANGELOG Unreleased ### Security: 4 bullets M1–M4 (incl. CLAUDE_HOOK_LOG `..` refused). codemem README + install-zero-config document refresh-commits exit 2 with the real stderr line (cli.py:180). ADR-0028 + INDEX row. Handovers p1-hardening-plan and p1-execute-m1 archived to .claude/handovers/done/ with Closed line (gitignored). Doc tests: 168 passed, 1 skipped.
 
 ### Sub-step 4.3: Shell-quoting audit of the codebase-analysis skills
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: None
 - Source: §6.8 M1 rounds 2-3 (Ste, 2026-12-07). Two pre-existing CRITICALs (xargs into `sh -c`; single-quoted repo paths with no `'` rule) were found one per round in `claude-code/agents/codebase-onboarding-*.md` and `claude-code/skills/{understand,assess}-codebase/**`. A whole-surface audit replaces the one-per-round pattern.
@@ -261,4 +263,4 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
     - Make `_aa_ma_parse_real` absolute at source time in the no-readlink branch.
     - Consolidate or pin the 5 prose copies of the quote-exclusion rule.
     - `run -127` for the BW01 warning in test_lib_resolution.bats.
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. Inventory (read-only agent): 6 UNSAFE + 2 adjacent rows on the analysis surface; none of xargs -I / find -exec sh -c / eval / unquoted $(git) in scope. RED c29f1486 (L-082). Fixes: PROS-CONS-RUBRIC xargs -0 + `--`; health agent tag via "$(git describe --tags --abbrev=0)"..HEAD, dirs/test files via Glob/Read; conventions + DIMENSIONS fixed git grep pattern; synthesizer/DIMENSIONS/PLAYBOOK-ADD-FEATURE commit by hex sha only; understand SKILL changed-since quoted + [0-9a-f]{12} shape check; PLAYBOOK-CONTRIBUTE sg exclusion; DEEPDIVE fixed globs; repo tooling (npm outdated, pytest, "verified by running") no longer run by agents; assess-codebase "not passed; record it as not_run". Scanners: tests/test_shell_quoting.py (xargs without NUL, find -exec sh -c, bare repo values, repo tooling, prose pins, 5 quote-rule copies pinned to the same exclusion set); QUOTE_EACH_RE widened to single[- ]quot with ±2-line window. Bats: tests/hooks/test_shell_quoting.bats runs the doc-extracted commands against a hostile repo (quote/option/$( names, $(touch${IFS}M) tag) — self-test proves the bare-tag payload runs. Carry-ins: pre-compact worktree list env -u GIT_DIR/GIT_WORK_TREE; predicted-vs-actual cd -P; _aa_ma_parse_real absolutised at source time; run -127 (BW01 gone). DEEPDIVE-TEMPLATES got a TOC (touched allowlisted ref) and left TOC_ALLOWLIST. Deferred to TODOS P2: chart-guard claim/reclaim through symlinked charting dir, cwd in planted symlink, SAFE_GIT→safe_git_env merge. Evidence: pytest 3556 passed + prompt_size 63 passed; bats 1..974 0 not ok; shellcheck clean.

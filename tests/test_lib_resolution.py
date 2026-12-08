@@ -55,9 +55,21 @@ XARGS_SH_RE = re.compile(r"\bxargs\b[^|]*\b(?:ba)?sh\s+-c\s+(['\"]).*?\{\}.*?\1"
 # data holds a `'`: `'m'$(cmd)'.py'` runs cmd. So a "single-quote each … path" instruction
 # must name the `'` exclusion (understand-codebase/SKILL.md's rule), and a repo command is
 # never handed over in double quotes (`--cmd "<command>"` expands before the gate sees it).
-QUOTE_EACH_RE = re.compile(r"single-quote each", re.IGNORECASE)
+# Any single-quoting rule ("single-quote each", "goes in single quotes", "single quotes"); the
+# `'` exclusion may sit up to 2 lines away (p1 M4.3: the rule wraps in understand SKILL.md).
+QUOTE_EACH_RE = re.compile(r"single[- ]quot", re.IGNORECASE)
+QUOTE_WINDOW = (
+    2  # lines either side the exclusion may sit (shared with test_shell_quoting)
+)
 DOUBLE_QUOTED_CMD_RE = re.compile(r'--cmd\s+"')
 COMMENT_RE = re.compile(r"^\s*#")
+
+
+def near(lines: list[str], i: int, needle: str) -> bool:
+    """True when ``needle`` occurs within QUOTE_WINDOW lines of line index ``i``."""
+    return any(
+        needle in x for x in lines[max(0, i - QUOTE_WINDOW) : i + QUOTE_WINDOW + 1]
+    )
 
 
 def repo_tree_lookups(text: str) -> list[tuple[int, str]]:
@@ -115,10 +127,11 @@ def xargs_into_shell(text: str) -> list[tuple[int, str]]:
 def unsafe_repo_data_quoting(text: str) -> list[tuple[int, str]]:
     """Lines telling the agent to single-quote repo data without the `'` exclusion, or to
     pass a repo command in double quotes."""
+    lines = text.splitlines()
     return [
-        (n, line)
-        for n, line in enumerate(text.splitlines(), 1)
-        if (QUOTE_EACH_RE.search(line) and "`'`" not in line)
+        (i + 1, line)
+        for i, line in enumerate(lines)
+        if (QUOTE_EACH_RE.search(line) and not near(lines, i, "`'`"))
         or DOUBLE_QUOTED_CMD_RE.search(line)
     ]
 
@@ -251,9 +264,13 @@ def test_uv_run_scanner_reports_fixture_lines() -> None:
 def test_quoting_scanner_reports_fixture_lines() -> None:
     fixture = (
         "`codemem query` (single-quote each repo path you pass) with `layers`\n"  # 1: hit
-        "single-quote each path; one containing `'`, `$` or a backtick is not passed\n"  # 2: ok
-        'aa-ma-analysis run --repo <path> --cmd "<command>"\n'  # 3: hit
-        "aa-ma-analysis run --repo . --cmd '<c>' [--cmd …]\n"  # 4: ok
-        "Single-Quote Each name\n"  # 5: hit (case)
+        'aa-ma-analysis run --repo <path> --cmd "<command>"\n'  # 2: hit
+        "Single-Quote Each name\n"  # 3: hit (case)
+        "each goes in single quotes\n"  # 4: hit (no exclusion within 2 lines)
+        "\n\n"  # 5-6
+        "single-quote each path; one containing `'`, `$` or a backtick is not passed\n"  # 7: ok
+        "aa-ma-analysis run --repo . --cmd '<c>' [--cmd …]\n"  # 8: ok
+        "(repo-sourced: single quotes, and one\n"  # 9: ok (exclusion on the next line)
+        "containing `'`, `$` or a backtick is not passed)\n"  # 10
     )
-    assert [n for n, _ in unsafe_repo_data_quoting(fixture)] == [1, 3, 5]
+    assert [n for n, _ in unsafe_repo_data_quoting(fixture)] == [1, 2, 3, 4]

@@ -12,8 +12,8 @@ For each axis: **Strong / OK / Weak / Unknown**, plus a one-line evidence-cited 
 | # | Axis | Strong looks like | Weak looks like | Evidence to cite |
 |---|---|---|---|---|
 | 1 | **Architecture clarity** | Named, consistent pattern; clear layer boundaries; new code obviously goes somewhere | "Big ball of mud"; circular deps; no obvious place for new code | the pattern name + codemem `layers` / `diagram` (or `PROJECT_INDEX.json` dir purposes, codemem's fallback) + any `import` cycles found |
-| 2 | **Modularity / coupling** | Small focused modules; dependency direction respected; few god-files | A handful of 1000+-line files do everything | `git ls-files | xargs wc -l | sort -rn | head`; fan-in/fan-out from the index |
-| 3 | **Test safety net** | Fast suite runs in seconds; meaningful coverage; CI gates on it | Few/no tests; coverage unknown; tests don't run | test-file count vs source-file count; `pytest`/`go test` runs; coverage % if available; CI test step |
+| 2 | **Modularity / coupling** | Small focused modules; dependency direction respected; few god-files | A handful of 1000+-line files do everything | `git ls-files -z | xargs -0 wc -l -- | sort -rn | head`; fan-in/fan-out from the index |
+| 3 | **Test safety net** | Fast suite runs in seconds; meaningful coverage; CI gates on it | Few/no tests; coverage unknown; tests don't run | test-file count vs source-file count; the test command's status from the currency check (`onboarding.json`, `aa-ma-analysis run`; an agent never runs it); coverage % if available; CI test step |
 | 4 | **Build / run ergonomics** | `git clone && make dev` just works; devcontainer; documented | Undocumented; many manual steps; "works on my machine" | the actual quick-start commands; presence of `Makefile`/`docker-compose`/`.devcontainer` + README setup section quality |
 | 5 | **Dependency health** | Recent, pinned, scanned (Dependabot/Renovate + audit in CI) | Many years-old deps; no lockfile; no scanning; known CVEs | lockfile presence & age; `dependabot.yml`/`renovate.json`; `pip-audit`/`npm audit`/`govulncheck` in CI; outdated count |
 | 6 | **Documentation quality** | README + ARCHITECTURE + ADRs + inline docstrings, all current | Stale README; no architecture doc; no ADRs; drift everywhere | `Skill(doc-drift-detection)` findings; ADR count; docstring sampling; README last-modified vs code |
@@ -60,7 +60,7 @@ neither pristine nor dumpster fires; say where on the spectrum this one sits and
 | … | | |
 
 ### Pros
-- **Reproducible dev env** — `make dev` + `.devcontainer/devcontainer.json`; README "Getting started" is accurate (verified by running it).
+- **Reproducible dev env** — `make dev` + `.devcontainer/devcontainer.json`; README "Getting started" is accurate (currency check: verified).
 - **Strict typing enforced** — `mypy --strict` in CI (`.github/workflows/ci.yml:42`); sampled files all type-clean.
 - **Conventional Commits + automated CHANGELOG** — `release-please-config.json`; `git log` confirms.
 

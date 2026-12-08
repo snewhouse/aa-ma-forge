@@ -31,7 +31,7 @@ current repo.
 **Behaviour (M1):**
 1. Discovers tracked files via `git ls-files` (respects `.gitignore`).
 2. Dispatches `.py` to the stdlib `ast` parser; everything else
-   (TypeScript, Go, Rust, Java, Ruby, Bash) batched via one `sg scan`
+   (TypeScript, Go, Rust, Java, Ruby, Bash) batched via one `sg scan --config /dev/null`
    per language.
 3. Bulk-inserts `files` / `symbols` / `edges` with
    `PRAGMA foreign_keys = OFF` toggled around the transaction;

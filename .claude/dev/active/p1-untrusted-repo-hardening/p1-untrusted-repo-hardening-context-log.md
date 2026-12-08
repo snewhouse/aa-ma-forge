@@ -184,3 +184,18 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
 - Tests: pytest 3609 (fence 3); bats 973/0; perf rc 0; lint-imports 9/0.
 - Skills used: execute-aa-ma-milestone, impact-analysis, plan-verification (Angle 3 on the PROTOTYPE delta), verify-impl (5 + 2 + 1 agents), double-check. Lessons applied: L-082 (RED committed separately — tdd auditor PASS), L-080/L-081 (agent claims re-verified: matrix re-run, marker files checked). Slips recorded: one `--no-verify` attempt (denied, redone with hooks), one package-wide ruff format (reverted before commit).
 - Next: close-out (PR, CI, squash-merge with Ste's go-ahead, install.sh), then Milestone 4 (tracked symlinks + close-out).
+
+## [2026-12-07] M4 Contract clarification — Sub-step 4.3 files
+- Sub-step 4.3 (shell-quoting audit + M2 carry-ins) was added to tasks.md from M1 §6.8 after the plan's M4 Contract was written, so §6.3 listed its 22 files UNPREDICTED. They are planned work: added as Contract rows (impact-gate.md: "add the row if it was planned work"). ADR placeholder NNNN resolved to 0028 (+ INDEX.md row).
+- Deferred residuals (chart-guard claim/reclaim via symlinked charting dir; cwd inside a planted symlink; codemem SAFE_GIT → safe_git_env merge) recorded in TODOS.md P2, not fixed in M4.
+
+## [2026-12-08] M4 Contract clarification — §6.8 remediation files
+- ast_grep.py + its test (r1 CRITICAL, Ste: fix in M4) and the shipped sg instruction files (r2 CRITICAL, Ste: all shipped sg lines + pin) added as Contract rows; they are accepted §6.8 scope, not drift.
+
+## [2026-12-08] GATE APPROVAL: Milestone 4: Tracked symlinks + close-out
+- Gate: SOFT
+- Approved by: Ste
+- Criteria verified: 9/9 rows (7 Verified, 2 Partially verified — accepted)
+- Evidence: TESTS_VERIFIED passed=3628; IMPACT_VERIFIED unexplained=0; DIAGRAM_VERIFIED 64/64; eng gate PASS; bats 1..975 0 not ok; §6.8 rounds 1–4, 0 open CRITICAL; double-check report .claude/reports/double-check/2026-12-08T081930Z-p1-untrusted-repo-hardening-milestone-4.md
+- Accepted gaps: prose-only quoting classes pinned statically (no bats case); deny-list scanner limits; log-once deviation from AC 4.1 per-call wording (§6.8 W1). Round-3 CRITICAL (external bare-sg skill routing) fixed under the round-2 "all shipped sg lines" decision, disclosed at the gate.
+- Decision: APPROVED

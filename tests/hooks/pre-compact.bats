@@ -290,6 +290,16 @@ EOF
     printf '%s' "$output" | jq -e --arg w "$WT" '.systemMessage | contains("CHECKPOINT") and contains($w) and contains("git worktree remove")' >/dev/null
 }
 
+@test "an inherited GIT_DIR never replaces ROOT's worktree list (main still untouched; p1 M4.3)" {
+    _main_and_worktree
+    git init -q -b main "$BATS_TMP/other"   # no linked worktrees: its list would clear the guard
+    cd "$MAIN"
+    _run_with_cwd "$MAIN" GIT_DIR="$BATS_TMP/other/.git"
+    [ "$status" -eq 0 ]
+    [ -z "$(git -C "$MAIN" status --porcelain)" ]
+    printf '%s' "$output" | jq -e --arg w "$WT" '.systemMessage | contains($w)' >/dev/null
+}
+
 @test "(iii) a single checkout with no linked worktree → CHECKPOINT appended there, stdout empty" {
     MAIN="$BATS_TMP/main"
     "$FIXTURE" "$MAIN/.claude/dev/active" 1 plain

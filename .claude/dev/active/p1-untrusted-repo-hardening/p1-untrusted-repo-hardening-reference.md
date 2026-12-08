@@ -65,6 +65,15 @@ Hardlinks (link count > 1) are not refused (`# ponytail:` ceiling). [valid: 2026
 - Every codemem git subprocess (safety, GitMiner, views, incremental, indexer, gitutil) and `aa_ma.gitutil` / `stamp.run_git` pass `stdin=DEVNULL`; `_module_configs` (twinned verbatim, AST-pinned) refuses a symlinked `modules/`, symlinked dirs or configs, non-regular configs and unreadable dirs. [valid: 2026-12-07]
 - Known limit: submodule `config.worktree` files are neither scanned nor link-checked (pre-existing; inert because no codemem/stamp git call enters a submodule). Revisit if one ever does. [valid: 2026-12-07]
 
+### M4 Outcomes (facts for close-out / archive)
+
+- `indexer.discover_files` drops candidates whose resolved path is outside `repo_root` (both ls-files and rglob branches filter by name before `resolve()`), dedupes in-repo links, and warns once per (repo, count) per process (`_WARNED_OUTSIDE`). [valid: 2026-12-08]
+- codemem's only ast-grep scan (`parser/ast_grep.py:_invoke_sg`) passes `--config os.devnull` and `stdin=DEVNULL`; ast-grep 0.42.1 has no other config discovery path (§6.8 r2 probe). The flag must follow the subcommand (`sg run -c /dev/null …`). [valid: 2026-12-08]
+- Every shipped `sg`/`ast-grep` instruction carries the empty config, and text routing to the declared-external `code-intelligence` / `ast-grep` skills carries the caveat; pinned by `tests/test_shell_quoting.py` (also: xargs NUL, find -exec sh -c, bare repo values, repo tooling, quote-exclusion copies). Behavioural backstop: `tests/hooks/test_shell_quoting.bats`. [valid: 2026-12-08]
+- understand-codebase Step 0 runs `aa-ma-analysis stamp` as a safety probe in every tier; any non-zero → no git in the tree, and the no-git state is put in every Explore/worker prompt. [valid: 2026-12-08]
+- Quoting helper SSoT: `QUOTE_EACH_RE`, `QUOTE_WINDOW`, `near()` in `tests/test_lib_resolution.py`. [valid: 2026-12-08]
+- Residuals in TODOS P2: chart-guard claim/reclaim via symlinked charting dir; cwd in a planted symlink; SAFE_GIT → safe_git_env merge; plugin_surface follows symlinked dirs. [valid: 2026-12-08]
+
 ### Python API (new in M3): `codemem.safety`
 
 Module `packages/codemem-mcp/src/codemem/safety.py`. codemem cannot import `aa_ma` (codemem-mcp declares no `aa_ma` dependency; `.importlinter` contract 4 forbids `aa_ma → codemem`); twin plus parity test. [valid: 2026-12-07]

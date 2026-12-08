@@ -312,28 +312,28 @@ defer pprof.StopCPUProfile()
 
 ### Technique 0: AST-Based Code Tracing
 
-When `sg` (ast-grep) is available, use structural search for precise code tracing:
+When ast-grep is available, use structural search for precise code tracing. Always pass `-c /dev/null`: without it `sg` loads the repo's own `sgconfig.yml`, which can name a library to load.
 
 ```bash
 # Trace all exception raise/catch patterns
-sg run -p 'raise $EXCEPTION' -l python src/
-sg run -p 'except $TYPE as $VAR:' -l python src/
+sg run -c /dev/null -p 'raise $EXCEPTION' -l python src/
+sg run -c /dev/null -p 'except $TYPE as $VAR:' -l python src/
 
 # Find all assignments to a variable (track state mutations)
-sg run -p '$TARGET = $VALUE' -l python src/module/
+sg run -c /dev/null -p '$TARGET = $VALUE' -l python src/module/
 
 # Map async call chains (find all await expressions)
-sg run -p 'await $EXPR' -l python src/
+sg run -c /dev/null -p 'await $EXPR' -l python src/
 
 # Find all callers of a suspect function
-sg run -p 'suspect_function($$$ARGS)' -l python src/
+sg run -c /dev/null -p 'suspect_function($$$ARGS)' -l python src/
 
 # Find all error handler paths
-sg run -p 'except $TYPE:
+sg run -c /dev/null -p 'except $TYPE:
     $$$BODY' -l python src/
 
 # Trace decorator usage (find wrapped functions)
-sg run -p '@$DECORATOR
+sg run -c /dev/null -p '@$DECORATOR
 def $NAME($$$):' -l python src/
 ```
 
@@ -341,7 +341,7 @@ def $NAME($$$):' -l python src/
 - Multiline patterns (function calls spanning lines)
 - Structural patterns (all try/except, all async/await)
 - Precise matching (function calls vs string mentions)
-- If `sg` is unavailable, fall back to Grep + manual verification
+- If ast-grep is unavailable, fall back to Grep + manual verification
 
 ### Technique 1: Binary Search Debugging
 

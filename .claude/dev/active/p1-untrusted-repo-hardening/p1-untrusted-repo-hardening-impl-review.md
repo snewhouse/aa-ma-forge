@@ -301,3 +301,53 @@ code-reviewer: 0 CRITICAL / 4 WARNING / 3 INFO; automated security review (secur
 - [INFO] views timeout test now asserts the timeout argument; `config.worktree` in submodules recorded as a known limit (reference.md).
 RED f9490340 (3 + contract failing) → fixes 63660710; parity/draw/contract/stamp 226 passed; twins byte-identical.
 Review closed here: four rounds, each finding narrower edge cases of the same two mechanisms (stdin, module walk), now both covered by mutation-checked tests; remaining INFOs are recorded limits.
+
+# Impl Review Report: p1-untrusted-repo-hardening / Milestone 4 (Tracked symlinks + close-out)
+
+## Summary (round 1 — window 1a74cc20..ad676f0f, Audit-Profile: code-only, budget normal)
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 1 | 5 | 6 | BLOCKED |
+| security-auditor | 1 | 4 | 4 | BLOCKED |
+| tdd-sequence-auditor | 0 | 0 | 1 | PASS |
+| context7-evidence-auditor | 0 | 0 | 0 | PASS |
+| future-proofing-auditor | 0 | 2 | 4 | PASS_WITH_WARNINGS |
+| TOTAL | 2 | 11 | 15 | BLOCKED |
+
+## Findings and dispositions (round 1)
+
+- **CRITICAL (code-reviewer) — two copies of the quoting checker.** Fixed: `QUOTE_EACH_RE`, `QUOTE_WINDOW`, `near()` live in `tests/test_lib_resolution.py`; `tests/test_shell_quoting.py` imports them (ae5001d2). Also covers future-proofing W2 and code-reviewer W3 (magic window).
+- **CRITICAL (security, pre-existing, inside p1 scope) — codemem `sg scan` loaded the repo's `sgconfig.yml` and dlopened its `customLanguages.*.libraryPath`.** Reproduced by the lead (ast-grep 0.42.1: default rc 79 with marker written; `-c /dev/null` rc 0, no marker). Ste: **Accept — fix in M4**. RED fe8c6343 (`test_repo_sgconfig_is_never_loaded`: missing-library config must not stop parsing) → GREEN e21337e1 (`--config os.devnull`, `stdin=DEVNULL`). Live: `codemem build` on the PoC repo — no marker, TS symbol indexed.
+- code-reviewer W1 (skip warning on every freshness query) and W2 (rglob resolved every file): fixed RED 9bef4492 → GREEN ae5001d2 (once per (repo, count); filter by name before resolve, as the ls-files branch).
+- code-reviewer W4 (docstring pointer) and W5 (SQ placeholder accepted any `'` nearby): fixed ae5001d2 (full EXCLUSION set required).
+- future-proofing W1 (hex length hardcoded): `HEX_GUARD` built from `aa_ma.analysis.models.HEX12` (ae5001d2). INFO: SECURITY names `GIT_OVERRIDES` instead of copying its keys (ae5001d2). INFO "24 sites": dated M2 record, kept.
+- security W1–W4 — Ste: **fix all 4 in M4**. W1 legacy dir name never passed to a shell (Glob/Read; `fresh` not run on one); W2 `--end-of-options` + bats tag `--output=pwn` (reproduced before the fix: `zzz..HEAD` created); W3 understand-codebase stops when `stamp` exits 2; W4 SECURITY symlink claim narrowed + TODOS P2 for `plugin_surface` dir links. RED fe8c6343 → GREEN e21337e1.
+- security INFO: `sg run` in PLAYBOOK-CONTRIBUTE now `-c /dev/null`; pva fsmonitor folded into the widened SECURITY residual. The global "prefer `sg`" rule lives in Ste's `~/.claude/CLAUDE.md` (not shipped) — raised to Ste.
+- tdd INFO (GREEN relaxed the RED scanner for `<hex …>`): **Disputed** — the exemption clears only text the fix itself introduced (`git show --stat <hex sha>`), none of the 6 inventoried unsafe sites; a fixture line pins it; hex-only values cannot carry shell syntax.
+- code-reviewer INFOs accepted as documented gaps: XARGS_NO_NUL_RE first-stage/source limits (deny-list by design); unquoted `$(git …)` in argv has a prose pin, no scanner (not re-parsed for `$(`); changed-since stamp and sg exclusion are prose rules with static pins only; log wording pinned by AC 4.1; `env -u` copies folded into the TODOS P2 SAFE_GIT merge.
+
+## User Override Decisions (round 1)
+
+- sg sgconfig CRITICAL: Accept — fix in M4 (Ste, 2026-12-08).
+- Security W1–W4: fix all 4 in M4 (Ste, 2026-12-08).
+
+## Round 2 (focused; scope ad676f0f..e21337e1; code-reviewer + security-auditor)
+
+- code-reviewer: 0 CRITICAL, 3 WARNING, 3 INFO. Fixed ba1a9683: stamp-exit-2 stop moved to the top of Step 0 for every tier (it sat in the Standard/Deep onboarding.json list, after Phase 0's git calls); option-tag bats case asserts status and no `fatal`; stale test comment removed. INFOs noted (format churn in test_ast_grep_parser.py forced by the touched-file hook — next time a separate `style:` commit; tests→tests import acceptable for one helper; `_WARNED_OUTSIDE` has no reset hook, no test needs one).
+- security-auditor: 1 CRITICAL, 0 WARNING, 6 INFO. Verified the codemem fix is sufficient (no env var, alternate filename or other discovery path; `-c /dev/null` defeats `.yml`/`.yaml`, `SG_CONFIG`, `AST_GREP_CONFIG`, `.ast-grep/`). **CRITICAL: the analysis agents (and system-mapping, debugging-strategies, agent-teams) told agents to run bare `sg` in the target.** Ste: **all shipped sg lines + pin**. RED 973e2108 (`test_no_shipped_sg_without_an_empty_config`, 38 hits) → GREEN 2ce72fe8 (26 commands `-c /dev/null`, prose `sg -c /dev/null`, SECURITY line, ast-grep `--` claim corrected; touched agent-teams references gained TOCs). INFO PATH-relative `ast-grep` lookup: trusted operator config, out of threat model — noted.
+
+## User Override Decisions (round 2)
+
+- sg in shipped skills CRITICAL: fix all shipped sg lines + pin (Ste, 2026-12-08).
+
+## Round 3 (focused; scope ba1a9683..3c4f25d4; security-auditor)
+
+- 1 CRITICAL, 2 WARNING, 2 INFO. Verified with ast-grep 0.42.1: `sg run -c /dev/null -p … -l python src/` is valid (flag must follow the subcommand; `sg -c …` is rejected, exit 2). **CRITICAL: shipped text routed agents to the declared-external `code-intelligence` / `ast-grep` skills, whose bodies are bare `sg` (one runs `sg scan --config sgconfig.yml` on purpose).** Covered by Ste's round-2 decision ("all shipped sg lines + pin" — the referring text is shipped). RED 3ee37b4f → GREEN 9352acbe: every referring line on the analysis surface and in system-mapping carries the caveat (pinned: `test_external_sg_skills_carry_the_empty_config_caveat`); SECURITY says the external bodies are unchanged.
+- W1 pin missed `ast-grep run|scan`, `sg -p`, `sg --pattern`: regex widened with fixtures (no live instance). W2 Step 0 probe could fail open (exit 2 also = uv/usage/not-a-repo): Step 0 now defines `AA_MA_ROOT`, stops on exit 2 with `refused:`, and runs no git command when the probe cannot run; the not-a-git-repo row agrees. INFO prose `sg -c /dev/null` → `sg run -c /dev/null`. INFO planning-flow `Skill(ast-grep)` refs (operational-constraints, ops-mode, PHASE_3_RESEARCH) run in the operator's own repos: out of threat model, not changed.
+- Repo lint also caught a bare `! cmd` in the new bats case (never fails a bats test): now `run !` (3ee37b4f).
+
+## Round 4 (final focused; scope 3c4f25d4..34777dc5; security-auditor)
+
+- 0 CRITICAL, 2 WARNING, 2 INFO. W1 the Step 0 no-git state did not reach Explore agents / Deep workers (and the Provenance rev-parse, Quick step 3 ran git unconditionally): fixed — Step 0 puts "run no git command" in every Explore and worker prompt, the git steps are conditional on probe exit 0, and each codebase-onboarding agent honours the line. W2 system-mapping's `Skill(ast-grep)` caveat missed its `sg scan -c sgconfig.yml` / `sg test` / `sg new` forms: reworded (only `-c /dev/null`, no other `-c`/`--config`, never `sg test`/`sg new`). INFO SECURITY qualified to "on the analysis surface and in system-mapping". INFO descriptive mentions (tier table, Provenance example) send no agent anywhere: no change. RED 8b95b286 → GREEN (this commit's predecessor).
+- Verdict after round 4: no open CRITICAL; all WARNINGs fixed. §6.8 PASS_WITH_WARNINGS (fixed).

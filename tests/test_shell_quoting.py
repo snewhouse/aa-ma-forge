@@ -134,7 +134,7 @@ def test_prose_only_classes_carry_their_safe_form() -> None:
         ],
         uc / "SKILL.md": [
             HEX_GUARD,  # the changed-since stamp shape
-            "a legacy dir name comes from the repo",  # never passed to fresh/find
+            "A legacy dir name comes from the repo",  # never passed to fresh/find
             "`stamp` exits 2",  # an unsafe repo stops the run
         ],  # the changed-since stamp shape
     }

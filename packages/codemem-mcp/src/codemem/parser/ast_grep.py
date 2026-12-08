@@ -268,6 +268,12 @@ def _invoke_sg(rule_file: Path, files: list[Path], *, sg_bin: str) -> str | None
     cmd = [
         sg_bin,
         "scan",
+        # An empty config: ast-grep otherwise reads the cwd's (the repo's) sgconfig.yml and
+        # dlopens its customLanguages.*.libraryPath (p1 M4 §6.8 security CRITICAL).
+        # ponytail: os.devnull as the config file, verified with ast-grep 0.42; a shipped empty
+        # sgconfig.yml if a platform's sg refuses it.
+        "--config",
+        os.devnull,
         "-r",
         str(rule_file),
         "--json=stream",
@@ -278,6 +284,7 @@ def _invoke_sg(rule_file: Path, files: list[Path], *, sg_bin: str) -> str | None
         result = subprocess.run(  # noqa: S603  # why: sg binary resolved by the caller; argv is our rule file + file paths, no shell
             cmd,
             capture_output=True,
+            stdin=subprocess.DEVNULL,
             text=True,
             check=False,
         )

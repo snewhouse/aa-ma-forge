@@ -434,6 +434,7 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 **What:**
 - `aa-ma-chart-guard.sh` claim/reclaim still follow a symlinked `.claude/dev/charting/<effort>` dir (the import path prechecks it since M2; claim/reclaim do not).
 - A cwd inside a planted repo symlink makes the hook ROOT its target; a logical-`$PWD` walk (`pwd -L` components checked with `-L`) would refuse it.
+- codemem's plugin-surface scan (`draw/plugin_surface.py`) skips leaf symlinks only: a symlinked `claude-code/`, `claude-code/<top>` or `scripts/lib/aa-ma-install-lib.sh` is followed on every refresh (only regex-matched names reach `plugin_edges`). Refuse when they resolve outside the repo (§6.8 M4 security W4).
 - codemem has two git-env builders, `indexer.SAFE_GIT` (index path) and `safety.safe_git_env()` (history path); fold the first into the second so one helper owns the overrides.
 **Why:** found by §6.8 of p1 M2/M3; each needs a planted symlink or is a refactor, so they were not worth widening M4. **Effort:** S · **Priority:** P2
 

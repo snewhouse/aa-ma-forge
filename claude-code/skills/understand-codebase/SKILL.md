@@ -90,7 +90,7 @@ Before doing any analysis, detect and **absorb** prior work — do not redo it. 
 | `.planning/codebase/*.md` (gsd-map-codebase output) | Read `STACK.md ARCHITECTURE.md STRUCTURE.md INTEGRATIONS.md CONVENTIONS.md TESTING.md CONCERNS.md` and treat as authoritative for those dimensions; only refresh if stale (compare against `git log -1 --format=%cd`). |
 | `.planning/intel/*.json` (gsd-intel output) | Use `stack.json files.json apis.json deps.json` as fast lookups. |
 | `.claude/reports/assess-codebase/<sha12>[-dirty]/` (`/assess-codebase` output) | Probe only `<sha12>` = `git -C <target> rev-parse HEAD | cut -c1-12` (the stamp's form; the only dir that can be fresh). Absorb only when `aa-ma-analysis fresh --repo <target> <that dir>` exits 0 (this tool's complete, untracked, symlink-free report for the same commit, not dirty). Read `summary.json` (per-dimension ratings with inputs, coverage ledger, metrics) and `findings.jsonl` — drop every finding whose `refutation` is `refuted` (kept there only as an audit trail). Link its `report.md`; Provenance says "absorbed (fresh, sha12 <sha12>)". Any non-zero exit → do not absorb; note why. |
-| `.claude/reports/codebase-deep-dive-*/` — **legacy deep-dive output** (unstamped; from a retired local command) | The one legacy rule: absorb only as "legacy, unverified" — `aa-ma-analysis fresh --repo <target>` can never call it fresh. Use its architecture / quality / security notes and diagrams as leads to verify against the code, link them, and say so in Provenance. A fresh assess report wins over it. |
+| `.claude/reports/codebase-deep-dive-*/` — **legacy deep-dive output** (unstamped; from a retired local command) | The one legacy rule: absorb only as "legacy, unverified" — `aa-ma-analysis fresh --repo <target>` can never call it fresh, so it is not run on one. A legacy dir name comes from the repo, so it goes into no command: find its files and any symlinks with Glob/Read. Use its architecture / quality / security notes and diagrams as leads to verify against the code, link them, and say so in Provenance. A fresh assess report wins over it. |
 | Existing root `README.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `docs/` | Read and quote them; cross-check against the code (note drift as a "con"). |
 
 Freshness: assess and legacy reports by SHA —
@@ -98,7 +98,7 @@ Freshness: assess and legacy reports by SHA —
 any non-zero exit means do not absorb (stale, unstamped, refused or unknown) — note why. `AA_MA_ROOT`
 is resolved as in the living-doc block below; if it is not an aa-ma-forge checkout (no
 `src/aa_ma/analysis/cli.py`), freshness is unknown: absorb no assess report and say so. gsd output is
-judged by date, since it carries no stamp. Never read a report file that is a symlink: `find <dir> -type l`
+judged by date, since it carries no stamp. `<dir>` is only the hex `<sha12>` assess dir. Never read a report file that is a symlink: `find <dir> -type l`
 first, skip each hit and note "refused: symlink" (it could point anywhere on the host). Record what was absorbed in the Provenance block. **Only run a
 heavy tool (`gsd-map-codebase`) when its output is absent or stale.**
 
@@ -141,7 +141,9 @@ and `onboarding.json` last.
   (Standard/Deep) and, as a table, in the Provenance block (every tier); nothing is silently skipped.
 - **`onboarding.json`** (Standard/Deep). Write `.claude/onboarding/onboarding.json` last, but take its
   `stamp` (`aa-ma-analysis stamp --repo . --tier <tier>`) at the start of the run, before anything is
-  written — the skill's own writes (ONBOARDING.md, a `.gitignore` line) must not mark it dirty; `commands` from the currency check; `entry_points`,
+  written — the skill's own writes (ONBOARDING.md, a `.gitignore` line) must not mark it dirty. If
+  `stamp` exits 2 (the repo's git config could run commands), stop: suggest a fresh clone and run no
+  other git command in this tree. Then `commands` from the currency check; `entry_points`,
   `key_modules`, `rules_files`; the `ledger`; and `sections` — for each deep-dive, its file name
   mapped to `aa-ma-analysis ground --cited .claude/onboarding/<file> --repo .` (the paths it cites; the map the
   next incremental re-run reads). Then `aa-ma-analysis validate onboarding .claude/onboarding/onboarding.json`

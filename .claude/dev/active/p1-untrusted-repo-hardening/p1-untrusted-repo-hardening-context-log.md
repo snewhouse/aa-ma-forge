@@ -188,3 +188,6 @@ From the handover `.claude/handovers/2026-12-07-p1-hardening-plan.md` (gitignore
 ## [2026-12-07] M4 Contract clarification — Sub-step 4.3 files
 - Sub-step 4.3 (shell-quoting audit + M2 carry-ins) was added to tasks.md from M1 §6.8 after the plan's M4 Contract was written, so §6.3 listed its 22 files UNPREDICTED. They are planned work: added as Contract rows (impact-gate.md: "add the row if it was planned work"). ADR placeholder NNNN resolved to 0028 (+ INDEX.md row).
 - Deferred residuals (chart-guard claim/reclaim via symlinked charting dir; cwd inside a planted symlink; codemem SAFE_GIT → safe_git_env merge) recorded in TODOS.md P2, not fixed in M4.
+
+## [2026-12-08] M4 Contract clarification — §6.8 remediation files
+- ast_grep.py + its test (r1 CRITICAL, Ste: fix in M4) and the shipped sg instruction files (r2 CRITICAL, Ste: all shipped sg lines + pin) added as Contract rows; they are accepted §6.8 scope, not drift.

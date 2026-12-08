@@ -499,6 +499,14 @@ Files:
   Test    tests/hooks/test_lib_resolution.bats
   Test    tests/hooks/pre-compact.bats
   Test    tests/hooks/predicted-vs-actual.bats
+  # §6.8 r1/r2 accepted CRITICALs: ast-grep loads a repo's sgconfig.yml (Ste: fix in M4 / all shipped sg lines; 2026-12-08)
+  Modify  packages/codemem-mcp/src/codemem/parser/ast_grep.py   # --config os.devnull, stdin DEVNULL
+  Modify  claude-code/agents/codebase-onboarding-runbook.md
+  Modify  claude-code/codemem/commands/codemem.md
+  Modify  claude-code/skills/agent-teams/references/   # ROLE_TEMPLATES, TEAM_PATTERNS: sg -c /dev/null + TOCs
+  Modify  claude-code/skills/debugging-strategies/SKILL.md
+  Modify  claude-code/skills/system-mapping/SKILL.md
+  Test    tests/codemem/test_ast_grep_parser.py
 ```
 
 ## Review Focus

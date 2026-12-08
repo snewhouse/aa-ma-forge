@@ -331,3 +331,12 @@ Review closed here: four rounds, each finding narrower edge cases of the same tw
 
 - sg sgconfig CRITICAL: Accept — fix in M4 (Ste, 2026-12-08).
 - Security W1–W4: fix all 4 in M4 (Ste, 2026-12-08).
+
+## Round 2 (focused; scope ad676f0f..e21337e1; code-reviewer + security-auditor)
+
+- code-reviewer: 0 CRITICAL, 3 WARNING, 3 INFO. Fixed ba1a9683: stamp-exit-2 stop moved to the top of Step 0 for every tier (it sat in the Standard/Deep onboarding.json list, after Phase 0's git calls); option-tag bats case asserts status and no `fatal`; stale test comment removed. INFOs noted (format churn in test_ast_grep_parser.py forced by the touched-file hook — next time a separate `style:` commit; tests→tests import acceptable for one helper; `_WARNED_OUTSIDE` has no reset hook, no test needs one).
+- security-auditor: 1 CRITICAL, 0 WARNING, 6 INFO. Verified the codemem fix is sufficient (no env var, alternate filename or other discovery path; `-c /dev/null` defeats `.yml`/`.yaml`, `SG_CONFIG`, `AST_GREP_CONFIG`, `.ast-grep/`). **CRITICAL: the analysis agents (and system-mapping, debugging-strategies, agent-teams) told agents to run bare `sg` in the target.** Ste: **all shipped sg lines + pin**. RED 973e2108 (`test_no_shipped_sg_without_an_empty_config`, 38 hits) → GREEN 2ce72fe8 (26 commands `-c /dev/null`, prose `sg -c /dev/null`, SECURITY line, ast-grep `--` claim corrected; touched agent-teams references gained TOCs). INFO PATH-relative `ast-grep` lookup: trusted operator config, out of threat model — noted.
+
+## User Override Decisions (round 2)
+
+- sg in shipped skills CRITICAL: fix all shipped sg lines + pin (Ste, 2026-12-08).

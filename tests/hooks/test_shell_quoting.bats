@@ -70,7 +70,7 @@ _cmd() {
     [ "$status" -eq 0 ]
     [[ "$output" != *fatal* ]]
     [ ! -e "$H/pwn..HEAD" ]
-    ! ls "$H" | grep -q '^pwn'
+    run ! bash -c "ls '$H' | grep -q '^pwn'"
 }
 
 @test "glossary term count (conventions agent) uses a fixed pattern" {

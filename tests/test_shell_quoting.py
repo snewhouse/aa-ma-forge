@@ -195,7 +195,8 @@ def test_repo_value_scanner_reports_fixture_lines() -> None:
 # ast-grep reads the cwd's (the repo's) sgconfig.yml and dlopens its customLanguages library
 # unless given an empty config (p1 M4 §6.8 r2 security CRITICAL). Every shipped sg command, and
 # every prose "use `sg`" on the analysis surface, names `-c /dev/null`.
-SG_CMD_RE = re.compile(r"\bsg (?:run|scan)\b")
+# `sg run|scan`, `ast-grep run|scan` and implicit-run `sg -p` / `sg --pattern` all read it.
+SG_CMD_RE = re.compile(r"\b(?:sg|ast-grep)\s+(?:run|scan|-p|--pattern)\b")
 SG_PROSE_RE = re.compile(r"`sg`")
 SG_SAFE = ("-c /dev/null", "--config /dev/null", "--config os.devnull")
 
@@ -224,5 +225,55 @@ def test_bare_sg_scanner_reports_fixture_lines() -> None:
         "Use `sg` for entry points\n"  # 5: hit
         "Use `sg -c /dev/null` (never the repo's sgconfig.yml) for entry points\n"  # 6: ok
         "`sg` (via `-c /dev/null`) where available\n"  # 7: ok
+        "ast-grep run -p 'x' -l python src/\n"  # 8: hit
+        "sg -p 'x' -l python\n"  # 9: hit (implicit run)
+        "sg --pattern 'x'\n"  # 10: hit
+        "ast-grep scan -c /dev/null -r r.yml\n"  # 11: ok
     )
-    assert [n for n, _ in bare_sg(fixture)] == [1, 3, 5]
+    assert [n for n, _ in bare_sg(fixture)] == [1, 3, 5, 8, 9, 10]
+
+
+# Skills this repo does not ship (declared-external) whose bodies are bare `sg` commands: the
+# shipped text that sends an agent there must carry the empty-config caveat (§6.8 M4 r3).
+EXT_SG_SKILL_RE = re.compile(r"Skill\((?:code-intelligence(?:-index)?|ast-grep)\)")
+
+
+def uncaveated_external_sg(text: str) -> list[tuple[int, str]]:
+    lines = _lines(text)
+    return [
+        (i + 1, line)
+        for i, line in enumerate(lines)
+        if EXT_SG_SKILL_RE.search(line) and not near(lines, i, "-c /dev/null")
+    ]
+
+
+def test_external_sg_skills_carry_the_empty_config_caveat() -> None:
+    files = _files(scope_only=True) + [
+        SHIPPED / "skills" / "system-mapping" / "SKILL.md"
+    ]
+    hits = [
+        f"{p.relative_to(REPO_ROOT)}:{n}: {line.strip()}"
+        for p in files
+        for n, line in uncaveated_external_sg(p.read_text(encoding="utf-8"))
+    ]
+    assert hits == [], (
+        "external sg skill without the -c /dev/null caveat:\n" + "\n".join(hits)
+    )
+
+
+def test_external_sg_scanner_reports_fixture_lines() -> None:
+    fixture = (
+        "patterns from `Skill(code-intelligence)`\n"  # 1: hit
+        "\n\n\n"  # 2-4
+        "`Skill(ast-grep)` (add `-c /dev/null` after `run`/`scan`)\n"  # 5: ok
+    )
+    assert [n for n, _ in uncaveated_external_sg(fixture)] == [1]
+
+
+def test_step0_probe_fails_closed() -> None:
+    text = (SHIPPED / "skills" / "understand-codebase" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    step0 = text.split("## Step 0", 1)[1].split("\n## ", 1)[0]
+    assert "cannot run, run no git command" in step0
+    assert "AA_MA_ROOT=" in step0  # defined where the probe first uses it

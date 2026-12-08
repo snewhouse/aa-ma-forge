@@ -301,3 +301,33 @@ code-reviewer: 0 CRITICAL / 4 WARNING / 3 INFO; automated security review (secur
 - [INFO] views timeout test now asserts the timeout argument; `config.worktree` in submodules recorded as a known limit (reference.md).
 RED f9490340 (3 + contract failing) → fixes 63660710; parity/draw/contract/stamp 226 passed; twins byte-identical.
 Review closed here: four rounds, each finding narrower edge cases of the same two mechanisms (stdin, module walk), now both covered by mutation-checked tests; remaining INFOs are recorded limits.
+
+# Impl Review Report: p1-untrusted-repo-hardening / Milestone 4 (Tracked symlinks + close-out)
+
+## Summary (round 1 — window 1a74cc20..ad676f0f, Audit-Profile: code-only, budget normal)
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 1 | 5 | 6 | BLOCKED |
+| security-auditor | 1 | 4 | 4 | BLOCKED |
+| tdd-sequence-auditor | 0 | 0 | 1 | PASS |
+| context7-evidence-auditor | 0 | 0 | 0 | PASS |
+| future-proofing-auditor | 0 | 2 | 4 | PASS_WITH_WARNINGS |
+| TOTAL | 2 | 11 | 15 | BLOCKED |
+
+## Findings and dispositions (round 1)
+
+- **CRITICAL (code-reviewer) — two copies of the quoting checker.** Fixed: `QUOTE_EACH_RE`, `QUOTE_WINDOW`, `near()` live in `tests/test_lib_resolution.py`; `tests/test_shell_quoting.py` imports them (ae5001d2). Also covers future-proofing W2 and code-reviewer W3 (magic window).
+- **CRITICAL (security, pre-existing, inside p1 scope) — codemem `sg scan` loaded the repo's `sgconfig.yml` and dlopened its `customLanguages.*.libraryPath`.** Reproduced by the lead (ast-grep 0.42.1: default rc 79 with marker written; `-c /dev/null` rc 0, no marker). Ste: **Accept — fix in M4**. RED fe8c6343 (`test_repo_sgconfig_is_never_loaded`: missing-library config must not stop parsing) → GREEN e21337e1 (`--config os.devnull`, `stdin=DEVNULL`). Live: `codemem build` on the PoC repo — no marker, TS symbol indexed.
+- code-reviewer W1 (skip warning on every freshness query) and W2 (rglob resolved every file): fixed RED 9bef4492 → GREEN ae5001d2 (once per (repo, count); filter by name before resolve, as the ls-files branch).
+- code-reviewer W4 (docstring pointer) and W5 (SQ placeholder accepted any `'` nearby): fixed ae5001d2 (full EXCLUSION set required).
+- future-proofing W1 (hex length hardcoded): `HEX_GUARD` built from `aa_ma.analysis.models.HEX12` (ae5001d2). INFO: SECURITY names `GIT_OVERRIDES` instead of copying its keys (ae5001d2). INFO "24 sites": dated M2 record, kept.
+- security W1–W4 — Ste: **fix all 4 in M4**. W1 legacy dir name never passed to a shell (Glob/Read; `fresh` not run on one); W2 `--end-of-options` + bats tag `--output=pwn` (reproduced before the fix: `zzz..HEAD` created); W3 understand-codebase stops when `stamp` exits 2; W4 SECURITY symlink claim narrowed + TODOS P2 for `plugin_surface` dir links. RED fe8c6343 → GREEN e21337e1.
+- security INFO: `sg run` in PLAYBOOK-CONTRIBUTE now `-c /dev/null`; pva fsmonitor folded into the widened SECURITY residual. The global "prefer `sg`" rule lives in Ste's `~/.claude/CLAUDE.md` (not shipped) — raised to Ste.
+- tdd INFO (GREEN relaxed the RED scanner for `<hex …>`): **Disputed** — the exemption clears only text the fix itself introduced (`git show --stat <hex sha>`), none of the 6 inventoried unsafe sites; a fixture line pins it; hex-only values cannot carry shell syntax.
+- code-reviewer INFOs accepted as documented gaps: XARGS_NO_NUL_RE first-stage/source limits (deny-list by design); unquoted `$(git …)` in argv has a prose pin, no scanner (not re-parsed for `$(`); changed-since stamp and sg exclusion are prose rules with static pins only; log wording pinned by AC 4.1; `env -u` copies folded into the TODOS P2 SAFE_GIT merge.
+
+## User Override Decisions (round 1)
+
+- sg sgconfig CRITICAL: Accept — fix in M4 (Ste, 2026-12-08).
+- Security W1–W4: fix all 4 in M4 (Ste, 2026-12-08).

@@ -550,7 +550,7 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **Effort:** M
 **Priority:** P1
 **Depends on:** code-conventions-impact M15.2 (`SAFE_GIT`)
-**Done 2026-12-07** (p1-untrusted-repo-hardening M3, merge 1a74cc20: `codemem.safety.check_git_config` refuses a repo whose own config sets a key outside the allowlist, and every git-history call runs with a scrubbed env, command-scope overrides and `/dev/null` stdin; blame reads HEAD with `--no-textconv`. Tracked symlinks resolving outside the repo are skipped by `discover_files` in M4.1, on `feat/p1-m4-symlinks-closeout`.)
+**Done 2026-12-07** (p1-untrusted-repo-hardening M3, merge 1a74cc20: `codemem.safety.check_git_config` refuses a repo whose own config sets a key outside the allowlist, and every git-history call runs with a scrubbed env, command-scope overrides and `/dev/null` stdin; blame reads HEAD with `--no-textconv`. Tracked symlinks resolving outside the repo are skipped by `discover_files` since p1 M4, merge 80657e26.)
 
 ### codemem positioning after kill Signal 4 fired (2026-10-14)
 

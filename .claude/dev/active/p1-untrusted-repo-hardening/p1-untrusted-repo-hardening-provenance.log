@@ -104,3 +104,6 @@
 [2026-12-08T08:19:19+00:00] DIAGRAM_VERIFIED — Milestone 4: Tracked symlinks + close-out — edges=64 checked=64 phantom=0 unknown=0
 [2026-12-08T081930Z] DOUBLE_CHECK — status=Partially verified effort=standard report=.claude/reports/double-check/2026-12-08T081930Z-p1-untrusted-repo-hardening-milestone-4.md
 [2026-12-08T08:28:42+00:00] MILESTONE_COMPLETE — Milestone 4: Tracked symlinks + close-out — commit ca1ac2ea — SOFT gate approved (Ste)
+[2026-12-08T10:33:21+00:00] MERGED — Milestone 4: Tracked symlinks + close-out — PR #99 squash-merged as 80657e2644202e7c3c4c1d9c642503289c5a5533; main CI run 48039538487 success on that sha
+[2026-12-08T10:33:21+00:00] INSTALLED — scripts/install.sh at 80657e26 (plugin worktree at 80657e26)
+[2026-12-08T10:33:21+00:00] LIVE_SMOKE — Milestone 4 — hostile repo (committed sgconfig.yml naming a constructor .so; x.py -> outside file): codemem build exit 0, "skipped 1 tracked symlink(s)", no marker written, only a.ts symbol indexed

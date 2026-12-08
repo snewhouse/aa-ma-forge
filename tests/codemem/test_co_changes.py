@@ -106,7 +106,7 @@ class TestCoChangeLogic:
         """Y co-changes with X 3 times, no import edge → must appear."""
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(populated_db, "X.md")
+        result = co_changes(populated_db, "X.md", repo_root=populated_db.parent)
         paths = [f["path"] for f in result["files"]]
         assert "Y.md" in paths
         y = next(f for f in result["files"] if f["path"] == "Y.md")
@@ -116,21 +116,21 @@ class TestCoChangeLogic:
         """Z co-changes 3 times but imports X → must be filtered."""
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(populated_db, "X.md")
+        result = co_changes(populated_db, "X.md", repo_root=populated_db.parent)
         assert "Z.py" not in [f["path"] for f in result["files"]]
 
     def test_default_excludes_changelog(self, populated_db: Path) -> None:
         """CHANGELOG.md co-changes 3 times but is default-excluded."""
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(populated_db, "X.md")
+        result = co_changes(populated_db, "X.md", repo_root=populated_db.parent)
         assert "CHANGELOG.md" not in [f["path"] for f in result["files"]]
 
     def test_below_threshold_omitted(self, populated_db: Path) -> None:
         """W co-changes only 1 time (default threshold 3) → omitted."""
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(populated_db, "X.md")
+        result = co_changes(populated_db, "X.md", repo_root=populated_db.parent)
         assert "W.md" not in [f["path"] for f in result["files"]]
 
     def test_custom_threshold_surfaces_low_count_neighbours(
@@ -138,7 +138,9 @@ class TestCoChangeLogic:
     ) -> None:
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(populated_db, "X.md", threshold=1)
+        result = co_changes(
+            populated_db, "X.md", repo_root=populated_db.parent, threshold=1
+        )
         # W.md is at 1 commit — now it should appear. Z still filtered (import).
         paths = [f["path"] for f in result["files"]]
         assert "W.md" in paths
@@ -149,13 +151,17 @@ class TestCoChangeLogic:
         becomes visible again (with import-graph filter still applied)."""
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(populated_db, "X.md", exclude=())
+        result = co_changes(
+            populated_db, "X.md", repo_root=populated_db.parent, exclude=()
+        )
         assert "CHANGELOG.md" in [f["path"] for f in result["files"]]
 
     def test_ordering_desc_by_count_then_path(self, populated_db: Path) -> None:
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(populated_db, "X.md", threshold=1, exclude=())
+        result = co_changes(
+            populated_db, "X.md", repo_root=populated_db.parent, threshold=1, exclude=()
+        )
         # Expected order: CHANGELOG and Y tie at 3 shared commits (path ASC
         # breaks the tie: CHANGELOG.md < Y.md), then W at 1.
         paths = [f["path"] for f in result["files"]]
@@ -171,7 +177,7 @@ class TestInvariants:
         apply_schema(conn)
         migrate(conn)
         conn.close()
-        result = co_changes(db_path, "anything.md")
+        result = co_changes(db_path, "anything.md", repo_root=db_path.parent)
         assert result["files"] == []
         assert result["error"] is None
 
@@ -184,7 +190,7 @@ class TestInvariants:
         apply_schema(conn)
         migrate(conn)
         conn.close()
-        result = co_changes(db_path, "$(rm -rf /tmp)")
+        result = co_changes(db_path, "$(rm -rf /tmp)", repo_root=db_path.parent)
         assert result["error"] is not None
         assert result["files"] == []
 
@@ -192,7 +198,7 @@ class TestInvariants:
         """The input file must not appear in its own co-change list."""
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(populated_db, "X.md")
+        result = co_changes(populated_db, "X.md", repo_root=populated_db.parent)
         assert "X.md" not in [f["path"] for f in result["files"]]
 
 
@@ -229,7 +235,7 @@ class TestRatio:
     def test_each_entry_carries_ratio_of_target_commits(self, ratio_db: Path) -> None:
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(ratio_db, "T.md", threshold=1)
+        result = co_changes(ratio_db, "T.md", repo_root=ratio_db.parent, threshold=1)
         by_path = {f["path"]: f for f in result["files"]}
         # 5 target commits: P in 4 of them, Q in 2.
         assert by_path["P.md"]["ratio"] == 0.8
@@ -239,7 +245,11 @@ class TestRatio:
         from codemem.mcp_tools import co_changes
 
         y = next(
-            f for f in co_changes(populated_db, "X.md")["files"] if f["path"] == "Y.md"
+            f
+            for f in co_changes(populated_db, "X.md", repo_root=populated_db.parent)[
+                "files"
+            ]
+            if f["path"] == "Y.md"
         )
         assert y["ratio"] == 0.429  # 3 of X's 7 commits
 
@@ -248,7 +258,9 @@ class TestRatio:
 
         paths = [
             f["path"]
-            for f in co_changes(ratio_db, "T.md", threshold=1, min_ratio=0.8)["files"]
+            for f in co_changes(
+                ratio_db, "T.md", repo_root=ratio_db.parent, threshold=1, min_ratio=0.8
+            )["files"]
         ]
         assert "P.md" in paths  # exactly 0.8: >= keeps it
         assert "Q.md" not in paths
@@ -256,13 +268,20 @@ class TestRatio:
     def test_min_ratio_just_above_excludes(self, ratio_db: Path) -> None:
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(ratio_db, "T.md", threshold=1, min_ratio=0.81)
+        result = co_changes(
+            ratio_db, "T.md", repo_root=ratio_db.parent, threshold=1, min_ratio=0.81
+        )
         assert "P.md" not in [f["path"] for f in result["files"]]
 
     def test_default_min_ratio_keeps_everything(self, ratio_db: Path) -> None:
         from codemem.mcp_tools import co_changes
 
-        paths = {f["path"] for f in co_changes(ratio_db, "T.md", threshold=1)["files"]}
+        paths = {
+            f["path"]
+            for f in co_changes(
+                ratio_db, "T.md", repo_root=ratio_db.parent, threshold=1
+            )["files"]
+        }
         assert {"P.md", "Q.md", *_FILLERS} <= paths
 
 
@@ -270,7 +289,13 @@ class TestMaxCommitFiles:
     def test_sweep_commit_contributes_nothing_at_n(self, ratio_db: Path) -> None:
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(ratio_db, "T.md", threshold=1, max_commit_files=10)
+        result = co_changes(
+            ratio_db,
+            "T.md",
+            repo_root=ratio_db.parent,
+            threshold=1,
+            max_commit_files=10,
+        )
         by_path = {f["path"]: f for f in result["files"]}
         assert not set(_FILLERS) & set(by_path)
         assert by_path["P.md"]["count"] == 3
@@ -280,7 +305,13 @@ class TestMaxCommitFiles:
     def test_sweep_commit_counts_with_no_filter(self, ratio_db: Path) -> None:
         from codemem.mcp_tools import co_changes
 
-        result = co_changes(ratio_db, "T.md", threshold=1, max_commit_files=None)
+        result = co_changes(
+            ratio_db,
+            "T.md",
+            repo_root=ratio_db.parent,
+            threshold=1,
+            max_commit_files=None,
+        )
         by_path = {f["path"]: f for f in result["files"]}
         assert set(_FILLERS) <= set(by_path)
         assert by_path["P.md"]["count"] == 4
@@ -288,8 +319,20 @@ class TestMaxCommitFiles:
     def test_commit_of_exactly_n_files_is_kept(self, ratio_db: Path) -> None:
         from codemem.mcp_tools import co_changes
 
-        kept = co_changes(ratio_db, "T.md", threshold=1, max_commit_files=12)
-        dropped = co_changes(ratio_db, "T.md", threshold=1, max_commit_files=11)
+        kept = co_changes(
+            ratio_db,
+            "T.md",
+            repo_root=ratio_db.parent,
+            threshold=1,
+            max_commit_files=12,
+        )
+        dropped = co_changes(
+            ratio_db,
+            "T.md",
+            repo_root=ratio_db.parent,
+            threshold=1,
+            max_commit_files=11,
+        )
         assert "f0.md" in [f["path"] for f in kept["files"]]
         assert "f0.md" not in [f["path"] for f in dropped["files"]]
 
@@ -297,8 +340,14 @@ class TestMaxCommitFiles:
         """The default stays unfiltered, so the MCP tool's behaviour is unchanged."""
         from codemem.mcp_tools import co_changes
 
-        assert co_changes(ratio_db, "T.md", threshold=1) == co_changes(
-            ratio_db, "T.md", threshold=1, max_commit_files=None
+        assert co_changes(
+            ratio_db, "T.md", repo_root=ratio_db.parent, threshold=1
+        ) == co_changes(
+            ratio_db,
+            "T.md",
+            repo_root=ratio_db.parent,
+            threshold=1,
+            max_commit_files=None,
         )
 
     def test_module_constant_is_ten(self) -> None:

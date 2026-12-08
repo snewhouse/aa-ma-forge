@@ -1,6 +1,6 @@
 # 0028. The Git Stamp Allows the Keys It Overrides
 
-**Status:** Implemented
+**Status:** Implemented (amended 2026-12-08)
 **Date:** 2026-12-07
 **Deciders:** Ste
 **Tags:** `security`, `git`, `codemem`, `analysis`
@@ -41,3 +41,14 @@ measured that `core.fsmonitor` and `log.showSignature` never ran under the overr
 - Bad: the exemption is only as good as the override; dropping a key from `GIT_OVERRIDES` silently
   removes its exemption too (intended: it is derived, not listed twice).
 - Neutral: other keys still refuse; `commit.gpgsign` and `core.worktree` keep their M3.1 verdicts.
+
+## Amendment 2026-12-08 — `commit.gpgsign` joins `SAFE_GIT_CONFIG`
+
+`commit.gpgsign` is now accepted by both twins. Only `git commit` signs; neither codemem nor the
+stamp ever commits. A fake `gpg` first on PATH never ran under codemem's commits refresh and blame,
+and the same fake did run for a real `git commit` (positive control); both are pinned by
+`tests/codemem/test_owners.py::test_a_gpgsign_repo_is_served_and_its_git_calls_run_no_gpg`. A
+manual run of `aa-ma-analysis stamp` (which runs only `rev-parse`, `config`, `status` and
+`symbolic-ref`) on such a repo also left the fake unrun.
+`gpg.program` stays refused, so a repo cannot point the signer at its own script. `core.worktree`
+keeps its M3.1 verdict.

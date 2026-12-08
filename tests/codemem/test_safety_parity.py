@@ -273,7 +273,6 @@ CONFIG_CASES = [
     ("core.sshCommand", CFG_VALUE),
     ("core.pager", CFG_VALUE),
     ("gpg.program", CFG_VALUE),
-    ("commit.gpgsign", "true"),
     ("core.worktree", "/elsewhere"),
     ("remote.a.url.b.uploadpack", CFG_VALUE),
     ("url.https://x/.insteadOf", CFG_VALUE),
@@ -282,6 +281,7 @@ CONFIG_CASES = [
     ("core.fsmonitor", CFG_VALUE),
     ("core.hooksPath", "/elsewhere"),
     ("log.showSignature", "true"),
+    ("commit.gpgsign", "true"),
     ("remote.origin.glab-resolved", "base"),
     ("remote.origin.url", "https://example.invalid/r.git"),
     ("user.email", "s@example.invalid"),
@@ -295,6 +295,21 @@ def test_git_config_twin_matches_stamp(tmp_path: Path, key: str, value: str) -> 
     assert _outcome(cm_safety.check_git_config, repo) == _outcome(
         aa_stamp.check_git_config, repo
     )
+
+
+# Inert keys (no git call codemem or stamp makes runs anything for them): each was probed with a
+# fake binary on PATH that never ran (commit.gpgsign: tests/codemem/test_owners.py).
+INERT_KEYS = [("commit.gpgsign", "true")]
+
+
+@pytest.mark.parametrize("key,value", INERT_KEYS)
+def test_inert_keys_are_accepted_by_both_twins(
+    tmp_path: Path, key: str, value: str
+) -> None:
+    repo = _repo(tmp_path / "r")
+    _g(repo, "config", key, value)
+    assert _outcome(cm_safety.check_git_config, repo) == (False, frozenset())
+    assert _outcome(aa_stamp.check_git_config, repo) == (False, frozenset())
 
 
 def test_git_config_twin_matches_stamp_for_worktree_and_submodule_config(

@@ -357,6 +357,25 @@ class TestCanonicalSurfaceCoverage:
         )
 
 
+@pytest.mark.parametrize(
+    "tool,kwargs",
+    [("hot_spots", {}), ("co_changes", {"file_path": "a.py"})],
+)
+def test_history_cache_tools_answer_unsafe_repo_through_the_server(
+    server_mod, populated_env, tool, kwargs
+) -> None:
+    """TODOS P2 (2026-12-08): the commits cache stops filling for a refused repo, so these
+    tools must say so instead of answering empty or stale with no error."""
+    subprocess.run(
+        ["git", "-C", str(populated_env), "config", "filter.x.clean", "evil"],
+        check=True,
+    )
+    payload = _run_tool(server_mod.build_server(), tool, kwargs)
+    assert payload["files"] == []
+    assert payload["error"] == "unsafe_repo: filter.*.clean"
+    assert payload["stale_reason"] == "unsafe_repo"
+
+
 def test_a_tools_own_unsafe_repo_freshness_survives_the_server_merge(
     server_mod, populated_env
 ) -> None:

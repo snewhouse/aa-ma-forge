@@ -316,6 +316,7 @@ SAFE_GIT_CONFIG = re.compile(
     r"|submodule\..+\.(url|active)"
     r"|lfs\.repositoryformatversion"
     r"|user\.(name|email)|init\.defaultbranch|pull\.rebase|push\.default|fetch\.prune"
+    r"|commit\.gpgsign"  # inert: only `git commit` signs (probe, 2026-12-08)
 )
 # A key the overrides set at command scope cannot take effect from the repo's own config.
 OVERRIDDEN_KEYS = frozenset(k.lower() for k, _ in GIT_OVERRIDES)

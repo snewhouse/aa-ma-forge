@@ -367,7 +367,9 @@ class TestRenameDetection:
         _rename_and_continue(rename_repo)
         GitMiner(repo_root=rename_repo).refresh_commits_cache(db)
         db.commit()
-        result = co_changes(tmp_path / "test.db", "new.py", threshold=1)
+        result = co_changes(
+            tmp_path / "test.db", "new.py", repo_root=tmp_path, threshold=1
+        )
         by_path = {f["path"]: f["count"] for f in result["files"]}
         assert by_path.get("partner.md") == 3
 
@@ -380,7 +382,9 @@ class TestRenameDetection:
         _rename_and_continue(rename_repo)
         GitMiner(repo_root=rename_repo).refresh_commits_cache(db)
         db.commit()
-        result = co_changes(tmp_path / "test.db", "new.py", threshold=1)
+        result = co_changes(
+            tmp_path / "test.db", "new.py", repo_root=tmp_path, threshold=1
+        )
         assert "gone.md" not in {f["path"] for f in result["files"]}
 
     def test_incremental_refresh_remaps_cached_rows(

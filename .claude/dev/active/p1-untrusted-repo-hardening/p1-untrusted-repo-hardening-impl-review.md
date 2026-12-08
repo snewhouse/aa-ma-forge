@@ -340,3 +340,9 @@ Review closed here: four rounds, each finding narrower edge cases of the same tw
 ## User Override Decisions (round 2)
 
 - sg in shipped skills CRITICAL: fix all shipped sg lines + pin (Ste, 2026-12-08).
+
+## Round 3 (focused; scope ba1a9683..3c4f25d4; security-auditor)
+
+- 1 CRITICAL, 2 WARNING, 2 INFO. Verified with ast-grep 0.42.1: `sg run -c /dev/null -p … -l python src/` is valid (flag must follow the subcommand; `sg -c …` is rejected, exit 2). **CRITICAL: shipped text routed agents to the declared-external `code-intelligence` / `ast-grep` skills, whose bodies are bare `sg` (one runs `sg scan --config sgconfig.yml` on purpose).** Covered by Ste's round-2 decision ("all shipped sg lines + pin" — the referring text is shipped). RED 3ee37b4f → GREEN 9352acbe: every referring line on the analysis surface and in system-mapping carries the caveat (pinned: `test_external_sg_skills_carry_the_empty_config_caveat`); SECURITY says the external bodies are unchanged.
+- W1 pin missed `ast-grep run|scan`, `sg -p`, `sg --pattern`: regex widened with fixtures (no live instance). W2 Step 0 probe could fail open (exit 2 also = uv/usage/not-a-repo): Step 0 now defines `AA_MA_ROOT`, stops on exit 2 with `refused:`, and runs no git command when the probe cannot run; the not-a-git-repo row agrees. INFO prose `sg -c /dev/null` → `sg run -c /dev/null`. INFO planning-flow `Skill(ast-grep)` refs (operational-constraints, ops-mode, PHASE_3_RESEARCH) run in the operator's own repos: out of threat model, not changed.
+- Repo lint also caught a bare `! cmd` in the new bats case (never fails a bats test): now `run !` (3ee37b4f).

@@ -34,9 +34,12 @@ def populated_db(tmp_path: Path) -> Path:
 
     with transaction(conn):
         # Files + symbols (function counts)
-        for (path, fns) in [
-            ("a.py", 3), ("b.py", 2), ("c.py", 1),
-            ("d.py", 0), ("e.py", 4),
+        for path, fns in [
+            ("a.py", 3),
+            ("b.py", 2),
+            ("c.py", 1),
+            ("d.py", 0),
+            ("e.py", 4),
         ]:
             conn.execute(
                 "INSERT INTO files (path, lang, last_indexed) VALUES (?, 'python', 0)",
@@ -52,9 +55,12 @@ def populated_db(tmp_path: Path) -> Path:
 
         # Commits + commit_files — 5 for a.py, 3 for b.py, 1 for c.py, 10 for d.py in window
         counter = 0
-        for (path, commits_in, commits_out) in [
-            ("a.py", 5, 0), ("b.py", 3, 0), ("c.py", 1, 0),
-            ("d.py", 10, 0), ("e.py", 0, 4),  # e.py only has out-of-window commits
+        for path, commits_in, commits_out in [
+            ("a.py", 5, 0),
+            ("b.py", 3, 0),
+            ("c.py", 1, 0),
+            ("d.py", 10, 0),
+            ("e.py", 0, 4),  # e.py only has out-of-window commits
         ]:
             for i in range(commits_in):
                 sha = f"inw{counter:04x}"
@@ -98,18 +104,22 @@ class TestRanking:
     def test_returns_files_with_commits_and_functions(self, populated_db: Path) -> None:
         from codemem.mcp_tools import hot_spots
 
-        result = hot_spots(populated_db, now=1_800_000_000)
+        result = hot_spots(
+            populated_db, repo_root=populated_db.parent, now=1_800_000_000
+        )
         assert result["error"] is None
         paths = [f["path"] for f in result["files"]]
         # a.py (3×5=15), b.py (2×3=6), c.py (1×1=1) — in score order
         assert paths == ["a.py", "b.py", "c.py"]
-        assert "d.py" not in paths   # zero functions
-        assert "e.py" not in paths   # zero commits in window
+        assert "d.py" not in paths  # zero functions
+        assert "e.py" not in paths  # zero commits in window
 
     def test_score_breakdown_included(self, populated_db: Path) -> None:
         from codemem.mcp_tools import hot_spots
 
-        result = hot_spots(populated_db, now=1_800_000_000)
+        result = hot_spots(
+            populated_db, repo_root=populated_db.parent, now=1_800_000_000
+        )
         top = result["files"][0]
         assert top["path"] == "a.py"
         assert top["commits_in_window"] == 5
@@ -119,7 +129,9 @@ class TestRanking:
     def test_top_n_truncates_list(self, populated_db: Path) -> None:
         from codemem.mcp_tools import hot_spots
 
-        result = hot_spots(populated_db, top_n=2, now=1_800_000_000)
+        result = hot_spots(
+            populated_db, repo_root=populated_db.parent, top_n=2, now=1_800_000_000
+        )
         assert len(result["files"]) == 2
         assert [f["path"] for f in result["files"]] == ["a.py", "b.py"]
 
@@ -129,7 +141,12 @@ class TestRanking:
 
         # The in-window commits we inserted span 10 days back → (in_window, in_window+N-1)
         # "now" minus 5 days as cutoff keeps only the commits closer to now.
-        result = hot_spots(populated_db, window_days=1, now=1_800_000_000)
+        result = hot_spots(
+            populated_db,
+            repo_root=populated_db.parent,
+            window_days=1,
+            now=1_800_000_000,
+        )
         # In 1-day window we still capture commits >= (now-1*86400)
         # Our in-window anchor was 10 days before "now", so nothing in 1-day window.
         assert result["files"] == []
@@ -144,7 +161,7 @@ class TestBudgetAndEmptyCases:
         apply_schema(conn)
         migrate(conn)
         conn.close()
-        result = hot_spots(db_path, now=1_800_000_000)
+        result = hot_spots(db_path, repo_root=db_path.parent, now=1_800_000_000)
         assert result["files"] == []
         assert result["error"] is None
 
@@ -152,7 +169,9 @@ class TestBudgetAndEmptyCases:
         from codemem.mcp_tools import hot_spots
 
         # Tight budget forces truncation
-        result = hot_spots(populated_db, budget=10, now=1_800_000_000)
+        result = hot_spots(
+            populated_db, repo_root=populated_db.parent, budget=10, now=1_800_000_000
+        )
         assert result["truncated"] is True
 
     def test_default_window_is_90_days(self, populated_db: Path) -> None:
@@ -202,5 +221,5 @@ class TestDeterminism:
                         (sha, path),
                     )
         conn.close()
-        result = hot_spots(db_path, now=cutoff_now)
+        result = hot_spots(db_path, repo_root=db_path.parent, now=cutoff_now)
         assert [f["path"] for f in result["files"]] == ["a.py", "z.py"]

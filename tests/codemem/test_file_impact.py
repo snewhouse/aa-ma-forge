@@ -83,7 +83,7 @@ class TestFileImpact:
     def test_external_callers_exclude_own_file_and_tests(self, impact_db: Path) -> None:
         from codemem.mcp_tools import file_impact
 
-        result = file_impact(impact_db, "src/core.py")
+        result = file_impact(impact_db, "src/core.py", repo_root=impact_db.parent)
         assert result["error"] is None
         assert result["file"] == "src/core.py"
         assert result["external_callers"] == [
@@ -94,7 +94,7 @@ class TestFileImpact:
     def test_test_callers_are_split_out(self, impact_db: Path) -> None:
         from codemem.mcp_tools import file_impact
 
-        result = file_impact(impact_db, "src/core.py")
+        result = file_impact(impact_db, "src/core.py", repo_root=impact_db.parent)
         assert result["test_callers"] == [
             {"file": "tests/test_core.py", "name": "test_api"}
         ]
@@ -102,13 +102,15 @@ class TestFileImpact:
     def test_co_changes_drop_sweep_commits(self, impact_db: Path) -> None:
         from codemem.mcp_tools import file_impact
 
-        co = file_impact(impact_db, "src/core.py")["co_changes"]
+        co = file_impact(impact_db, "src/core.py", repo_root=impact_db.parent)[
+            "co_changes"
+        ]
         assert co == [{"path": "notes.md", "count": 3, "ratio": 1.0}]
 
     def test_bad_path_is_error_dict(self, impact_db: Path) -> None:
         from codemem.mcp_tools import file_impact
 
-        result = file_impact(impact_db, "../etc/passwd")
+        result = file_impact(impact_db, "../etc/passwd", repo_root=impact_db.parent)
         assert result["error"]
         assert result["external_callers"] == []
         assert result["test_callers"] == []
@@ -117,12 +119,14 @@ class TestFileImpact:
     def test_unindexed_file_is_empty_not_error(self, impact_db: Path) -> None:
         from codemem.mcp_tools import file_impact
 
-        result = file_impact(impact_db, "docs/nothing.md")
+        result = file_impact(impact_db, "docs/nothing.md", repo_root=impact_db.parent)
         assert result["error"] is None
         assert result["external_callers"] == result["test_callers"] == []
 
     def test_tiny_budget_truncates(self, impact_db: Path) -> None:
         from codemem.mcp_tools import file_impact
 
-        result = file_impact(impact_db, "src/core.py", budget=1)
+        result = file_impact(
+            impact_db, "src/core.py", repo_root=impact_db.parent, budget=1
+        )
         assert result["truncated"] is True

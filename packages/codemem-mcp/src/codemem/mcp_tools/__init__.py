@@ -217,19 +217,30 @@ def _unsafe_repo(exc: UnsafeRepo) -> dict:
     }
 
 
-def _refusal(repo_root: Path | None) -> dict | None:
+def _refusal(repo_root: Path) -> dict | None:
     """The unsafe_repo envelope when ``repo_root``'s git config is refused, else None.
 
     For tools that only read the commits cache: it stops filling once a repo is refused, so
-    without this they would answer empty or stale with no error. ``None`` skips the check.
+    without this they would answer empty or stale with no error. Their ``repo_root`` is a
+    required argument so that no caller can skip this check by leaving it out.
     """
-    if repo_root is None:
-        return None
     try:
         check_git_config(repo_root)
     except UnsafeRepo as exc:
         return _unsafe_repo(exc)
     return None
+
+
+def _history_verdict(result: dict) -> dict:
+    """A history-cache tool's ``error`` plus its ``stale`` / ``stale_reason`` if any; {} if none.
+
+    Lets a caller carry an unsafe_repo verdict up without dropping its freshness fields.
+    """
+    if not result.get("error"):
+        return {}
+    return {"error": result["error"]} | {
+        k: result[k] for k in ("stale", "stale_reason") if k in result
+    }
 
 
 def _unknown_freshness(reason: str) -> dict:
@@ -712,20 +723,20 @@ def file_summary(
 def hot_spots(
     db_path: Path,
     *,
+    repo_root: Path,
     window_days: int = 90,
     top_n: int = 10,
     budget: int = _DEFAULT_BUDGET,
     now: float | None = None,
-    repo_root: Path | None = None,
 ) -> dict:
     """Return top-N files ranked by (commits in window) × (function_count).
 
     Score breakdown is included per file (``commits_in_window``,
     ``function_count``, ``score``). Only files with ≥1 of each appear.
 
-    ``now`` defaults to ``time.time()``; tests inject a fixed value. With
-    ``repo_root``, a repo whose git config is refused answers the unsafe_repo
-    envelope and no files (:func:`_refusal`).
+    ``now`` defaults to ``time.time()``; tests inject a fixed value. A
+    ``repo_root`` whose git config is refused answers the unsafe_repo envelope
+    and no files (:func:`_refusal`).
     """
     refused = _refusal(repo_root)
     if refused is not None:
@@ -786,13 +797,13 @@ def co_changes(  # noqa: PLR0913  # why: each knob is a keyword-only filter the 
     db_path: Path,
     file_path: str,
     *,
+    repo_root: Path,
     threshold: int = 3,
     exclude: tuple[str, ...] | None = None,
     top_n: int = 50,
     budget: int = _DEFAULT_BUDGET,
     min_ratio: float = 0.0,
     max_commit_files: int | None = None,
-    repo_root: Path | None = None,
 ) -> dict:
     """Return files co-changing with ``file_path`` that lack an import edge.
 
@@ -816,8 +827,8 @@ def co_changes(  # noqa: PLR0913  # why: each knob is a keyword-only filter the 
     Each entry is ``{"path", "count", "ratio"}``; ``target_commits`` is the
     ratio's denominator. Order: ``count`` DESC, ``path`` ASC.
 
-    With ``repo_root``, a repo whose git config is refused answers the
-    unsafe_repo envelope and no files (:func:`_refusal`).
+    A ``repo_root`` whose git config is refused answers the unsafe_repo
+    envelope and no files (:func:`_refusal`).
     """
     try:
         clean = sanitize_symbol_arg(file_path)
@@ -973,6 +984,7 @@ def file_impact(
     db_path: Path,
     file_path: str,
     *,
+    repo_root: Path,
     budget: int = FILE_IMPACT_BUDGET,
 ) -> dict:
     """Who outside ``file_path`` depends on it, and what changes with it.
@@ -1006,10 +1018,14 @@ def file_impact(
     # early pre-edit hint, so it shows any co-change (threshold 3, sweep commits of more
     # than CO_CHANGE_MAX_COMMIT_FILES files dropped); the gate is the enforcement.
     co = co_changes(
-        db_path, clean, max_commit_files=CO_CHANGE_MAX_COMMIT_FILES, budget=budget
+        db_path,
+        clean,
+        repo_root=repo_root,
+        max_commit_files=CO_CHANGE_MAX_COMMIT_FILES,
+        budget=budget,
     )
     if co["error"]:
-        return {"file": clean, **empty, "error": co["error"], "truncated": False}
+        return {"file": clean, **empty, "truncated": False, **_history_verdict(co)}
 
     payload: dict[str, Any] = {
         "file": clean,
@@ -1644,7 +1660,7 @@ def aa_ma_context(
 
     # hot_spots filtered to just the mentioned files (intersection, preserving
     # hot_spots' own ranking order).
-    hs = hot_spots(db_path)
+    hs = hot_spots(db_path, repo_root=Path(repo_root))
     mentioned_set = set(files)
     hs_filtered = [f for f in hs.get("files", []) if f["path"] in mentioned_set]
 
@@ -1671,6 +1687,9 @@ def aa_ma_context(
         "error": None,
         "truncated": False,
     }
+    # A refused repo (unsafe_repo) says so; the file and symbol sections come from the
+    # index, not git history, and stay.
+    payload.update(_history_verdict(hs))
     if len(json.dumps(payload, default=str)) > _budget_chars(budget):
         payload["truncated"] = True
     return payload

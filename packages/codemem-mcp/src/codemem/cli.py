@@ -412,7 +412,9 @@ def _cmd_impact(args: argparse.Namespace) -> int:
     from . import mcp_tools
 
     knobs = {} if args.budget is None else {"budget": args.budget}
-    result = mcp_tools.file_impact(_db_path(args), args.path, **knobs)
+    result = mcp_tools.file_impact(
+        _db_path(args), args.path, repo_root=_repo_root(args), **knobs
+    )
     if result.get("error"):
         print(f"codemem impact: {result['error']}", file=sys.stderr)
         if args.format == "json":

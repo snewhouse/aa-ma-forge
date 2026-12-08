@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v0.19.0 (2026-12-08)
 
 ### Added
 - `secops` ships `scripts/scan-untrusted.sh --base <trusted ref> [--head <ref>] <repo>` for code you did not write. A scanned repo cannot use its own scanner config, ignore files, inline suppressions, file names, `.gitattributes` or history to hide a finding in `base..head`: gitleaks reads every blob version the range introduces, and Ruff, ShellCheck and osv-scanner run on the changed files (symlinks by their own name, resolved component by component like the kernel) with the repo's config overridden. Inline suppressions and changed scanner config are reported. A file no scanner could read (unparseable, undecodable, an unknown interpreter, a symlink that leaves the repo, loops or dangles, a path with control characters) is UNKNOWN (exit 3), never clean; so are submodule pointers, compiled Python (.pyc/.so/.pyd), executables with no recognised interpreter, non-empty files with no extension or shebang (`bash ./tool` runs them) unless named as a build file, a data dotfile, a legal file (LICENSE) or, at the repo root, a doc such as README, Python with a coding cookie Ruff cannot honour, and a shallow clone. Exit 0 covers Python, shell, lockfiles and secrets only: JS/TS, workflow YAML and build files (Dockerfile, Makefile, justfile, Procfile, Gemfile, Rakefile, Vagrantfile, Jenkinsfile) are not scanned. 52 bats cases run in CI, covering each way to hide a finding found in review; osv-scanner is stubbed in them (its override rests on its docs).

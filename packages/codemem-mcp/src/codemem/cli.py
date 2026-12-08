@@ -296,7 +296,9 @@ def _cmd_query(args: argparse.Namespace) -> int:  # noqa: C901  # why: pre-exist
     elif tool == "file_summary":
         result = mcp_tools.file_summary(db_path, args.positional[0], budget=args.budget)
     elif tool == "hot_spots":
-        result = mcp_tools.hot_spots(db_path, budget=args.budget)
+        result = mcp_tools.hot_spots(
+            db_path, budget=args.budget, repo_root=_repo_root(args)
+        )
     elif tool == "co_changes":
         return _query_co_changes(args, db_path)
     elif tool == "owners":
@@ -330,16 +332,24 @@ def _query_co_changes(args: argparse.Namespace, db_path: Path) -> int:
     from .incremental import check_freshness
 
     knobs = {} if args.threshold is None else {"threshold": args.threshold}
+    repo_root = _repo_root(args)
     results = {
         path: mcp_tools.co_changes(
-            db_path, path, min_ratio=args.min_ratio, budget=args.budget, **knobs
+            db_path,
+            path,
+            min_ratio=args.min_ratio,
+            budget=args.budget,
+            repo_root=repo_root,
+            **knobs,
         )
         for path in args.positional
     }
     # Each answer says whether the index it came from matches the tree (the MCP envelope's
     # X2 fields): aa-ma-impact must not pass a gate on a stale index (M11, G13).
-    fresh = check_freshness(_repo_root(args), db_path)
+    fresh = check_freshness(repo_root, db_path)
     for result in results.values():
+        if result.get("stale_reason") == "unsafe_repo":
+            continue  # the tool's own verdict wins, as in the MCP server's merge
         result["stale"] = "unknown" if fresh.stale is None else fresh.stale
         result["stale_reason"] = fresh.reason
     single = len(args.positional) == 1

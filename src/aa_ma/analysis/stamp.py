@@ -70,6 +70,7 @@ SAFE_GIT_CONFIG = re.compile(
     r"|submodule\..+\.(url|active)"
     r"|lfs\.repositoryformatversion"
     r"|user\.(name|email)|init\.defaultbranch|pull\.rebase|push\.default|fetch\.prune"
+    r"|commit\.gpgsign"  # inert: only `git commit` signs (probe, 2026-12-08)
 )
 # A key GIT_OVERRIDES sets at command scope cannot take effect from the repo's own config, so it is
 # safe to find there (p1 M3.1 matrix: fsmonitor / showSignature never ran under the override).

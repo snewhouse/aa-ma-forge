@@ -40,7 +40,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Literal
 
 from ..draw.plugin_surface import NodeKind, owner_of
-from ..safety import UnsafeRepo
+from ..safety import UnsafeRepo, check_git_config
 from ..storage import db
 from .queries import BLAST_RADIUS_CTE, WHO_CALLS_CTE
 from .sanitizers import ValidationError, sanitize_path_arg, sanitize_symbol_arg
@@ -215,6 +215,21 @@ def _unsafe_repo(exc: UnsafeRepo) -> dict:
         "error": f"unsafe_repo: {', '.join(exc.key_classes) or 'git dir'}",
         **_unknown_freshness("unsafe_repo"),
     }
+
+
+def _refusal(repo_root: Path | None) -> dict | None:
+    """The unsafe_repo envelope when ``repo_root``'s git config is refused, else None.
+
+    For tools that only read the commits cache: it stops filling once a repo is refused, so
+    without this they would answer empty or stale with no error. ``None`` skips the check.
+    """
+    if repo_root is None:
+        return None
+    try:
+        check_git_config(repo_root)
+    except UnsafeRepo as exc:
+        return _unsafe_repo(exc)
+    return None
 
 
 def _unknown_freshness(reason: str) -> dict:
@@ -701,14 +716,20 @@ def hot_spots(
     top_n: int = 10,
     budget: int = _DEFAULT_BUDGET,
     now: float | None = None,
+    repo_root: Path | None = None,
 ) -> dict:
     """Return top-N files ranked by (commits in window) × (function_count).
 
     Score breakdown is included per file (``commits_in_window``,
     ``function_count``, ``score``). Only files with ≥1 of each appear.
 
-    ``now`` defaults to ``time.time()``; tests inject a fixed value.
+    ``now`` defaults to ``time.time()``; tests inject a fixed value. With
+    ``repo_root``, a repo whose git config is refused answers the unsafe_repo
+    envelope and no files (:func:`_refusal`).
     """
+    refused = _refusal(repo_root)
+    if refused is not None:
+        return {"files": [], "window_days": window_days, "top_n": top_n, **refused}
     cutoff = int((now if now is not None else time.time()) - window_days * 86400)
     query = """
         WITH fn_counts AS (
@@ -771,6 +792,7 @@ def co_changes(  # noqa: PLR0913  # why: each knob is a keyword-only filter the 
     budget: int = _DEFAULT_BUDGET,
     min_ratio: float = 0.0,
     max_commit_files: int | None = None,
+    repo_root: Path | None = None,
 ) -> dict:
     """Return files co-changing with ``file_path`` that lack an import edge.
 
@@ -793,11 +815,17 @@ def co_changes(  # noqa: PLR0913  # why: each knob is a keyword-only filter the 
 
     Each entry is ``{"path", "count", "ratio"}``; ``target_commits`` is the
     ratio's denominator. Order: ``count`` DESC, ``path`` ASC.
+
+    With ``repo_root``, a repo whose git config is refused answers the
+    unsafe_repo envelope and no files (:func:`_refusal`).
     """
     try:
         clean = sanitize_symbol_arg(file_path)
     except ValidationError as exc:
         return {"error": str(exc), "target": file_path, "files": []}
+    refused = _refusal(repo_root)
+    if refused is not None:
+        return {"files": [], "target": clean, **refused}
 
     excludes = _DEFAULT_CO_CHANGES_EXCLUDE if exclude is None else tuple(exclude)
     query, params = _co_changes_sql(

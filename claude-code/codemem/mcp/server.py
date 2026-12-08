@@ -187,6 +187,7 @@ def build_server() -> FastMCP:  # noqa: C901  # why: pre-existing (21 before M15
             window_days=window_days,
             top_n=top_n,
             budget=budget,
+            repo_root=repo_root_factory(),
         )
 
     def co_changes(
@@ -202,6 +203,7 @@ def build_server() -> FastMCP:  # noqa: C901  # why: pre-existing (21 before M15
             threshold=threshold,
             top_n=top_n,
             budget=budget,
+            repo_root=repo_root_factory(),
         )
 
     def owners(

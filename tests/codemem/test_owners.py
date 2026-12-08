@@ -533,3 +533,48 @@ def test_a_gpgsign_repo_is_served_and_its_git_calls_run_no_gpg(
     result = owners(db, "a.py", refresh=True, repo_root=git_repo)
     assert result["error"] is None and len(result["authors"]) >= 1
     assert not marker.exists()
+    # Positive control: the fake is reachable, so its absence above means nothing ran it.
+    signed = subprocess.run(
+        ["git", "-C", str(git_repo), "commit", "--allow-empty", "-qm", "signed"],
+        capture_output=True,
+        check=False,
+    )
+    assert signed.returncode != 0 and marker.exists()
+
+
+@pytest.mark.parametrize("tool", ["hot_spots", "co_changes", "file_impact"])
+def test_history_cache_tools_require_repo_root(tmp_path: Path, tool: str) -> None:
+    """Fail closed: a caller that forgets repo_root must not skip the refusal check."""
+    from codemem import mcp_tools
+
+    args = () if tool == "hot_spots" else ("a.py",)
+    with pytest.raises(TypeError, match="repo_root"):
+        getattr(mcp_tools, tool)(_live_db(tmp_path), *args)
+
+
+def test_file_impact_on_an_unsafe_repo_returns_the_unsafe_repo_envelope(
+    tmp_path: Path, git_repo: Path
+) -> None:
+    from codemem.mcp_tools import file_impact
+
+    _refuse(git_repo)
+    result = file_impact(_live_db(tmp_path), "a.py", repo_root=git_repo)
+    assert result["error"] == "unsafe_repo: filter.*.clean"
+    assert result["stale_reason"] == "unsafe_repo"
+    assert result["co_changes"] == []
+
+
+def test_aa_ma_context_on_an_unsafe_repo_says_so(
+    tmp_path: Path, git_repo: Path
+) -> None:
+    from codemem.mcp_tools import aa_ma_context
+
+    task = git_repo / ".claude" / "dev" / "active" / "t"
+    task.mkdir(parents=True)
+    (task / "t-tasks.md").write_text("touches `a.py`\n")
+    (task / "t-reference.md").write_text("ref\n")
+    _refuse(git_repo)
+    result = aa_ma_context(_live_db(tmp_path), "t", repo_root=git_repo)
+    assert result["error"] == "unsafe_repo: filter.*.clean"
+    assert result["stale_reason"] == "unsafe_repo"
+    assert result["hot_spots"] == []

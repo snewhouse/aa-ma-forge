@@ -67,6 +67,8 @@ _cmd() {
     git -C "$H" update-ref 'refs/tags/--output=pwn' HEAD   # git accepts it; a clone brings it
     cmd="$(_cmd claude-code/agents/codebase-onboarding-health.md 'git log --oneline --end-of-options')"
     run bash -c "cd '$H' && $cmd"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *fatal* ]]
     [ ! -e "$H/pwn..HEAD" ]
     ! ls "$H" | grep -q '^pwn'
 }

@@ -81,6 +81,10 @@ via the worker agents directly) and note the downgrade in the Provenance block.
 
 ## Step 0 — Reuse-and-absorb (ALWAYS, every tier)
 
+**Safety probe first, every tier:** `uv run --quiet --project "$AA_MA_ROOT" aa-ma-analysis stamp --repo . --tier <tier>`
+(it writes nothing). If `stamp` exits 2 (the repo's git config could run commands), stop: suggest a
+fresh clone and run no other git command in this tree. Standard/Deep keep this stamp for `onboarding.json`.
+
 Before doing any analysis, detect and **absorb** prior work — do not redo it. Full recipes in
 `references/REUSE-MAP.md`. Quick version:
 
@@ -141,9 +145,8 @@ and `onboarding.json` last.
   (Standard/Deep) and, as a table, in the Provenance block (every tier); nothing is silently skipped.
 - **`onboarding.json`** (Standard/Deep). Write `.claude/onboarding/onboarding.json` last, but take its
   `stamp` (`aa-ma-analysis stamp --repo . --tier <tier>`) at the start of the run, before anything is
-  written — the skill's own writes (ONBOARDING.md, a `.gitignore` line) must not mark it dirty. If
-  `stamp` exits 2 (the repo's git config could run commands), stop: suggest a fresh clone and run no
-  other git command in this tree. Then `commands` from the currency check; `entry_points`,
+  written — the skill's own writes (ONBOARDING.md, a `.gitignore` line) must not mark it dirty (it is
+  the Step 0 safety-probe stamp). Its other fields: `commands` from the currency check; `entry_points`,
   `key_modules`, `rules_files`; the `ledger`; and `sections` — for each deep-dive, its file name
   mapped to `aa-ma-analysis ground --cited .claude/onboarding/<file> --repo .` (the paths it cites; the map the
   next incremental re-run reads). Then `aa-ma-analysis validate onboarding .claude/onboarding/onboarding.json`

@@ -136,7 +136,7 @@ def test_prose_only_classes_carry_their_safe_form() -> None:
             HEX_GUARD,  # the changed-since stamp shape
             "A legacy dir name comes from the repo",  # never passed to fresh/find
             "`stamp` exits 2",  # an unsafe repo stops the run
-        ],  # the changed-since stamp shape
+        ],
     }
     missing = [
         f"{p.relative_to(REPO_ROOT)}: {s}"

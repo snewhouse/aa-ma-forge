@@ -277,3 +277,18 @@ def test_step0_probe_fails_closed() -> None:
     step0 = text.split("## Step 0", 1)[1].split("\n## ", 1)[0]
     assert "cannot run, run no git command" in step0
     assert "AA_MA_ROOT=" in step0  # defined where the probe first uses it
+    # Explore agents and Deep workers never read Step 0: the no-git state rides in their prompt.
+    assert "every Explore and worker prompt" in step0
+
+
+def test_system_mapping_ast_grep_caveat_covers_its_config_forms() -> None:
+    """The external ast-grep skill uses `sg scan -c sgconfig.yml`, `sg test -c …` and `sg new`."""
+    line = next(
+        x
+        for x in (SHIPPED / "skills" / "system-mapping" / "SKILL.md")
+        .read_text()
+        .splitlines()
+        if "Skill(ast-grep)" in x
+    )
+    assert "never any other `-c`/`--config`" in line
+    assert "`sg test`/`sg new`" in line

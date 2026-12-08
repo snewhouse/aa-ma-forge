@@ -81,9 +81,12 @@ via the worker agents directly) and note the downgrade in the Provenance block.
 
 ## Step 0 — Reuse-and-absorb (ALWAYS, every tier)
 
-**Safety probe first, every tier:** `uv run --quiet --project "$AA_MA_ROOT" aa-ma-analysis stamp --repo . --tier <tier>`
-(it writes nothing). If `stamp` exits 2 (the repo's git config could run commands), stop: suggest a
-fresh clone and run no other git command in this tree. Standard/Deep keep this stamp for `onboarding.json`.
+**Safety probe first, every tier.** `AA_MA_ROOT=${AA_MA_ROOT:-$(cd "$(dirname "$(readlink -f ~/.claude/skills/understand-codebase/SKILL.md)")/../../.." && pwd)}`
+(the aa-ma-forge checkout, as in the living-doc block), then
+`uv run --quiet --project "$AA_MA_ROOT" aa-ma-analysis stamp --repo . --tier <tier>` (it writes nothing).
+Exit 0 → go on; Standard/Deep keep this stamp for `onboarding.json`. If `stamp` exits 2 with `refused:` on
+stderr (the repo's git config could run commands), stop: suggest a fresh clone. If the probe cannot run, run no git command
+in this tree (CLI missing, not a git repo, or any other failure): read files only, and say so in Provenance.
 
 Before doing any analysis, detect and **absorb** prior work — do not redo it. Full recipes in
 `references/REUSE-MAP.md`. Quick version:
@@ -214,12 +217,12 @@ Coverage must include **all** of these:
    regenerate only those. Ensure a current codemem index: `codemem build` then `codemem refresh-commits`
    (the git history `hot_spots` / `co_changes` read — empty without it); the main thread runs both, since
    Explore agents are read-only. `PROJECT_INDEX.json` is codemem's equivalent fallback when present.
-2. Detect languages present (gate `sg -c /dev/null`/ast-grep patterns accordingly; fall back to `Grep`).
+2. Detect languages present (gate `sg run -c /dev/null`/ast-grep patterns accordingly; fall back to `Grep`).
 3. Launch **4 parallel `Agent(subagent_type=Explore)` calls in one message** — each owns a
    cluster and writes a structured summary back (NOT to disk; the main thread synthesizes):
    - **Agent S1 — Structure & Stack:** dimensions 1–4 + 12-integrations. Bootstrap from
-     codemem (or `PROJECT_INDEX.json` when present) / `.planning/codebase/STACK.md|ARCHITECTURE.md|STRUCTURE.md`. Use `sg -c /dev/null`
-     for entry points, class/struct defs, route decorators (patterns from `Skill(code-intelligence)`).
+     codemem (or `PROJECT_INDEX.json` when present) / `.planning/codebase/STACK.md|ARCHITECTURE.md|STRUCTURE.md`. Use `sg run -c /dev/null`
+     for entry points, class/struct defs, route decorators (patterns from `Skill(code-intelligence)`; its commands omit the empty config: add `-c /dev/null` right after `run`/`scan` on every pattern you take, and never run its `sg scan --config sgconfig.yml`).
    - **Agent S2 — Build / run / test / CI / config:** dimensions 5–8. Find install/build/run/debug
      commands, test commands & tiers & pyramid, CI workflow contents, `.env.example` variable
      **names** only. **Never read a secret value.**
@@ -365,7 +368,7 @@ SECRETS line below is its canonical text; `tests/analysis/test_contract_doc.py` 
   It may *additionally* write `AGENTS.md` — **only if absent and only with explicit consent** —
   or `AGENTS.review.md` / `AGENTS.draft.md` (sidecars that never touch an existing `AGENTS.md`).
   It **never** edits an existing `AGENTS.md`, never edits `CLAUDE.md`, and never edits the target's source.
-- **Language-agnostic.** Lean on globs + `git` + `sg -c /dev/null` (ast-grep), falling back to `Grep`. Don't
+- **Language-agnostic.** Lean on globs + `git` + `sg run -c /dev/null` (ast-grep), falling back to `Grep`. Don't
   assume Python/JS.
 
 ## Error handling / graceful degradation
@@ -377,7 +380,7 @@ SECRETS line below is its canonical text; `tests/analysis/test_contract_doc.py` 
 | `gsd-codebase-mapper` unavailable | Deep → enhanced-Standard. Note. |
 | `TeamCreate` unavailable / team spawn fails | Deep → enhanced-Standard. Note. |
 | Context7 / WebSearch unavailable | Skip version-currency/CVE enrichment; note as a limitation. |
-| Not a git repo | Skip dimension 13 churn/contributors; note. Other dimensions still run. |
+| Not a git repo | The Step 0 probe fails: run no git command; skip dimension 13 churn/contributors; note. Other dimensions still run from files. |
 | Huge repo (>100k LOC) | Warn; offer to scope to a subtree; if continuing, prefer Haiku for Explore agents. |
 | An Explore agent fails | Mark that cluster's sections "Incomplete — agent failed"; continue with the rest. |
 | `aa-ma-analysis` CLI unavailable | Skip grounding, `onboarding.json`, the currency check and incremental regeneration; name each skip in Provenance. |
@@ -421,7 +424,7 @@ SECRETS line below is its canonical text; `tests/analysis/test_contract_doc.py` 
 ## Related skills / commands (compose, don't duplicate)
 
 codemem (`codemem draw`, MCP `diagram`) · `Skill(gsd-map-codebase)` (+ `Skill(gsd-scan)`, `Skill(gsd-intel)`) ·
-`Skill(system-mapping)` · `Skill(code-intelligence)` / `Skill(code-intelligence-index)` ·
+`Skill(system-mapping)` · `Skill(code-intelligence)` / `Skill(code-intelligence-index)` (add `-c /dev/null` to its `sg` commands) ·
 `Skill(impact-analysis)` · `Skill(doc-drift-detection)` · `Skill(agent-teams)` ·
 `Skill(improve-codebase-architecture)` (follow-on, once you understand it) ·
 `/assess-codebase` (whole-repo quality and risk) · `/aa-ma-plan` (follow-on, when you go to change it).

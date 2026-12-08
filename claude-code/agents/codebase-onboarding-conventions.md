@@ -29,7 +29,7 @@ Always read these from the skill:
 - **Evidence or it didn't happen.** Every claim → a file path, `file:line`, a command, a git fact, or a count. No "clean code" / "follows best practices" without a citation. If you can't determine something, write `not found — gap` — that's a useful finding.
 - **Read-only on the target.** You write ONLY your two `.claude/onboarding/*.md` files. Never edit the repo's source, `AGENTS.md`, `CLAUDE.md`, or anything else.
 - **Validate, don't assume.** For conventions: read 5–10 representative source files across different layers and report what the code *actually does*, then compare against what the linter/formatter config *claims*. Note deltas — they feed the pros/cons verdict.
-- **Language-agnostic.** Use globs + `git` + `sg -c /dev/null` (ast-grep) where available, falling back to `Grep`.
+- **Language-agnostic.** Use globs + `git` + `sg run -c /dev/null` (ast-grep) where available, falling back to `Grep`.
 
 ## What to do
 1. **Dimension 9 — Conventions.** Find the linter/formatter/typecheck configs (`.editorconfig`, `.prettierrc*`, `.eslintrc*`/`eslint.config.*`, `ruff.toml`/`[tool.ruff]`, `.flake8`, `.pylintrc`, `setup.cfg`, `.rubocop.yml`, `.golangci.yml`, `rustfmt.toml`/`clippy.toml`, `checkstyle.xml`, `.scalafmt.conf`, `.clang-format`). Then **read real source files** in 3+ layers. Capture: naming (files/modules/classes/funcs/vars/consts), import organisation, error-handling pattern, logging pattern, comment policy, function/module size norms — each with a cited example file. Build the "claimed vs observed" table.

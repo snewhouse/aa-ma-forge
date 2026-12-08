@@ -292,7 +292,7 @@ Team Lead (your session)
 ```
 
 ### Workflow
-1. **AST Analyst maps structure** — uses `sg -c /dev/null` for call graphs, class hierarchies, import maps, decorator patterns
+1. **AST Analyst maps structure** — uses `sg run -c /dev/null` for call graphs, class hierarchies, import maps, decorator patterns
 2. **Researcher gathers context** — git history, documentation, README, configuration patterns
 3. **Synthesizer combines** — merges structural facts with contextual understanding
 4. **Lead reviews** — validates findings, identifies gaps, presents to user

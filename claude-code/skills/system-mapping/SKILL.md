@@ -419,4 +419,4 @@ OUTPUT
 - `Skill(aa-ma-plan-workflow)` - Invokes system-mapping in Phase 3 when triggers match
 - `Skill(impact-analysis)` - Use AFTER system mapping to assess change risk
 - codemem MCP `diagram` / `codemem draw` - Whole-repo structural map, directories down to symbols
-- `Skill(ast-grep)` - For structural code search during flow tracing; its commands omit the empty config: add `-c /dev/null` right after `run`/`scan` on every pattern you take, and never run its `sg scan --config sgconfig.yml`
+- `Skill(ast-grep)` - For structural code search during flow tracing. In a repo you did not write its commands are unsafe as written: pass only `-c /dev/null` right after `run`/`scan`, never any other `-c`/`--config` (short or long form, e.g. its `sg scan -c sgconfig.yml`), and never run its `sg test`/`sg new` commands

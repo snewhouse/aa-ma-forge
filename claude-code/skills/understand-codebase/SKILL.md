@@ -33,7 +33,7 @@ allowed-tools:
 A **human-readable `ONBOARDING.md` at the repo root** (which the `ShareOnboardingGuide` tool can
 publish), backed by **`.claude/onboarding/`** — a directory of per-dimension deep-dives. The
 exact sections and files are the *output contract* in `references/ONBOARDING-TEMPLATE.md` and
-`references/DEEPDIVE-TEMPLATES.md`. Always stamp every file with **date · `git rev-parse --short HEAD` · tier · tools used** (the Provenance block).
+`references/DEEPDIVE-TEMPLATES.md`. Always stamp every file with **date · `git rev-parse --short HEAD` (only after a Step 0 probe exit 0; else "sha unknown") · tier · tools used** (the Provenance block).
 
 **Optionally (Standard/Deep, with consent):** an **`AGENTS.md`** if the repo has none — a concise,
 agent-facing distillation of the analysis (build/test commands, conventions, dragons, secret
@@ -87,6 +87,9 @@ via the worker agents directly) and note the downgrade in the Provenance block.
 Exit 0 → go on; Standard/Deep keep this stamp for `onboarding.json`. If `stamp` exits 2 with `refused:` on
 stderr (the repo's git config could run commands), stop: suggest a fresh clone. If the probe cannot run, run no git command
 in this tree (CLI missing, not a git repo, or any other failure): read files only, and say so in Provenance.
+Explore agents and Deep workers never read this step, so when the probe did not exit 0, every Explore and worker prompt
+says "run no git command in this tree; use Glob/Read only", and the git steps below (the Provenance
+`git rev-parse`, Quick step 3, the `git log` asks of S3/S4) are skipped and named in Provenance.
 
 Before doing any analysis, detect and **absorb** prior work — do not redo it. Full recipes in
 `references/REUSE-MAP.md`. Quick version:
@@ -200,7 +203,7 @@ Coverage must include **all** of these:
 2. Read: `README*`, `CLAUDE.md`/`AGENTS.md` (head only if huge), the package manifest
    (`package.json` / `pyproject.toml` / `go.mod` / `Cargo.toml` / `pom.xml` / `Gemfile`),
    the primary CI file, `CHANGELOG*`, `LICENSE*`, top-level dir listing.
-3. `git log --oneline -15`, `git log --format='%an' | sort | uniq -c | sort -rn | head`,
+3. Only after a Step 0 probe exit 0: `git log --oneline -15`, `git log --format='%an' | sort | uniq -c | sort -rn | head`,
    `git remote -v`, `git branch -a | head`, `git describe --tags --abbrev=0` (if any).
 4. Write **only** `ONBOARDING.md` at the repo root using the "10-minute orientation" section of
    `references/ONBOARDING-TEMPLATE.md` — tech stack, what it does, how to run it, how to test it,

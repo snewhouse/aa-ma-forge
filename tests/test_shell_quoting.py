@@ -190,3 +190,39 @@ def test_repo_value_scanner_reports_fixture_lines() -> None:
         "`sg run -p '<fn>($$$)'` (a name containing `'`, `$` or a backtick is not searched)\n"  # 16: ok
     )
     assert [n for n, _ in unquoted_repo_values(fixture)] == [1, 6, 8, 10, 12]
+
+
+# ast-grep reads the cwd's (the repo's) sgconfig.yml and dlopens its customLanguages library
+# unless given an empty config (p1 M4 §6.8 r2 security CRITICAL). Every shipped sg command, and
+# every prose "use `sg`" on the analysis surface, names `-c /dev/null`.
+SG_CMD_RE = re.compile(r"\bsg (?:run|scan)\b")
+SG_PROSE_RE = re.compile(r"`sg`")
+SG_SAFE = ("-c /dev/null", "--config /dev/null", "--config os.devnull")
+
+
+def bare_sg(text: str) -> list[tuple[int, str]]:
+    """Lines running ``sg run``/``sg scan``, or telling an agent to use `sg`, with no empty config."""
+    return [
+        (n, line)
+        for n, line in enumerate(_lines(text), 1)
+        if (SG_CMD_RE.search(line) or SG_PROSE_RE.search(line))
+        and not any(s in line for s in SG_SAFE)
+    ]
+
+
+def test_no_shipped_sg_without_an_empty_config() -> None:
+    hits = _scan(bare_sg, scope_only=False)
+    assert hits == [], "sg without -c /dev/null:\n" + "\n".join(hits)
+
+
+def test_bare_sg_scanner_reports_fixture_lines() -> None:
+    fixture = (
+        "sg run -p 'def $F($$$):' -l python src/\n"  # 1: hit
+        "sg run -c /dev/null -p 'def $F($$$):' -l python src/\n"  # 2: ok
+        "sg scan -r rule.yml a.ts\n"  # 3: hit
+        "sg scan --config /dev/null -r rule.yml a.ts\n"  # 4: ok
+        "Use `sg` for entry points\n"  # 5: hit
+        "Use `sg -c /dev/null` (never the repo's sgconfig.yml) for entry points\n"  # 6: ok
+        "`sg` (via `-c /dev/null`) where available\n"  # 7: ok
+    )
+    assert [n for n, _ in bare_sg(fixture)] == [1, 3, 5]

@@ -46,6 +46,8 @@ def _repo(tmp_path: Path) -> tuple[Path, dict]:
     _git(root, "config", "user.email", "storm@codemem.local")
     _git(root, "config", "user.name", "storm")
     _git(root, "config", "commit.gpgsign", "false")
+    # Refused by codemem.safety.check_git_config (p1 M3); git commit never runs a pager.
+    _git(root, "config", "core.pager", "cat")
     (root / ".gitignore").write_text(".codemem/\ngraphify-out/\n")
     (root / "file.py").write_text("def a():\n    return 1\n")
     hook = root / ".git" / "hooks" / "post-commit"
@@ -90,7 +92,7 @@ def test_five_rapid_amends_exit_zero_fast_and_end_at_head(tmp_path: Path):
 
 
 def test_storm_repo_refresh_commits_is_refused_and_logged(tmp_path: Path):
-    """The storm repo sets commit.gpgsign (refused, p1 M3): refresh-commits exits 2 and the
+    """The storm repo sets core.pager (refused, p1 M3): refresh-commits exits 2 and the
     worker logs it; the code index still reaches HEAD (codemem refresh is not a history call)."""
     root, env = _repo(tmp_path)
     _git(root, "add", "-A", env=env)

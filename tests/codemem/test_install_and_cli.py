@@ -415,6 +415,30 @@ class TestQueryRoundTrips:
         assert r.returncode == 0, r.stderr
         assert "notes.md" in {f["path"] for f in json.loads(r.stdout)["files"]}
 
+    @pytest.mark.parametrize("tool", ["hot_spots", "co_changes"])
+    def test_history_cache_tools_report_an_unsafe_repo(self, tmp_path, tool):
+        """TODOS P2 (2026-12-08): a refused repo answers unsafe_repo, exit 1, not empty."""
+        from codemem.storage import apply_schema, connect, migrate
+
+        repo = tmp_path / "r"
+        subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
+        subprocess.run(
+            ["git", "-C", str(repo), "config", "filter.x.clean", "evil"], check=True
+        )
+        db = tmp_path / "x.db"
+        conn = connect(db)
+        apply_schema(conn)
+        migrate(conn)
+        conn.close()
+        args = ["a.py"] if tool == "co_changes" else []
+        r = _cli(
+            "--db", str(db), "query", tool, *args, "--repo-root", str(repo), cwd=repo
+        )
+        assert r.returncode == 1, r.stderr
+        out = json.loads(r.stdout)
+        assert out["error"] == "unsafe_repo: filter.*.clean"
+        assert out["stale_reason"] == "unsafe_repo"
+
     def test_owners_with_repo_root_computes_blame(self, indexed_repo):
         repo, db = indexed_repo
         r = _cli(

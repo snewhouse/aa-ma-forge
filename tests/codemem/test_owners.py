@@ -456,3 +456,80 @@ def test_owners_on_a_plain_directory_is_not_unsafe_repo(tmp_path: Path) -> None:
     plain.mkdir()
     result = owners(_live_db(tmp_path), "a.py", refresh=True, repo_root=plain)
     assert result["error"] is None
+
+
+# --- TODOS P2 (2026-12-08): hot_spots / co_changes say why a refused repo answers empty ----
+
+
+def _refuse(repo: Path) -> None:
+    subprocess.run(
+        ["git", "-C", str(repo), "config", "filter.x.clean", "VALUE-NEVER-SHOWN"],
+        check=True,
+    )
+
+
+def test_hot_spots_on_an_unsafe_repo_returns_the_unsafe_repo_envelope(
+    tmp_path: Path, git_repo: Path
+) -> None:
+    from codemem.mcp_tools import hot_spots
+
+    _refuse(git_repo)
+    result = hot_spots(_live_db(tmp_path), repo_root=git_repo)
+    assert result["files"] == []
+    assert result["error"] == "unsafe_repo: filter.*.clean"
+    assert result["stale_reason"] == "unsafe_repo" and result["stale"] == "unknown"
+    assert "VALUE-NEVER-SHOWN" not in str(result)
+
+
+def test_co_changes_on_an_unsafe_repo_returns_the_unsafe_repo_envelope(
+    tmp_path: Path, git_repo: Path
+) -> None:
+    from codemem.mcp_tools import co_changes
+
+    _refuse(git_repo)
+    result = co_changes(_live_db(tmp_path), "a.py", repo_root=git_repo)
+    assert result["files"] == [] and result["target"] == "a.py"
+    assert result["error"] == "unsafe_repo: filter.*.clean"
+    assert result["stale_reason"] == "unsafe_repo" and result["stale"] == "unknown"
+    assert "VALUE-NEVER-SHOWN" not in str(result)
+
+
+def test_hot_spots_and_co_changes_on_a_safe_repo_are_not_refused(
+    tmp_path: Path, git_repo: Path
+) -> None:
+    from codemem.mcp_tools import co_changes, hot_spots
+
+    db = _live_db(tmp_path)
+    assert hot_spots(db, repo_root=git_repo)["error"] is None
+    assert co_changes(db, "a.py", repo_root=git_repo)["error"] is None
+    assert "stale_reason" not in hot_spots(db, repo_root=git_repo)
+
+
+def test_a_gpgsign_repo_is_served_and_its_git_calls_run_no_gpg(
+    tmp_path: Path, git_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """commit.gpgsign is allowlisted as inert: only `git commit` signs, and codemem never commits.
+
+    A fake gpg first on PATH must never run while codemem mines the commits cache and blames.
+    """
+    from codemem.analysis.git_mining import GitMiner
+    from codemem.mcp_tools import owners
+
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    marker = tmp_path / "GPG_RAN"
+    for name in ("gpg", "gpg2"):
+        (fake / name).write_text(f'#!/bin/sh\ntouch "{marker}"\nexit 1\n')
+        (fake / name).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake}{os.pathsep}{os.environ['PATH']}")
+    subprocess.run(
+        ["git", "-C", str(git_repo), "config", "commit.gpgsign", "true"], check=True
+    )
+    db = _live_db(tmp_path)
+    conn = connect(db)
+    assert GitMiner(repo_root=git_repo).refresh_commits_cache(conn) >= 1
+    conn.commit()
+    conn.close()
+    result = owners(db, "a.py", refresh=True, repo_root=git_repo)
+    assert result["error"] is None and len(result["authors"]) >= 1
+    assert not marker.exists()

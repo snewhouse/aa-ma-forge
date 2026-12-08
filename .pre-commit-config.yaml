@@ -42,3 +42,9 @@ repos:
         args: ["--"]
         language: system
         require_serial: true   # one process: each run re-reads the whole diff
+      - id: zizmor
+        name: zizmor (GitHub Actions security)
+        # --offline: no GitHub API calls, so no token and nothing leaves the machine.
+        entry: uv run zizmor --offline
+        language: system
+        files: ^\.github/(workflows/.*\.ya?ml|dependabot\.ya?ml)$

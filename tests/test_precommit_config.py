@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
-HOOK_IDS = {"ruff-check", "ruff-format", "shellcheck", "check-conventions"}
+HOOK_IDS = {"ruff-check", "ruff-format", "shellcheck", "check-conventions", "zizmor"}
 
 
 def _pyproject() -> dict:
@@ -44,7 +44,7 @@ def test_no_deprecated_uv_dev_dependencies() -> None:
 
 def test_harness_tools_in_dev_group() -> None:
     names = _dev_group_names()
-    assert {"pre-commit"} <= names
+    assert {"pre-commit", "zizmor"} <= names
 
 
 def test_precommit_hooks_are_local_and_complete() -> None:
@@ -83,3 +83,14 @@ def test_shellcheck_hook_enables_set_e_suppressed_only(tmp_path: Path) -> None:
     )
     assert "SC2310" in proc.stdout
     assert "SC2312" not in proc.stdout
+
+
+def test_zizmor_hook_is_offline_and_scoped_to_github_config() -> None:
+    # why: offline keeps workflow audits local (no GitHub API calls); the hook fires only
+    # on the files zizmor audits, so an ordinary commit pays nothing.
+    hook = _hook("zizmor")
+    assert hook["entry"].startswith("uv run zizmor --offline")
+    files = re.compile(hook["files"])
+    assert files.search(".github/workflows/security.yml")
+    assert files.search(".github/dependabot.yml")
+    assert not files.search("src/aa_ma/gate.py")

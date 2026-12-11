@@ -158,6 +158,27 @@ a throwaway `prototype/<name>` branch — main keeps only the validated decision
 
 D4's provenance comment no longer sits at the top of `SKILL.md`. It is a YAML `#` comment on line 2, inside the frontmatter. `LOGIC.md` and `UI.md` keep the HTML form on line 1. See the [ADR-0011 amendment](0011-prototype-resync-and-planning-gate.md#amendment-2026-10-05--provenance-moves-inside-the-frontmatter).
 
+## Amendment 2026-12-11 — local SPIKE branch for backend and general code
+
+Review found the skill covered frontend only. The 2026-09-21 re-fork moved LOGIC from a terminal
+TUI to an HTML page whose liftable core is JavaScript, so the "LOGIC branch is fully
+cross-language" claim above no longer holds: a JS reducer cannot be lifted into a Python backend.
+Backend questions (will this library or API work, is it fast enough, what should this interface
+or schema be, does this data model hold) had no branch.
+
+- Theme 1 of `engineering-standards.md` is unchanged: the rules sit at their autoload byte
+  ratchet (`tests/test_autoload_budget.py`), and `Skill(prototype)` dispatch now covers spikes.
+- Added `claude-code/skills/prototype/SPIKE.md`, a **local** file (not forked, not in
+  `FORKS.json` `files`, so re-forks leave it alone). Four sub-shapes: feasibility, interface,
+  performance, data. One runnable file in the host language (`uv run --script` with PEP 723
+  inline dependencies for Python), a question/falsifier/time-box header, assertions that encode
+  the question, and a single `VERDICT: YES | NO | INCONCLUSIVE` line.
+- `SKILL.md` (already `derived`): description widened, third dispatch line, default for a
+  backend module is now spike, rules 7-9 added (falsifier and time-box first; language follows
+  the destination; secrets from env and no patient-level data). `FORKS.json` `files.SKILL.md`
+  md5 updated; `upstream_md5` unchanged.
+- `LOGIC.md` and `UI.md` untouched, still byte-identical to upstream `c55ee46`.
+
 ## References
 
 - AA-MA plan (skill-ecosystem-integration v1.2): `.claude/dev/active/skill-ecosystem-integration/`

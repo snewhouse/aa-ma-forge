@@ -2,55 +2,66 @@
 
 > **For agentic workers:** execute with `/execute-aa-ma-milestone` (AA-MA). Each milestone ends at the §6.7 gate, §6.8 `/verify-impl` and Stephen's approval. This file is the only authoritative copy of the plan.
 
-**Objective:** One command, `aa-ma-sync`, completes an AA-MA sub-step: it writes the Result Log, provenance and optional context-log entry, and commits them in the same commit as the step's staged code.
+**Objective:** One command, `aa-ma-sync`, completes an AA-MA sub-step: it writes the Result Log, a provenance line and an optional context-log entry, and commits them in the same commit as the step's staged code.
 **Owner:** Stephen Newhouse (with Claude)
 **Created:** 2026-12-13
-**Last Updated:** 2026-12-13
+**Last Updated:** 2026-12-13 (revision 2, after Phase 4.5 Wave 1: 7 CRITICAL fixed, see verification.md)
 **Test-Command:** uv run pytest tests -q --tb=short --ignore=tests/codemem --ignore=tests/perf --ignore=tests/test_goal_synthesis.py
-**Evidence:** xetabase-toolkit retro 2026-12-13 (`.context/retros/2026-12-13.json` in that repo): 73 of 255 commits were `chore`, provenance.log changed 140 times against 47 source commits, 70% of commits touched `.claude/dev`. Scratch helper `rl.py` (session scratchpad, not in any repo) did the tasks.md half by hand.
+**Evidence:** xetabase-toolkit retro 2026-12-13 (`.context/retros/2026-12-13.json` in that repo): 73 of 255 commits were `chore`, provenance.log changed 140 times against 47 source commits, 70% of commits touched `.claude/dev`. The scratch helper `rl.py` (session scratchpad, in no repo) did the tasks.md half by hand.
 
-**Goal:** Replace hand edits of four files plus a separate bookkeeping commit with one checked call per sub-step.
-**Architecture:** New module `src/aa_ma/sync.py` reads the step through the existing grammar and gate (`aa_ma.grammar`, `aa_ma.gate.answer`), writes files only through a new Python safe-write helper `src/aa_ma/safe_write.py` (a port of bash `aa_ma_append_target_ok` / `aa_ma_safe_append`, held equal by a parity test), and runs git through `aa_ma.gitutil.git`. It is exposed as `[project.scripts] aa-ma-sync`, run like `aa-ma-gate` (`uv run --project <forge> aa-ma-sync`).
-**Tech stack:** Python 3.12+ standard library only (no new dependency); pytest; git CLI; bash for the parity side.
+**Goal:** Replace hand edits of AA-MA files plus a separate bookkeeping commit with one checked call per sub-step.
+**Architecture:** New module `src/aa_ma/sync.py` locates the step on a comment- and fence-masked view of the raw tasks.md, reads statuses through `aa_ma.enforce.read_step_status`, checks the result through `aa_ma.gate.answer`, and writes only through a new `src/aa_ma/safe_write.py` (a Python port of bash `aa_ma_append_target_ok` / `aa_ma_safe_append`, held equal by a parity test). Read-only git calls go through `aa_ma.gitutil.git`; the commit is its own `git commit` subprocess so repository hooks and signing run. Exposed as `[project.scripts] aa-ma-sync` and, for agents in any repo, the bash launcher `aa_ma_sync` in `claude-code/hooks/lib/aa-ma-parse.sh` (same forge-root resolution as `aa_ma_gate`).
+**Tech stack:** Python ≥ 3.11 (`requires-python`), standard library only; pytest; git CLI; bash for the parity side and the launcher.
 
 ## Executive summary
 
-`aa-ma-sync <task> <step> --result TEXT [-m SUBJECT | -F FILE]` marks one sub-step COMPLETE, appends its provenance line (and a context-log entry with `--context`), ticks its plan checkbox if one exists, verifies through the gate that exactly one PENDING step was cleared, and commits the AA-MA files together with the already-staged code, rolling back on any failure. The test commit (L-082) stays separate, so a sub-step costs two commits instead of three; honest estimate 35-40% fewer commits, and no hand edits of AA-MA files.
+`aa_ma_sync <task> <step> --result TEXT (-m SUBJECT | -F FILE)` marks one sub-step COMPLETE, appends its provenance line (and a context-log entry with `--context`), checks through the gate that only that step changed, and commits the task's AA-MA files together with the staged code; any failure restores every file and index entry it touched. The RED test commit (L-082) stays separate, so a sub-step costs two commits instead of three: honest estimate 35-40% fewer commits, and no hand edits of AA-MA files.
 
 ## Decisions (Stephen, 2026-12-13)
 
-1. Fold the AA-MA sync into the code commit (not a separate `chore(aa-ma)` commit). The Result Log names the test commit's hash and "this commit" for the code; git log is the authority for the code commit's hash.
-2. Safe writes: Python port of the bash helper plus a parity test (not a shell-out, not a bash command).
-3. Nothing staged outside the task directory: refuse, unless `--aa-ma-only` (subject then starts `chore(aa-ma)`).
-4. Scope: CLI plus `execute-aa-ma-step` skill text plus `rules/aa-ma.md` Sub-Step Sync Rule. `/execute-aa-ma-milestone` is untouched; milestone boundary entries stay separate.
-5. Defaults 1-7 as played back on 2026-12-13 (context-log). Engineering-standards themes: all six.
+1. Fold the sync into the code commit. The Result Log names the test commit's hash and "this commit" for the code; git log is the authority for the code commit's hash.
+2. Safe writes: Python port of the bash helper plus a parity test.
+3. Nothing staged outside the task directory: refuse, unless `--aa-ma-only`.
+4. Scope: CLI, launcher, `execute-aa-ma-step` skill text, `rules/aa-ma.md` Sub-Step Sync Rule. `/execute-aa-ma-milestone` is not edited; milestone boundary entries stay separate.
+5. Pre-existing uncommitted edits to the task's AA-MA files (milestone ACTIVE flip, AFK note, compaction CHECKPOINT) are included in the step commit; rollback restores their exact pre-run bytes and index state. A partially staged AA-MA file (index differs from both HEAD and worktree) is refused.
+6. Engineering-standards themes: all six.
+
+### My calls (revision 2, from verification; Stephen to veto at plan approval)
+
+- No plan.md checkbox ticking: `claude-code/rules/aa-ma.md:31` says plan.md is "not part of the sync".
+- An existing non-placeholder Result Log value (e.g. `Mode: AFK — auto-dispatched` from milestone §5.2) is kept: new value `<existing>; <result>`. Continuation lines under the field stay as they are. Placeholders replaced: empty, `[pending]`, `[placeholder]`, `[MANDATORY …]`.
+- Steps are completed from `PENDING` or `IN_PROGRESS` (the only in-flight step status, `enforce.STEP_STATUSES`); `ACTIVE` is not a step status. M3 fixes the step skill and the tasks template, which still say ACTIVE for steps.
+- A step heading that also appears inside a fence or an HTML comment is still found correctly (masked view); a heading that appears twice on live lines is refused as ambiguous.
+- No commit body line, no subject rule for `--aa-ma-only`: they add tests and buy nothing.
+- Commits made inside `aa-ma-sync` are not seen by Claude-side PreToolUse/PostToolUse hooks that match a `git commit` command string (`security-static-check.sh`, `aa-ma-commit-signature.sh`, `aa-ma-commit-drift.sh`). Repository git hooks still run. ADR-0029 records this.
 
 ### Approaches considered
 
 | Approach | Trade-off | Verdict |
 |---|---|---|
-| Python CLI + Python safe-write port (chosen) | Reuses `grammar`/`gate`; covers the tasks.md rewrite; costs a second safe-write authority, held by a parity test | chosen |
-| Python CLI shelling out to `aa_ma_safe_append` | One append authority, but rewrites still need a Python check; adds a bash/PATH dependency per call | rejected |
-| Bash command in `claude-code/hooks/lib` | Uses the bash helper directly; loses `split_steps` reuse and edits markdown in bash | rejected |
+| Python CLI + Python safe-write port + bash launcher (chosen) | Reuses grammar/enforce/gate; covers the tasks.md rewrite; a second safe-write authority, held by a parity test | chosen |
+| Python CLI shelling out to `aa_ma_safe_append` | One append authority; rewrites still need a Python check; bash/PATH dependency per call | rejected |
+| Bash command in `claude-code/hooks/lib` | Uses the bash helper directly; loses Python grammar reuse; markdown editing in bash | rejected |
 
 ## Global constraints
 
-- No new runtime or dev dependency.
-- Commits are made by plain `git commit`: hooks run, identity and signing come from git config; never `--no-verify`, never `--author`, never `GIT_*` identity variables, never push.
-- The last line of every commit message is `[AA-MA Plan] <task> .claude/dev/active/<task>`.
-- The rules total (`cat claude-code/rules/*.md | wc -c`) must not rise above `RATCHET = 20_072` (`tests/test_autoload_budget.py`); measured 20,055 on 2026-12-13, so the `aa-ma.md` edit is net ≤ +17 bytes.
-- `aa-ma-sync` never runs tests and never writes a number it computed (L-071): every count in a Result Log comes from `--result`.
-- Status and Result Log change in one write (L-073).
-- RED tests are committed on their own before implementation (L-082).
-- No silent failures: every refusal is one line on stderr plus a non-zero exit.
+- No new runtime or dev dependency. Code runs on Python 3.11.
+- The commit is `subprocess.run(["git", "commit", "-F", <msgfile>], …)` with the inherited environment and a 300 s timeout (`COMMIT_TIMEOUT_S = 300`, why: hooks run ruff, gitleaks, zizmor and signing may prompt an agent). Never `--no-verify`, `--author`, `GIT_*` identity variables, or push. Read-only git calls use `aa_ma.gitutil.git`.
+- The last line of every commit message is `[AA-MA Plan] <task> .claude/dev/active/<task>`; added if absent, never duplicated.
+- Every refusal is exactly one stderr line `aa-ma-sync: refused: <reason>` (written with `sys.stderr.write`; ruff T20 applies to `src/aa_ma/sync.py`). Exit codes: 0 committed; 1 refused, nothing changed; 2 usage (argparse); 3 failed after writing, everything restored.
+- `--result` / `--context` containing a character `enforce._INVISIBLE_RE` matches is refused (exit 1) before any write. Whitespace runs in `--result` collapse to one space.
+- The rules total (`cat claude-code/rules/*.md | wc -c`) must stay ≤ `RATCHET = 20_072` (`tests/test_autoload_budget.py:19`); measured 20,055 on 2026-12-13. The `aa-ma.md` edit replaces text; 3.2 records the before/after byte counts.
+- Shipped text calls the launcher `aa_ma_sync`, never bare `uv run aa-ma-sync` (`tests/test_lib_resolution.py`) and never `/aa-ma-sync` (plugin-surface golden).
+- `aa-ma-sync` never runs tests and never writes a number it computed (L-071). Status and Result Log change in one write (L-073). RED tests are committed on their own (L-082).
+- Every new top-level `aa_ma` module is added to the hand-written lists in `.importlinter` (pinned by `tests/render/test_leaf_contract.py`), and `scripts/regen-generated.sh` output under `docs/architecture/` is committed in the same milestone (CI `architecture-drift`).
 
 ## Review focus
 
-1. `--result` with newlines, tabs or 5,000 characters: tasks.md and provenance each get exactly one line (whitespace runs collapse to one space). → M2 `test_result_is_flattened_to_one_line`.
-2. Step `1.1` when `1.10` and `1.11` exist: only `### Sub-step 1.1:` matches. → M2 `test_step_number_is_exact`.
-3. A `### Sub-step 2.1:` example inside a fenced block in tasks.md: ignored; the real heading is edited. → M2 `test_fenced_example_heading_is_ignored`.
-4. A pre-commit hook that rejects the commit: AA-MA files are restored byte for byte and unstaged; the code stays staged; exit 3. → M2 `test_hook_rejection_rolls_back`.
-5. tasks.md with CRLF line endings: endings preserved on every line. → M2 `test_crlf_preserved`.
+1. `--result` with newlines, tabs or 5,000 characters: tasks.md and provenance each get exactly one line. → `test_result_is_flattened_to_one_line`.
+2. Step `1.1` when `1.10` and `1.11` exist: only `1.1` changes. → `test_step_number_is_exact`.
+3. A `### Sub-step 2.1:` copy inside a fence and inside a multi-line HTML comment placed before the real heading: the real block is edited, the copies are byte-identical. → `test_masked_copies_are_ignored`.
+4. A git `pre-commit` hook that exits 1: exit 3; tasks.md, provenance.log, context-log bytes and `git diff --cached --name-only` equal their pre-run values; HEAD unchanged. → `test_hook_rejection_rolls_back`.
+5. tasks.md with CRLF endings: every line still ends `\r\n` after the edit. → `test_crlf_preserved` (drives `main`).
 
 ---
 
@@ -69,24 +80,26 @@ See above.
 #### Contract
 
 ```text
-Create: src/aa_ma/safe_write.py     # class UnsafeTarget(Exception); target_ok(root: Path, file: Path) -> str | None
-                                    # safe_append(root: Path, file: Path, line: str) -> None
-                                    # safe_replace(root: Path, file: Path, data: bytes) -> None
+Create: src/aa_ma/safe_write.py     # class UnsafeTarget(Exception)
+                                    # target_ok(root: str | Path, file: str | Path) -> str | None
+                                    # safe_append(root: str | Path, file: str | Path, line: str) -> None
+                                    # safe_replace(root: str | Path, file: str | Path, data: bytes) -> None
+Modify: .importlinter               # add safe_write to the hand-written module lists; new contract safe-write-is-self-contained
+Modify: docs/architecture/component.md, docs/architecture/io.md   # regenerated by scripts/regen-generated.sh
 Test:   tests/test_safe_write.py, tests/test_safe_write_parity.py
 ```
 
-**Interfaces.** Produces `target_ok` (returns `None` when safe, else the refusal reason string the bash helper prints after `refused append to <file>: `), `safe_append` (raises `UnsafeTarget(reason)`; writes `line + "\n"`), `safe_replace` (raises `UnsafeTarget`; writes a temp file in the same directory and `os.replace`s it, keeping the original file mode).
+**Interfaces.** `target_ok` takes raw strings so the empty ROOT and `x//` cases match bash; returns `None` when safe, else the bash reason text (`empty ROOT`, `'..' in path`, `ROOT not a directory`, `outside <root_p>`, `symlink at <cur>`, `not a regular file`). `safe_append` raises `UnsafeTarget(reason)` and writes `line + "\n"`. `safe_replace` raises `UnsafeTarget`, writes a temp file in the same directory, keeps the existing file's mode, and `os.replace`s it.
 
-- [ ] 1.1 RED: write `tests/test_safe_write.py` and `tests/test_safe_write_parity.py`; commit on their own (`test(sync): RED for safe_write`).
-  - `test_safe_write.py`: one test per bash case in `tests/hooks/aa-ma-log.bats` lines 308-361 (absent file under real dirs ok; existing regular file ok; symlinked file refused; symlinked directory component refused; dangling symlink refused; directory and fifo refused; `..` component refused; outside ROOT refused, boundary-aware (`/r` vs `/r2`); symlinked ROOT alias re-anchors), plus `safe_replace` keeps mode `0o644` and leaves no temp file on success or on `UnsafeTarget`.
-  - `test_safe_write_parity.py`: parametrised over the same cases; runs `bash -c '. <repo>/claude-code/hooks/lib/aa-ma-log.sh; aa_ma_append_target_ok "$1" "$2"'` and `target_ok`; asserts equal verdict (exit 0 ⇔ `None`) and that the bash stderr ends with the Python reason.
-  - Run: `uv run pytest tests/test_safe_write.py tests/test_safe_write_parity.py -q` → fails on import.
-- [ ] 1.2 GREEN: implement `src/aa_ma/safe_write.py` (per-component `os.lstat` walk from the physical root, same order of checks as `aa_ma_append_target_ok`); tests pass; ruff clean; commit (AA-MA files synced by hand: the command does not exist yet).
+- [ ] 1.1 RED: write both test files; commit them alone (`test(sync): RED for safe_write`). Run `uv run pytest tests/test_safe_write.py tests/test_safe_write_parity.py -q` → rc 2 (collection error, `ModuleNotFoundError`).
+  - `test_safe_write.py`, one test per case of `tests/hooks/aa-ma-log.bats:308-393`: absent file under real dirs ok; existing regular file ok; symlinked file refused; symlinked directory component refused; dangling symlink refused; directory and fifo refused; absolute `..` and relative `../repo/…` (with `monkeypatch.chdir`) refused; empty ROOT refused; FILE == ROOT refused; outside ROOT refused, boundary-aware (`/r` vs `/r-evil`); symlinked ROOT alias re-anchors; symlinked `~/.claude`-style ROOT; relative FILE through a symlinked cwd; path with spaces. Plus `safe_append(r, f, "x")` → `f.read_bytes() == b"x\n"`; `safe_replace` on a file chmod'ed `0o600` keeps `0o600`; no temp file remains after success or after `UnsafeTarget`.
+  - `test_safe_write_parity.py`, parametrised over the same cases (≥ 14): runs `bash -c '. claude-code/hooks/lib/aa-ma-log.sh; aa_ma_append_target_ok "$1" "$2"' _ ROOT FILE` with the same raw strings; asserts `(rc == 0) == (py is None)` and, when refused, `py in stderr` (bash flattens and truncates; paths in the cases stay < 200 chars).
+- [ ] 1.2 GREEN: implement `src/aa_ma/safe_write.py` (same order of checks as `aa_ma_append_target_ok`, per-component `os.lstat` from the physical root; module docstring carries the same check-then-write ceiling as the bash `ponytail:` note). Update `.importlinter`; run `bash scripts/regen-generated.sh`. Pass: the two new files green, `uv run pytest tests/render/test_leaf_contract.py -q` green, `uv run ruff check src tests && uv run ruff format --check src tests` rc 0, Test-Command rc 0.
 
 ### Milestone 2: `aa-ma-sync` command
 - Gate: SOFT
 - Audit-Profile: full
-- Complexity: 65%
+- Complexity: 70%
 - Effort: 1 day
 - Dependencies: Milestone 1
 
@@ -94,28 +107,42 @@ Test:   tests/test_safe_write.py, tests/test_safe_write_parity.py
 
 ```text
 Create: src/aa_ma/sync.py           # see Interfaces
-Modify: pyproject.toml              # [project.scripts] aa-ma-sync = "aa_ma.sync:main"
+Modify: pyproject.toml              # [project.scripts] aa-ma-sync = "aa_ma.sync:main", with the comment-per-entry convention
+Modify: .importlinter               # add sync to the hand-written module lists; impact may not import sync or safe_write
+Modify: docs/architecture/component.md, docs/architecture/io.md   # regenerated
 Test:   tests/test_sync.py
 ```
 
 **Interfaces.**
-- `class SyncRefused(Exception)` — message is the one stderr line.
-- `complete_step(tasks_text: str, step: str, result: str) -> str` — requires exactly one `### Sub-step <step>:` heading outside fences (`grammar.sanitize` view) whose `Status` (`enforce.read_step_status`) is `PENDING` or `ACTIVE`; replaces that block's `Status:` line with `- Status: COMPLETE` and its `Result Log:` line (any form `field_pattern("Result Log")` reads, or the template's empty `- **Result Log:**`) with `- Result Log: <flattened result>`; inserts the Result Log after the Status line when absent. Preserves the file's line ending.
-- `tick_checkbox(plan_text: str, step: str) -> tuple[str, bool]` — flips `- [ ] <step> ` to `- [x] <step> ` only when it occurs exactly once.
-- `provenance_line(now: datetime, step: str, result: str) -> str` → `[<ISO seconds>] STEP COMPLETE — <step> — <flattened result>`.
+- `class SyncRefused(Exception)` — its message is the reason after `refused: `.
+- `live_lines(raw: str) -> list[bool]` — per raw line, False inside a fence (`grammar.scan_fences`) or an HTML comment span, else True.
+- `locate_step(raw: str, step: str) -> tuple[str, int, int]` — the enclosing milestone number (from the live `## Milestone N:` heading above it) and the raw line span `[start, end)` of the step block; `start` is the only live line matching `^### Sub-step <step>:`; `end` is the next live heading (`##`, `###`) or EOF. Refuses `unknown step <step>` and `ambiguous step <step>`.
+- `complete_step(raw: str, step: str, result: str) -> str` — requires the block's `Status` (`enforce.read_step_status`) ∈ {PENDING, IN_PROGRESS} (else `step <step> is <STATUS>`); in one edit sets `- Status: COMPLETE` and the Result Log header line per "My calls" (inserted after Status when absent); preserves the line ending.
+- `provenance_line(now: datetime, step: str, result: str) -> str` → `[<now.isoformat(timespec="seconds")>] STEP COMPLETE — <step> — <flattened result>` (`now` is timezone-aware).
 - `context_entry(today: date, step: str, text: str) -> str` → `\n## [<YYYY-MM-DD>] Step <step>\n<text>\n`.
-- `main(argv: list[str] | None = None) -> int` — `aa-ma-sync TASK STEP --result TEXT [--context TEXT] (-m SUBJECT | -F FILE) [--aa-ma-only]`; exits 0 committed, 1 refused before any write, 2 usage, 3 commit failed and rolled back.
+- `main(argv: list[str] | None = None) -> int` — `aa-ma-sync TASK STEP --result TEXT [--context TEXT] (-m SUBJECT | -F FILE) [--aa-ma-only]`.
 
-**Order in `main`:** resolve repo root (`git rev-parse --show-toplevel`) and task dir `.claude/dev/active/<task>` (task must match `^[a-z0-9][a-z0-9._-]*$`, no `..`); refuse if any file it will write is staged or modified; refuse if nothing outside the task dir is staged and no `--aa-ma-only`; record `pending_steps` via `gate.answer(tasks, number=<step's milestone>)`; read originals; write all files through `safe_write`; re-ask the gate and require `pending_steps` to drop by exactly 1; `git add --` the written files; `git commit -F <tmp>` whose message is the subject/file, a body line `AA-MA step <step>`, and the footer (added if missing); on any failure after the first write, `safe_replace` the originals and `git reset -q --` the written files.
+**Order in `main`.** (a) Validate args (task matches `^[a-z0-9][a-z0-9._-]*$`, no `..`; `--result` non-empty; no invisible characters). (b) Repo root = `git rev-parse --show-toplevel`; task dir `.claude/dev/active/<task>`; tasks.md and provenance.log exist; context-log exists when `--context`. (c) `target_ok` on every file it will write; any refusal → exit 1. (d) Refuse a partially staged file among them. (e) Unless `--aa-ma-only`, refuse when nothing outside the task dir is staged. (f) `gate.answer(tasks, number=<milestone>)` must be exit 0; record `pending_steps` and the target's status. (g) Record each file's bytes (or absence) and whether it was staged. (h) Write tasks.md (`safe_replace`, raw bytes, so CRLF survives), provenance (`safe_append`), context-log (`safe_append`). (i) Re-ask the gate: exit 0, target now COMPLETE, `pending_steps` = before − 1 if it was PENDING, else unchanged; otherwise roll back, exit 3. (j) `git add --` every AA-MA file of the task dir that differs from HEAD; build the message (`-m` or `-F` text, footer appended if absent); commit. (k) On commit failure roll back (restore bytes or delete created files; re-stage files that were staged, unstage the rest), exit 3.
 
-- [ ] 2.1 RED: `tests/test_sync.py` (tmp git repo fixture with a minimal tasks/plan/provenance/context-log); commit on its own. Tests: happy path (one commit holding code + 3 AA-MA files, footer last line, `pending_steps` 1→0, provenance line shape); Review focus 1-5; refusals each with exit 1 and nothing written: unknown step, step already COMPLETE, unreadable tasks.md (unclosed fence), empty `--result`, unstaged change to tasks.md, nothing staged, `--context` with no context-log, task name `../x`; `--aa-ma-only` commits with subject `chore(aa-ma): …`; plan without a checkbox prints `plan checkbox: none` to stderr and still commits; symlinked provenance.log → exit 1, no commit; never pushes (no remote call: the fixture's `origin` is a path that would fail if contacted, and `git log origin/…` is unchanged).
-- [ ] 2.2 GREEN: implement `src/aa_ma/sync.py` and the `pyproject.toml` entry; tests pass; ruff clean; `uv run aa-ma-sync --help` prints usage.
-- [ ] 2.3 Live run: in a scratch clone of this repo, complete a throwaway step with `uv run --project /home/user/aa-ma-forge aa-ma-sync`, then a hook-rejected run; record both commands and `git show --stat` output in the Result Log. Then use `aa-ma-sync` for every later sub-step of this plan.
+- [ ] 2.1 RED: `tests/test_sync.py` with a tmp git repo fixture (canonical tasks.md with valid `Mode:` fields, provenance.log, context-log.md, a bare-repo `origin`); commit alone. Tests:
+  - happy path: rc 0; `git show --name-only HEAD` = {code file, tasks.md, provenance.log}; footer is the last message line exactly once (with and without the footer already in `-F`); `gate.answer(...).pending_steps` 1 → 0; provenance last line matches `^\[\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d\] STEP COMPLETE — 1\.1 — <flat>$`;
+  - IN_PROGRESS step completes, `pending_steps` unchanged;
+  - pre-existing uncommitted milestone ACTIVE flip is in the same commit;
+  - existing `Mode: AFK — auto-dispatched` kept: `- Result Log: Mode: AFK — auto-dispatched; <result>`; continuation bullets unchanged; template `- **Result Log:**` and bare `- Result Log:` replaced; Result Log inserted after Status when absent;
+  - `--context` appends exactly `context_entry(...)`;
+  - Review focus 1-5;
+  - refusals, each rc 1, exactly one stderr line containing the reason, bytes, HEAD and `git status --porcelain` unchanged: `unknown step`, `ambiguous step`, `is COMPLETE`, `is BLOCKED`, empty `--result`, invisible character, nothing staged, partially staged tasks.md, `--context` with no context-log, task `../x`, symlinked provenance.log, unreadable tasks.md (unclosed fence; gate exit 2);
+  - gate check fails after write (monkeypatched `gate.answer`) → rc 3, everything restored;
+  - usage: `-m` with `-F`, and no `--result` → rc 2;
+  - never pushes: `git ls-remote origin` unchanged and no `push` in the argv of any git call (monkeypatched `subprocess.run` and `gitutil.git` spies);
+  - L-073: `safe_replace` called once for tasks.md.
+- [ ] 2.2 GREEN: implement `sync.py`, the pyproject entry, `.importlinter`, regen. Pass: `tests/test_sync.py` green; `uv run aa-ma-sync --help` rc 0, starts `usage: aa-ma-sync`, mentions `--result` and `--aa-ma-only`; ruff rc 0; Test-Command rc 0.
+- [ ] 2.3 Live run in a scratch clone of this repo (`git clone . $SP/sync-live`): one sync of a throwaway step (pass: rc 0, `git show --name-only HEAD` lists the code file and the AA-MA files); one with a pre-commit hook that exits 1 (pass: rc 3, `git status --porcelain` identical before and after). Paste both command outputs into the Result Log. From here, this plan's sub-steps are synced with `aa-ma-sync`.
 
-### Milestone 3: Skill, rule and ADR
+### Milestone 3: Launcher, skill, rule and ADR
 - Gate: HARD
 - Audit-Profile: infra
-- Complexity: 40%
+- Complexity: 45%
 - Effort: 0.5 day
 - Critical-Path: hook-modification
 - Dependencies: Milestone 2
@@ -123,73 +150,77 @@ Test:   tests/test_sync.py
 #### Contract
 
 ```text
-Modify: claude-code/skills/execute-aa-ma-step/SKILL.md   # §6.1 and §6.4 name aa-ma-sync as the way to complete a step; hand edits still valid
-Modify: claude-code/rules/aa-ma.md                       # Sub-Step Sync Rule item 1 points at aa-ma-sync; net bytes ≤ +17
+Modify: claude-code/hooks/lib/aa-ma-parse.sh             # aa_ma_sync launcher: uv presence check, then uv run --quiet --project "$(_aa_ma_forge_root)" aa-ma-sync "$@"
+Modify: claude-code/skills/execute-aa-ma-step/SKILL.md   # :12 header, §5/§6.4 step status IN_PROGRESS not ACTIVE, §6.1/§6.4 use aa_ma_sync, §7 stops suggesting git add .
+Modify: claude-code/rules/aa-ma.md                       # Sub-Step Sync Rule item 1 names aa_ma_sync; byte total stays ≤ RATCHET
+Modify: docs/templates/tasks-template.md                 # step status comment: PENDING | IN_PROGRESS | COMPLETE
+Modify: docs/spec/aa-ma-team-guide.md, docs/spec/claude-code-foundations.md   # step-skill "no auto-commit" line; launcher list
 Create: docs/adr/0029-aa-ma-sync-folds-into-code-commit.md
-Modify: docs/adr/INDEX.md, README.md
-Test:   tests/test_sync_docs.py
+Modify: docs/adr/INDEX.md, README.md, CHANGELOG.md
+Test:   tests/hooks/aa-ma-parse.bats, tests/test_sync_docs.py
 ```
 
-- [ ] 3.1 RED: `tests/test_sync_docs.py` asserts that the step skill and `rules/aa-ma.md` name `aa-ma-sync`, and that every `--flag` they mention is one `aa_ma.sync` argparse accepts (drift guard). Commit on its own.
-- [ ] 3.2 GREEN: edit the skill (§6.1, §6.4 "NO AUTO-COMMIT" becomes "no auto-commit, except `aa-ma-sync`, which commits the step's staged code with its sync"), the rule (byte budget held: `uv run pytest tests/test_autoload_budget.py -q` passes), README `src/aa_ma/` line, ADR-0029 and its INDEX row. Run `bash scripts/install.sh --dry-run` and the full Test-Command.
-- [ ] 3.3 CRITICAL_PATH_REVIEW: re-read the step skill end to end and `bats --recursive tests/hooks/`; write the provenance line naming both edited files.
+- [ ] 3.1 RED: new bats cases in `tests/hooks/aa-ma-parse.bats` (`aa_ma_sync` with uv missing → rc 127 and a `BLOCKED` stderr line; `aa_ma_sync --help` → rc 0) and `tests/test_sync_docs.py` (the step skill and `rules/aa-ma.md` contain `aa_ma_sync`; every `--flag` near it is accepted by `aa_ma.sync`'s parser; the step skill has no `Status: ACTIVE` for steps; README names `sync.py` and `safe_write.py`; ADR-0029 exists and INDEX has a `[0029]` row). Commit alone.
+- [ ] 3.2 GREEN: make the Contract edits. ADR-0029 records decisions 1, 2, 5, the Claude-side hook gap and the plan.md rule. Record `cat claude-code/rules/*.md | wc -c` before and after in the Result Log. Pass: new tests green; `uv run pytest tests/test_autoload_budget.py tests/test_lib_resolution.py tests/test_rule_references.py -q` rc 0; `bats --recursive tests/hooks/` rc 0; `bash scripts/install.sh --dry-run` rc 0; Test-Command rc 0.
+- [ ] 3.3 CRITICAL_PATH_REVIEW: provenance line `[ts] CRITICAL_PATH_REVIEW — Milestone 3: Launcher, skill, rule and ADR — hook-modification — claude-code/hooks/lib/aa-ma-parse.sh, claude-code/skills/execute-aa-ma-step/SKILL.md: <evidence>`, where the evidence is the bats and pytest runs of 3.2.
 
 ## 3. Milestones with measurable goals
 
 | Milestone | Goal | Measured by |
 |---|---|---|
-| M1 | Python verdicts equal bash on every hostile case | parity test green, ≥ 9 cases |
-| M2 | One call completes a step in one commit, or changes nothing | `test_sync.py` green; live run Result Log |
-| M3 | Agents are told to use it; budget held | `test_sync_docs.py`, `test_autoload_budget.py` green; HARD gate approval |
+| M1 | Python verdicts equal bash on every hostile case | parity test green, ≥ 14 cases |
+| M2 | One call completes a step in one commit, or changes nothing | `test_sync.py` green; 2.3 live-run pass conditions |
+| M3 | The step skill and rule name `aa_ma_sync`; budget held | `test_sync_docs.py`, bats, `test_autoload_budget.py` green; HARD gate approval in context-log |
 
 ## 4. Acceptance criteria per step
 
-Given in each step above as the tests it must pass. Milestone acceptance: Test-Command rc 0; ruff clean; §6.7 fences 2-4 pass; §6.8 verdict not BLOCKED.
+Each step's pass condition is stated in the step. Milestone acceptance: Test-Command rc 0; ruff rc 0; §6.7 fences 2-4 pass; §6.8 verdict not BLOCKED.
 
 ## 5. Required artefacts
 
-`src/aa_ma/safe_write.py`, `src/aa_ma/sync.py`, `pyproject.toml` entry, `tests/test_safe_write.py`, `tests/test_safe_write_parity.py`, `tests/test_sync.py`, `tests/test_sync_docs.py`, ADR-0029 and INDEX row, edited step skill, rule and README.
+`src/aa_ma/safe_write.py`, `src/aa_ma/sync.py`, pyproject entry, `.importlinter` edits, regenerated `docs/architecture/`, `aa_ma_sync` launcher, four new test files plus bats cases, ADR-0029 and INDEX row, edited step skill, rule, template, team guide, foundations spec, README, CHANGELOG.
 
 ## 6. Tests to validate
 
-Per milestone as listed; whole suite = Test-Command; plus `bats --recursive tests/hooks/` at M3 (Critical-Path).
+As listed per step; whole suite = Test-Command; `bats --recursive tests/hooks/` at M3.
 
 ## 7. Rollback strategy
 
-Each milestone is additive: revert its commits. M3 is the only one that changes agent behaviour; reverting its skill/rule commit restores hand-edit sync, and the command keeps working standalone. `aa-ma-sync` itself rolls back its own writes on failure (Review focus 4).
+Each milestone is additive: revert its commits. M3 is the only one that changes agent behaviour; reverting its commits restores hand-edit sync and the command still works standalone. The rule edit is live in every session as soon as it is written (`~/.claude/rules` symlinks this checkout), so M3 edits are made and tested in one sitting. `aa-ma-sync` rolls back its own writes on failure (Review focus 4).
 
 ## 8. Dependencies and assumptions
 
-- Dependencies: `aa_ma.grammar`, `aa_ma.enforce.read_step_status`, `aa_ma.gate.answer`, `aa_ma.gitutil.git` (all existing); bash `aa-ma-log.sh` for the parity test only.
-- Assumption A1 (verified 2026-12-13): no Python safe-write helper exists; `tests/test_append_sites.py` scans `claude-code/` only.
-- Assumption A2 (verified): `execute-aa-ma-step` §6.4 says NO AUTO-COMMIT; plan checkboxes are not in forge templates (xetabase-toolkit convention), hence optional.
-- Assumption A3 (verified): rules ratchet 20,072, current 20,055.
-- Assumption A4 (unverified, checked in 2.1): `gate.answer(path, number=N)` returns `pending_steps` for milestone N when it is not ACTIVE.
+- Dependencies (existing): `aa_ma.grammar.scan_fences`, `aa_ma.enforce.read_step_status` / `STEP_STATUSES` / `_INVISIBLE_RE`, `aa_ma.gate.answer`, `aa_ma.gitutil.git`, `_aa_ma_forge_root` in `aa-ma-parse.sh`; bash `aa-ma-log.sh` for the parity test.
+- A1 (verified): no Python safe-write helper exists; `tests/test_append_sites.py` scans `claude-code/` only.
+- A2 (verified): `gitutil.git` disables hooks and has a 10 s timeout, hence the separate commit call.
+- A3 (verified): rules total 20,055 bytes, ratchet 20,072.
+- A4 (verified, scratch run): `gate.answer(path, number=N)` answers a non-ACTIVE milestone; any invalid field anywhere in the file makes it exit 2, which sync treats as refusal.
+- A5 (verified): no repository pre-commit hook rewrites staged files (`.pre-commit-config.yaml` runs ruff without `--fix`, `ruff format --check`).
 
 ## 9. Effort and complexity
 
-M1 0.5 day, 55%. M2 1 day, 65%. M3 0.5 day, 40%. No step ≥ 80%.
+M1 0.5 day, 55%. M2 1 day, 70%. M3 0.5 day, 45%. No step ≥ 80%.
 
 ## 10. Risks and mitigations
 
-- M1: the port drifts from bash later → parity test runs both on every CI run. Port misses a bash check → cases copied from the bats file line by line. Race between check and write → same ponytail ceiling as bash (documented in the module docstring).
-- M2: editing the wrong block → locate by exact heading outside fences, then gate-verify `pending_steps` dropped by one. Partial state after a failed commit → restore originals and unstage. Sweeping user edits into the commit → refuse when written files are already dirty.
-- M3: agents commit unreviewed code via the tool → the tool commits only what the agent staged, the same as a manual commit; hooks still run. Rule budget overflow → net-byte check in 3.2. Skill text drift → `test_sync_docs.py`.
+- M1: the port drifts from bash → parity test on every CI run. A bash case missed → cases taken from `aa-ma-log.bats:308-393` line by line. Check-then-write race → same ceiling as bash, documented.
+- M2: editing the wrong block → masked raw locator plus gate re-check that only the target changed. Partial state after failure → restore bytes and index state. Long hooks or signing → own commit call, 300 s timeout.
+- M3: the rule goes live on write → test in the same sitting, revertable. Budget overflow → measured before/after in 3.2. Agents bypass Claude-side commit hooks → ADR-0029 records it; repo git hooks still run.
 
 ## 11. Next action
 
-Sub-step 1.1 (RED tests for `safe_write`). AA-MA file to update: `aa-ma-sync-tasks.md` (1.1 Result Log), `aa-ma-sync-provenance.log`.
+Sub-step 1.1 (RED tests for `safe_write`). AA-MA files to update: `aa-ma-sync-tasks.md` (1.1 Result Log), `aa-ma-sync-provenance.log`.
 
 ## 12. Engineering standards declaration
 
-1. Verification & truth: Critical-Path `hook-modification` at M3 (step skill text) gets a CRITICAL_PATH_REVIEW; M2 ends with a live run in a scratch clone.
-2. Development principles: test-first with separate RED commits; KISS standard-library code; the parity test is the DRY guard for the duplicated safe-write fact.
-3. Reasoning & planning: grilled with docs (4 decisions); first-principles check that no rule requires separate chore commits (`aa-ma-commit-drift.sh` expects sync in the code commit).
-4. Safety & continuity: break nothing (additive CLI; milestone skill untouched); lessons L-071, L-073, L-082 and p1 M2 safe appends applied.
+1. Verification & truth: M3 is Critical-Path `hook-modification` with a CRITICAL_PATH_REVIEW; M2 ends with a live run in a scratch clone; verification findings were checked against code before acting.
+2. Development principles: separate RED commits; standard-library code; the parity test is the DRY guard for the duplicated safe-write fact.
+3. Reasoning & planning: grilled with docs (5 decisions); first-principles check that no rule requires separate chore commits (`aa-ma-commit-drift.sh` expects sync in the code commit).
+4. Safety & continuity: additive CLI; milestone skill not edited; lessons L-071, L-073, L-082 and the p1 M2 safe-append hardening applied.
 5. Execution checklist: every HARD item applies at each boundary; M3 is `Gate: HARD`.
-6. Sync & commit discipline: the feature is sync discipline; from 2.3 onwards this plan dogfoods it.
+6. Sync & commit discipline: the feature is sync discipline; from 2.3 this plan uses it.
 
-No milestone needs `Prototype-Required`: the design is concrete and every behaviour is pinned by a test.
+No milestone needs `Prototype-Required`: every behaviour is pinned by a test before code.
 
 ## 13. Architecture View
 
@@ -197,7 +228,8 @@ No milestone needs `Prototype-Required`: the design is concrete and every behavi
 
 ```mermaid
 flowchart LR
-  cli["aa-ma-sync (pyproject.toml script) (new)"]
+  launcher["claude-code/hooks/lib/aa-ma-parse.sh"]
+  cli["pyproject.toml aa-ma-sync script (new)"]
   sync["src/aa_ma/sync.py (new)"]
   sw["src/aa_ma/safe_write.py (new)"]
   grammar["src/aa_ma/grammar.py"]
@@ -207,6 +239,8 @@ flowchart LR
   bashlog["claude-code/hooks/lib/aa-ma-log.sh"]
   skill["claude-code/skills/execute-aa-ma-step/SKILL.md"]
   rule["claude-code/rules/aa-ma.md"]
+  il[".importlinter"]
+  launcher -->|will run| cli
   cli -->|will run| sync
   sync -->|will import| grammar
   sync -->|will import| enforce
@@ -214,21 +248,23 @@ flowchart LR
   sync -->|will import| gitutil
   sync -->|will import| sw
   sw -.->|parity test holds equal| bashlog
-  skill -->|will name| cli
-  rule -->|will name| cli
+  il -.->|will list| sync
+  il -.->|will list| sw
+  skill -->|will name| launcher
+  rule -->|will name| launcher
 ```
 
 ### Flow view
 
 ```mermaid
 flowchart TD
-  a[parse args] --> b{written files clean? code staged or --aa-ma-only?}
-  b -- no --> r1[exit 1, nothing written]
-  b -- yes --> c[gate: pending_steps before]
-  c --> d[read originals; write tasks, plan, provenance, context-log via safe_write]
-  d --> e{gate: pending dropped by 1?}
-  e -- no --> rb[restore originals, unstage, exit 3]
-  e -- yes --> f[git add written files; git commit -F msg]
+  a[validate args and text] --> b{targets safe? none partially staged? code staged or --aa-ma-only?}
+  b -- no --> r1[exit 1, nothing changed]
+  b -- yes --> c[gate: pending before, target status]
+  c --> d[record bytes and index state; write tasks.md, provenance, context-log]
+  d --> e{gate: only the target changed?}
+  e -- no --> rb[restore bytes and index state, exit 3]
+  e -- yes --> f[git add task AA-MA files; git commit -F msg, hooks run]
   f -- fails --> rb
   f -- ok --> g[exit 0; never push]
 ```

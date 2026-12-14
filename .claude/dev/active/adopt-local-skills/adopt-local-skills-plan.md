@@ -472,12 +472,13 @@ Files:
   - `~/.claude/commands/{doc-sync,doc-fix}.md` are deleted after md5 = tarball;
   - the local callers (`commands/{release-prep,release-prep-fast,commit-local}.md` and `skills/doc-auto-render/SKILL.md`) are patched from `/doc-fix` to `/doc-sync --fix`;
   - `grep -rl '/doc-fix' ~/.claude/{commands,skills,rules,hooks} --exclude-dir=backups` is empty.
-- [ ] A provenance line `[ts] PROTOTYPE — Milestone 5: M4 live + commit cluster (commit-and-push, git-status-smart, please-proceed) — <verdict> — verdict-changes-plan: YES|NO` exists. The prototype branch `prototype/commit-and-push-detect` exercises detection and the main guard on 4 fixture repos: Makefile, pre-commit, uv/pyproject, package.json.
+- [ ] A provenance line `[ts] PROTOTYPE — Milestone 5: M4 live + commit cluster (commit-and-push, git-status-smart, please-proceed) — <verdict> — verdict-changes-plan: YES|NO` exists. The prototype branch `prototype/commit-and-push-detect` exercises detection and branch/host reporting on 4 fixture repos: Makefile, pre-commit, uv/pyproject, package.json.
 - [ ] `commit-and-push/scripts/detect-checks.sh [--quick|--full] [repo-dir]` meets all of:
   - prints `<kind>\t<command>` lines in the order Makefile → `.pre-commit-config.yaml` → pyproject/uv → package.json;
   - exits 0 when a check is found, 2 on a usage error, 3 when none is found;
-  - `guard-branch.sh` exits non-zero and prints `/sole-dev-merge` on main, master or the `origin/HEAD` target (falling back to main/master when there is no remote HEAD);
-  - `tests/commands/commit-and-push-detect-checks.bats` covers the 4 fixtures, the none case, no-remote-HEAD, and the footer helper being absent (fail closed, one stderr line). That file is already in CI's `bats tests/commands/*.bats` glob.
+  - `branch-info.sh [repo-dir]` prints `default=<yes|no>\thost=<github|gitlab|unknown>` and exits 0 (2 on usage). The default branch is the `origin/HEAD` target, falling back to main/master when there is no remote HEAD. Host comes from the push URLs; dual push URLs (GitLab origin plus GitHub mirror) report both;
+  - committing on the default branch is allowed (amended 2026-12-14, Ste). Before a push to the default branch the skill asks once (global git rule), and prints a host hint: GitHub `/sole-dev-merge` or `gh pr create`, GitLab `glab mr create`. The local dual-remote advisory is kept;
+  - `tests/commands/commit-and-push-detect-checks.bats` covers the 4 fixtures, the none case, no-remote-HEAD, GitHub, GitLab, self-hosted (unknown) and dual-push-URL remotes, a commit on main succeeding, and the footer helper being absent (fail closed, one stderr line). That file is already in CI's `bats tests/commands/*.bats` glob.
 - [ ] commit-and-push SKILL.md meets all of:
   - `disable-model-invocation: true`;
   - `grep -cE 'git add (-A|\\.)' = 0`;
@@ -507,7 +508,7 @@ Files:
 **Rollback Strategy:** as M1. The doc commands and local-caller patches come back from the M0 tarball.
 
 **Risks:**
-1. The default branch is misdetected: fallback order and bats cases cover it.
+1. The default branch or host is misdetected: fallback order and bats cases cover it; a misdetection only changes the hint, never blocks a commit.
 2. The footer helper is not installed: fail closed with one stderr line; bats covers it.
 3. `/please_proceed` muscle memory: the description names the old spelling, and the CHANGELOG notes the rename.
 
@@ -519,7 +520,7 @@ Prototype-Required: YES
 Files:
   Create  claude-code/skills/commit-and-push/SKILL.md
   Create  claude-code/skills/commit-and-push/scripts/detect-checks.sh
-  Create  claude-code/skills/commit-and-push/scripts/guard-branch.sh
+  Create  claude-code/skills/commit-and-push/scripts/branch-info.sh
   Create  claude-code/skills/git-status-smart/SKILL.md
   Create  claude-code/skills/please-proceed/SKILL.md
   Create  tests/commands/commit-and-push-detect-checks.bats
@@ -545,15 +546,15 @@ Files:
   Test    tests/skills/test_model_invocation_list.py
 # file: claude-code/skills/commit-and-push/scripts/detect-checks.sh
 # CLI: detect-checks.sh [--quick|--full] [repo-dir]   stdout "<kind>\t<command>" lines; exit 0 found / 2 usage / 3 none
-# file: claude-code/skills/commit-and-push/scripts/guard-branch.sh
-# CLI: guard-branch.sh [repo-dir]   exit 0 feature branch / 1 default branch (stderr names /sole-dev-merge) / 2 usage
+# file: claude-code/skills/commit-and-push/scripts/branch-info.sh
+# CLI: branch-info.sh [repo-dir]   stdout "default=<yes|no>\thost=<github|gitlab|unknown>[,…]"; exit 0 / 2 usage. Never refuses.
 Retire (outside repo, Step 5.0): ~/.claude/commands/{doc-sync,doc-fix}.md
 ```
 
 #### Step 5.0: M4 go-live, retire doc commands, patch local callers (HITL)
 - **Effort:** 0.6 h · **Complexity:** 35% · **Acceptance:** PROBE present; the grep is empty. · **Artefacts:** provenance
 
-#### Step 5.1: Prototype detect-checks + guard on prototype/ branch (HITL)
+#### Step 5.1: Prototype detect-checks + branch-info on prototype/ branch (HITL)
 - **Effort:** 2 h · **Complexity:** 60% · **Acceptance:** PROTOTYPE line present; if verdict-changes-plan is YES, the plan is amended before 5.2. · **Artefacts:** prototype branch
 
 #### Step 5.2: RED — bats, EXPECTED, ADOPTED
@@ -646,7 +647,7 @@ Retire (outside repo, Step 6.0): ~/.claude/commands/{commit-and-push,pre-commit-
 
 | Theme | Applies | Rationale |
 |---|---|---|
-| 1 Verification & Truth | yes | Each promotion is proven live by readlink plus an isolated load probe; M5 prototypes its new detection and guard logic. |
+| 1 Verification & Truth | yes | Each promotion is proven live by readlink plus an isolated load probe; M5 prototypes its new detection and branch/host logic. |
 | 2 Development Principles | yes | Every milestone commits its RED test alone first (L-082). DRY drives the plan-authoring SSoT and the doc-sync and commit-and-push merges. |
 | 3 Reasoning & Planning | yes | The scope came from a 17-question evidence-led grill and a 6-angle verification; subagent dispatches are logged. |
 | 4 Safety & Continuity | yes | A whole-directory backup (global lesson L-1300), go-live before retirement with md5 checks, a public-safe G1 check, and lessons L-002/L-082/L-083/L-084 shape the gates. |

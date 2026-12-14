@@ -26,7 +26,7 @@
 - Result Log: Mode: AFK — auto-dispatched; src/aa_ma/safe_write.py (target_ok, safe_append, safe_replace, UnsafeTarget; stdlib only); test_safe_write 20 + parity 26 cases green; 3 mutations of the checks each caught by parity (2 cases added to catch them: root-alias-outside, root-alias-slash); .importlinter: safe_write added to 6 lists + new contract safe-write-is-self-contained, lint-imports 10 kept 0 broken, test_leaf_contract 7 passed (new test added RED first); regen: io.md gains safe_write node, stamp-only diffs in README/component/plugin-surface reverted, codemem draw --check OK; ruff on touched files clean, repo-wide ruff 132 findings before and after (none new), ruff -S clean; Test-Command 2444 passed, 1 failed = tests/analysis/test_stamp.py::test_a_relative_path_worktree_is_accepted, pre-existing: container git 2.43 has no `worktree add --relative-paths` (verified in a scratch repo).
 
 ## Milestone 2: `aa-ma-sync` command
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 1
 - Gate: SOFT
 - Audit-Profile: full
@@ -41,8 +41,8 @@
   - CRITICAL_PATH_REVIEW line for this milestone in provenance.log
 
 ### Sub-step 2.1: RED tests for sync, committed alone
-- Status: PENDING
-- Result Log: [pending]
+- Status: COMPLETE
+- Result Log: Mode: AFK — auto-dispatched; tests/test_sync.py, 42 test functions covering every plan 2.1 case and Review focus 1-5; RED: collection fails with ImportError (cannot import name 'sync' from 'aa_ma'), ruff check and format clean; fixture tasks.md verified readable by gate.answer (M1 pending 2, M2 pending 1). Deviation: the unreadable-tasks case puts the unclosed fence after step 1.1, not before it — before the heading, locate_step (spec order g) masks the step and refuses `unknown step` first, so the `gate:` refusal is only reachable with the fence after the step.
 
 ### Sub-step 2.2: Implement sync.py, script entry, .importlinter, regen
 - Status: PENDING

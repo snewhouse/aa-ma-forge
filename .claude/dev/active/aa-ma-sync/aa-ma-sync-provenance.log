@@ -17,3 +17,5 @@
 [2026-12-14T10:35:44+00:00] IMPACT_VERIFIED — Milestone 1: Python safe-write helper with bash parity — changed=6 predicted=4 cochange=0 unexplained=0 api_diff=aa_ma
 [2026-12-14T10:39:16+00:00] TESTS_VERIFIED — Milestone 1: Python safe-write helper with bash parity — passed=2453 cmd=uv run pytest tests -q --tb=short --ignore=tests/codemem --ignore=tests/perf --ignore=tests/test_goal_synthesis.py
 [2026-12-14T10:40:02+00:00] Milestone 1 COMPLETE — approved by Stephen; HEAD before this commit 4802432b
+[2026-12-14T10:45:38+00:00] Milestone 2 ACTIVE — deps advisory: no output (Milestone 1 COMPLETE) — 2.1 Mode AFK (milestone) — baseline HEAD 7412f56a, Test-Command 2453 passed at M1 close
+[2026-12-14T10:48:09+00:00] STEP COMPLETE — 2.1 — RED tests/test_sync.py (42 test functions), ImportError at collection as expected

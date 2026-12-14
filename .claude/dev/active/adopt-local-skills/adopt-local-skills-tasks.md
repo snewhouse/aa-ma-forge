@@ -301,7 +301,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Acceptance Criteria:
   - PROBE M4 listed=doc-drift-detection,doc-sync; doc-sync.md and doc-fix.md deleted after md5 match; local callers patched; grep for /doc-fix empty
   - PROTOTYPE line for this milestone heading with verdict and verdict-changes-plan
-  - detect-checks.sh order and exit codes (0/2/3); guard-branch.sh refuses default branch naming /sole-dev-merge; tests/commands/commit-and-push-detect-checks.bats covers 4 fixtures, none, no-remote-HEAD, footer helper absent
+  - detect-checks.sh order and exit codes (0/2/3); branch-info.sh reports default=<yes|no> and host=<github|gitlab|unknown>; commit on main allowed, push to main asks once with a host hint; tests/commands/commit-and-push-detect-checks.bats covers 4 fixtures, none, no-remote-HEAD, GitHub/GitLab/unknown/dual-push remotes, commit on main, footer helper absent
   - commit-and-push: disable-model-invocation true; no add -A/.; push only `git push -u origin HEAD`; footer helper skill-relative then ~/.claude, [[ -r ]], fail closed; no extra footers; names /git-status-smart
   - EXPECTED has 5 names; docstring "five"; ADR-0020 amended in place
   - git-status-smart: no src/ package paths; every ref ON_DISK
@@ -320,7 +320,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - PROBE M4 line; grep for /doc-fix over ~/.claude/{commands,skills,rules,hooks} (excluding backups) empty
 - Result Log:
 
-### Sub-step 5.1: Prototype detect-checks + guard
+### Sub-step 5.1: Prototype detect-checks + branch-info
 - Status: PENDING
 - Mode: HITL
 - Dependencies: Sub-step 5.0

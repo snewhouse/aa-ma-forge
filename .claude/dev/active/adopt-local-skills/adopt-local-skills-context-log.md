@@ -71,3 +71,9 @@ _This log will be updated via context compaction as the task progresses._
 - Active step at compaction: Sub-step 1.0: Merge M0; create the m1 branch
 - Snapshot saved to: ~/.claude/hooks/cache/compaction-snapshots/adopt-local-skills-snapshot.md
 - Note: Context compacted. Reload AA-MA files to resume.
+
+## [2026-12-14] Decision: commit-and-push allows commits on main (amends Q14)
+- Ste: "i need to be able to commit to main". The planned main refusal is dropped.
+- Why: the skill is user-only (disable-model-invocation), so typing it is the ask; the global rule gates only the push to main; `/sole-dev-merge` is GitHub-only, so a refusal pointing to it dead-ends on GitLab repos.
+- New design: `guard-branch.sh` becomes `branch-info.sh` (reports default branch and host: github/gitlab/unknown, dual push URLs). On the default branch the skill commits, then asks once before the push, with a host hint (`/sole-dev-merge` or `gh pr create`; `glab mr create`). The dual-remote advisory from the local command is kept.
+- Out of scope: GitLab support in `/sole-dev-merge` (TODOS.md).

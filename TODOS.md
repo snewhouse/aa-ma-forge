@@ -11,6 +11,10 @@
 - `/sole-dev-merge` Stage D: only CRITICAL/HIGH block and restart a merge run.
 **Why:** triage session 2026-11-11, after the archive check showed no open AA-MA plan. The run-evals nested-worktree item was listed here in error: it was fixed on 2026-10-29 (0b80d72a, clean checkout outside the repo) and re-verified 2026-12-06 with a real `.worktrees/*/evals` case, which the stubbed run never saw. **Effort:** varies · **Priority:** P1
 
+### `/sole-dev-merge` is GitHub-only: add GitLab (2026-12-14)
+**What:** the skill drives the merge with `gh` (PR create, checks, merge, branch delete) and has no `glab` path, so it cannot merge on GitLab repos. Detect the host from the push URL and use `glab mr create` / `glab ci status` / `glab mr merge`, keeping the same stages and findings file. For a GitLab origin with a GitHub mirror, merge on the origin host only.
+**Why:** adopt-local-skills (2026-12-14) found its hint dead-ends on GitLab repos, which Ste also uses. commit-and-push now only names the right tool per host. **Effort:** M · **Priority:** P2
+
 ### Tests: local runs differ from CI when the global git config sets `core.autocrlf` (2026-12-14)
 **What:** `tests/test_sync.py::test_crlf_preserved` fails locally and passes in CI. With a global `core.autocrlf=input`, `git add` turns the test's CRLF file back into the LF content already committed, so `git commit -qam crlf` has nothing to commit and exits 1. CI has no global git config. Fix: make the tests' temp repos ignore user and system git config. Either the `repo` fixture runs `git config core.autocrlf false`, or a `conftest.py` autouse fixture sets `GIT_CONFIG_GLOBAL` to an empty file and `GIT_CONFIG_NOSYSTEM=1` for every test, which also covers other settings (`init.defaultBranch`, `commit.gpgsign`, hooks). Prefer the conftest fixture, then check that `uv run pytest` passes with and without `GIT_CONFIG_GLOBAL=/dev/null`.
 **Why:** adopt-local-skills M0 had to run fence 3 with `GIT_CONFIG_GLOBAL=/dev/null` (provenance `ENV_NOTE`). A suite that depends on the developer's git config gives a baseline that does not match CI. **Effort:** S · **Priority:** P2

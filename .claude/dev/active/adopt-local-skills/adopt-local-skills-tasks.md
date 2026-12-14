@@ -15,18 +15,18 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - branch feat/adopt-local-skills-m0 from f2763d12 with origin/main...main = 0 0
   - BASELINE line in provenance (pytest and bats counts, pre-existing failures by node id)
   - tarball (mode 600) file count equals source file count; per-file md5 14/14 sources match reference.md
-  - ADR-0030 Proposed with exactly 14 source rows; INDEX row
+  - ADR-0030 Proposed with exactly 14 source rows (Kind + 32-hex md5 each); INDEX row
   - triage file has Usage counts (with method), Candidates, Exclusions (reason per row)
   - ~/.claude/private-terms.txt mode 600 and untracked; helper prints hits=0 over the AA-MA artifacts, ADR, triage file and CONTEXT.md
   - CONTEXT.md Promotion entry committed
 
 ### Sub-step 0.1: Branch and baseline
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: None
 - Acceptance Criteria:
   - `BASELINE f2763d12 pytest=<p/f/s> bats=<p/f>` in provenance
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched; branch feat/adopt-local-skills-m0 from f2763d12 (origin/main...main = 0 0 before branching); planning artifacts committed 227eff6b; BASELINE: pytest 3842 passed / 1 failed / 2 skipped / 7 deselected (164 s), bats tests/hooks 731 ok / 0 not ok; the 1 failure tests/test_sync.py::test_crlf_preserved also fails on a clean main worktree (global core.autocrlf=input; environmental). Validator WARN fixes applied to plan/tasks (nickname scope, m6 merge step 6.1, M4 mode line, M5 restore paths).
 
 ### Sub-step 0.2: Whole-directory backup
 - Status: PENDING
@@ -41,7 +41,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Mode: HITL
 - Dependencies: Sub-step 0.2
 - Acceptance Criteria:
-  - test_private_terms_helper.py committed RED alone, then GREEN (4 cases)
+  - test_private_terms_helper.py committed RED alone, then GREEN (5 cases incl. nickname only with nickname=True)
   - the ADR, triage, CONTEXT and G1 criteria of the milestone hold
 - Result Log:
 
@@ -388,10 +388,18 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - PROBE M5 line; grep empty
 - Result Log:
 
-### Sub-step 6.1: Release dry run, review, real run
+### Sub-step 6.1: Merge the m6 branch
 - Status: PENDING
 - Mode: HITL
 - Dependencies: Sub-step 6.0
+- Acceptance Criteria:
+  - Ste types /sole-dev-merge; local main == origin/main with the 6.0 evidence
+- Result Log:
+
+### Sub-step 6.2: Release dry run, review, real run
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 6.1
 - Acceptance Criteria:
   - the milestone criteria hold
 - Result Log:

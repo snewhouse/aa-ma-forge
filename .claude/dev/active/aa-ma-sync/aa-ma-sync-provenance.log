@@ -19,3 +19,4 @@
 [2026-12-14T10:40:02+00:00] Milestone 1 COMPLETE — approved by Stephen; HEAD before this commit 4802432b
 [2026-12-14T10:45:38+00:00] Milestone 2 ACTIVE — deps advisory: no output (Milestone 1 COMPLETE) — 2.1 Mode AFK (milestone) — baseline HEAD 7412f56a, Test-Command 2453 passed at M1 close
 [2026-12-14T10:48:09+00:00] STEP COMPLETE — 2.1 — RED tests/test_sync.py (42 test functions), ImportError at collection as expected
+[2026-12-14T10:56:49+00:00] STEP COMPLETE — 2.2 — sync.py GREEN: test_sync 69 passed; Test-Command 2522 passed 0 failed; lint-imports 10 kept

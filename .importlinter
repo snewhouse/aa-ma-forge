@@ -41,6 +41,7 @@
 #
 # 9. aa_ma.safe_write imports no other aa_ma module (aa-ma-sync M1): it is the stdlib-only
 #    twin of the bash safe-append helper. Pinned by tests/render/test_leaf_contract.py.
+#    aa_ma.sync (aa-ma-sync M2) is in every hand-written list: nothing listed may import it.
 
 [importlinter]
 root_packages =
@@ -91,6 +92,7 @@ source_modules =
     aa_ma.plan_parsers
     aa_ma.safe_write
     aa_ma.schemas
+    aa_ma.sync
     aa_ma.tui
     aa_ma.validators
 forbidden_modules =
@@ -124,6 +126,7 @@ source_modules =
     aa_ma.render
     aa_ma.safe_write
     aa_ma.schemas
+    aa_ma.sync
     aa_ma.tui
     aa_ma.validators
 forbidden_modules =
@@ -151,6 +154,7 @@ forbidden_modules =
     aa_ma.render
     aa_ma.safe_write
     aa_ma.schemas
+    aa_ma.sync
     aa_ma.tui
     aa_ma.validators
 
@@ -176,6 +180,7 @@ forbidden_modules =
     aa_ma.render
     aa_ma.safe_write
     aa_ma.schemas
+    aa_ma.sync
     aa_ma.tui
     aa_ma.validators
 
@@ -201,6 +206,7 @@ forbidden_modules =
     aa_ma.plan_parsers
     aa_ma.render
     aa_ma.schemas
+    aa_ma.sync
     aa_ma.tui
     aa_ma.validators
 
@@ -226,6 +232,7 @@ forbidden_modules =
     aa_ma.render
     aa_ma.safe_write
     aa_ma.schemas
+    aa_ma.sync
     aa_ma.tui
     aa_ma.validators
 
@@ -246,5 +253,6 @@ forbidden_modules =
     aa_ma.render
     aa_ma.safe_write
     aa_ma.schemas
+    aa_ma.sync
     aa_ma.tui
     aa_ma.validators

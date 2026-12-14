@@ -45,8 +45,8 @@
 - Result Log: Mode: AFK — auto-dispatched; tests/test_sync.py, 42 test functions covering every plan 2.1 case and Review focus 1-5; RED: collection fails with ImportError (cannot import name 'sync' from 'aa_ma'), ruff check and format clean; fixture tasks.md verified readable by gate.answer (M1 pending 2, M2 pending 1). Deviation: the unreadable-tasks case puts the unclosed fence after step 1.1, not before it — before the heading, locate_step (spec order g) masks the step and refuses `unknown step` first, so the `gate:` refusal is only reachable with the fence after the step.
 
 ### Sub-step 2.2: Implement sync.py, script entry, .importlinter, regen
-- Status: PENDING
-- Result Log: [pending]
+- Status: COMPLETE
+- Result Log: Mode: AFK — auto-dispatched; src/aa_ma/sync.py; tests/test_sync.py 69 passed (Python 3.13 venv; also 92 passed with test_safe_write under an isolated uv Python 3.11 env); mutation check, each run alone: dropping the unstage in rollback, the `:` in the step regex, the gate re-check, the HEAD-moved check and the placeholder rule each fail their targeted test (1, 1, 1, 1, 10 failures); `uv run aa-ma-sync --help` rc 0, starts `usage: aa-ma-sync`, names --result and --aa-ma-only; ruff check and format clean on touched files, repo-wide ruff 132 (unchanged), ruff --isolated S clean; lint-imports 10 kept 0 broken; tests/render/test_leaf_contract.py 7 passed (aa_ma.sync added to all 7 hand-written lists); regen: component.md and io.md regenerated (sync edges resolve to __init__, enforce, gate, gitutil, grammar, safe_write only), README.md and plugin-surface.md were stamp-only and reverted, codemem draw --check OK; Test-Command 2522 passed, 8 skipped, 0 failed (baseline 2453 + 69). Calls beyond the spec: git commit's stdout goes to fd 2 so stdout stays the one result line (stderr still passed through); HOOK_TIMEOUT_S = 120 for the security hook, a timeout refuses; a git error before any write is a refusal (exit 1); rollback catches any Exception after the first write (BLE001, reason printed).
 
 ### Sub-step 2.3: Live run in a scratch clone (success and hook rejection)
 - Status: PENDING

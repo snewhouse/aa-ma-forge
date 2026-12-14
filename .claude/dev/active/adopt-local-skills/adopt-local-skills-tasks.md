@@ -29,12 +29,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched; branch feat/adopt-local-skills-m0 from f2763d12 (origin/main...main = 0 0 before branching); planning artifacts committed 227eff6b; BASELINE: pytest 3842 passed / 1 failed / 2 skipped / 7 deselected (164 s), bats tests/hooks 731 ok / 0 not ok; the 1 failure tests/test_sync.py::test_crlf_preserved also fails on a clean main worktree (global core.autocrlf=input; environmental). Validator WARN fixes applied to plan/tasks (nickname scope, m6 merge step 6.1, M4 mode line, M5 restore paths).
 
 ### Sub-step 0.2: Whole-directory backup
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 0.1
 - Acceptance Criteria:
   - tar count == find count; 14/14 per-file md5 match; chmod 600; path in provenance
-- Result Log:
+- Result Log: Mode: HITL — Ste: Proceed; ~/.claude/backups/adopt-local-skills-20261214T174754Z.tgz mode 600; tar entries 30 == find files 30 (7 skill dirs + 11 command files); md5: 23/23 source files across the 14 sources match reference.md (0 mismatches)
 
 ### Sub-step 0.3: G1 helper (TDD), local terms file, ADR-0030, triage, commit
 - Status: PENDING

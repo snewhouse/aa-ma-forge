@@ -47,3 +47,9 @@
 - Stephen chose "Fix now, then approve" (AskUserQuestion). Added remediation sub-step 2.5.
 - Also fixing four cheap INFOs: hook subprocess env scrubbed like the commit's; Unicode format characters (Cf) refused in text; an unclosed fence before the step reports the gate's reason; `_PLACEHOLDER_RE` names its sources.
 - Not changing: `enforce._INVISIBLE_RE` stays private (making it public edits enforce.py, a hook-modification Critical-Path file); `###` step-span boundary and repeated `locate_step` calls (INFO, fail safe).
+
+## [2026-12-14] Milestone 2 COMPLETE
+- Approved by Stephen (AskUserQuestion, §7.3). Gate: SOFT.
+- Evidence: TESTS_VERIFIED passed=2562; IMPACT_VERIFIED unexplained=0; CRITICAL_PATH_REVIEW data-xform; §6.8 PASS WITH WARNINGS, all 13 warnings fixed in 2.5.
+- Backlog: `-F -` (stdin) unsupported; only hooks/lib installed in this container (live runs used a temp CLAUDE_HOME symlinking the repo hook).
+- Next: Milestone 3 (launcher, step skill, rule, ADR-0029; Gate HARD, Mode HITL, Critical-Path hook-modification), only when Stephen asks.

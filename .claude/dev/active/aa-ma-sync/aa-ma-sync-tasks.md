@@ -26,7 +26,7 @@
 - Result Log: Mode: AFK — auto-dispatched; src/aa_ma/safe_write.py (target_ok, safe_append, safe_replace, UnsafeTarget; stdlib only); test_safe_write 20 + parity 26 cases green; 3 mutations of the checks each caught by parity (2 cases added to catch them: root-alias-outside, root-alias-slash); .importlinter: safe_write added to 6 lists + new contract safe-write-is-self-contained, lint-imports 10 kept 0 broken, test_leaf_contract 7 passed (new test added RED first); regen: io.md gains safe_write node, stamp-only diffs in README/component/plugin-surface reverted, codemem draw --check OK; ruff on touched files clean, repo-wide ruff 132 findings before and after (none new), ruff -S clean; Test-Command 2444 passed, 1 failed = tests/analysis/test_stamp.py::test_a_relative_path_worktree_is_accepted, pre-existing: container git 2.43 has no `worktree add --relative-paths` (verified in a scratch repo).
 
 ## Milestone 2: `aa-ma-sync` command
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 1
 - Gate: SOFT
 - Audit-Profile: full

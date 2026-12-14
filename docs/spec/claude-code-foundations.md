@@ -89,8 +89,10 @@ Each is a skill under `claude-code/skills/<name>/` (ADR-0020), counted in Skills
 | `/understand-codebase` | Onboard to a new/inherited/shared codebase — produces `ONBOARDING.md` + `.claude/onboarding/` deep-dives (tiered Quick/Standard/Deep); optionally authors/reviews `AGENTS.md`. Thin wrapper around `Skill(understand-codebase)`; see ADR-0006 |
 | `/assess-codebase` | Whole-repo quality and risk assessment (tiered Quick/Standard/Deep): tools measure, sonnet judges cite `file:line`, a refuter attacks every Critical/High claim; per-dimension ratings with inputs and confidence (no overall grade) → SHA-stamped, secret-gated `summary.json` + `findings.jsonl` + SARIF + `report.md` under `.claude/reports/assess-codebase/`. Thin wrapper around `Skill(assess-codebase)` |
 | `/sole-dev-merge` | GitHub PR merge via `sdm.sh check` / `ship` / `finish`: in-scope fixes and pre-commit, code + security review under the stop rule, PR create/update, CI watch, check-run-gated merge, worktree-safe cleanup. See ADR-0024 |
+| `/rigor` | House rules for careful execution: no assumptions, a baseline first, empirical checks, TDD, lessons applied, AA-MA kept in sync |
+| `/double-check` | Evidence-led Socratic review before claiming done; writes a timestamped report under `.claude/reports/double-check/` |
 
-### Skills (40)
+### Skills (42)
 
 | Skill | Purpose |
 |-------|---------|
@@ -123,6 +125,8 @@ Each is a skill under `claude-code/skills/<name>/` (ADR-0020), counted in Skills
 | `language-conventions` | Per-language convention cards: full TS/JS, R and SQL cards (formatter, linter, doc comments, logging, tests, audit, secrets, pitfalls); Python, Bash and Markdown cards point to their topic skills; M12 |
 | `secrets-management` | Secrets handling in CI/CD with Vault, AWS Secrets Manager and native platform stores (derived from wshobson/agents @ 46891e7, MIT — ADR-0019) |
 | `bash-defensive-patterns` | Defensive Bash: strict mode, error traps, safe temp files, input validation, idempotency (derived from wshobson/agents @ 5d65aa1, MIT — ADR-0019) |
+| `rigor` | House rules for careful execution, typed as `/rigor [task]`: understand before acting, do the work empirically, break nothing (promoted from the maintainer's own skills — ADR-0030) |
+| `double-check` | Evidence-led Socratic review before a task is declared complete, at quick/standard/deep depth, with a timestamped markdown report (concept adapted, no text copied — ADR-0030) |
 
 ### Agents (13)
 

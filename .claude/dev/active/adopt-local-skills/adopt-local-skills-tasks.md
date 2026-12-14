@@ -96,12 +96,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. rigor + double-check copied in from md5-verified sources (1e1ac7d0, d32f703e, 39c63fa9). G1/G3 edits only (PROMOTION_DIFF in provenance); disable-model-invocation key absent in both. ops-mode Quick Commands gains /rigor. Helper fixed: private=active|skipped summary, wider home-path regex, masked Hit repr, comment strip, exit 2 on missing path or unreadable list, __pycache__/dot dirs skipped. Shingle shared=0 for both files. Targeted run: 283 passed, 1 expected failure (plugin-surface golden, regenerated in 1.3); orphan pin unchanged.
 
 ### Sub-step 1.3: Attribution, counts, CHANGELOG, regen, review line
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 1.2
 - Acceptance Criteria:
   - count, regen and suite criteria hold; CRITICAL_PATH_REVIEW written
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. ATTRIBUTION double-check entry rewritten in place as an Adaptation (repo@SHA, no licence, no text copied, shingle 0). README double-check passage now names the shipped skill. Counts 42/15 at every reference.md count site; CLAUDE.md:55 updated locally. CHANGELOG ## Unreleased added. regen-generated.sh: golden +2 skill nodes, plugin-surface.md updated, other docs stamp-only. TODOS PR #112 entry removed (fixed in 1.2). Full suite (GIT_CONFIG_GLOBAL=/dev/null): 3881 passed, 2 skipped, 0 failed (BASELINE 3848). Critical-path doc-count review line written to provenance.
 
 ---
 

@@ -11,10 +11,6 @@
 - `/sole-dev-merge` Stage D: only CRITICAL/HIGH block and restart a merge run.
 **Why:** triage session 2026-11-11, after the archive check showed no open AA-MA plan. The run-evals nested-worktree item was listed here in error: it was fixed on 2026-10-29 (0b80d72a, clean checkout outside the repo) and re-verified 2026-12-06 with a real `.worktrees/*/evals` case, which the stubbed run never saw. **Effort:** varies · **Priority:** P1
 
-### PR #112 (adopt-local-skills M0) review notes: 3 MEDIUM, 5 LOW in the private-terms helper (2026-12-14)
-**What:** all in `tests/skills/_private_terms.py` and its tests. MEDIUM: (1) with no private list the CLI still prints `hits=0` and exits 0, and only stderr shows the skip; add `private=active|skipped` to the summary line; (2) the home-path regex misses a path with no trailing slash, uppercase names, `/Users/<u>/` and `/mnt/<d>/Users/<u>/`; (3) no test covers `main()` printing `<private>` instead of the term. LOW: an indented `#` line in the list is read as a term; a missing scan path crashes with exit 1, the same code as hits (should be 2); a non-UTF-8 terms file raises an uncaught error; directory scans recurse into `__pycache__` and `.git`; `Hit.term` holds the raw term (mask it, or give `Hit` a `__repr__` that hides it).
-**Why:** M1 uses this helper to gate the promoted skills (G1), so MEDIUM (1) and (2) weaken that gate. Fix them test-first in M1 before `test_adopted_skills.py` relies on the helper. **Effort:** S · **Priority:** P1
-
 ### `/sole-dev-merge` is GitHub-only: add GitLab (2026-12-14)
 **What:** the skill drives the merge with `gh` (PR create, checks, merge, branch delete) and has no `glab` path, so it cannot merge on GitLab repos. Detect the host from the push URL and use `glab mr create` / `glab ci status` / `glab mr merge`, keeping the same stages and findings file. For a GitLab origin with a GitHub mirror, merge on the origin host only.
 **Why:** adopt-local-skills (2026-12-14) found its hint dead-ends on GitLab repos, which Ste also uses. commit-and-push now only names the right tool per host. **Effort:** M · **Priority:** P2

@@ -228,6 +228,8 @@ Each is a skill in `claude-code/skills/<name>/` (ADR-0020); type `/name` to run 
 - `/assess-codebase` — Whole-repo quality and risk assessment (tiered: `--quick` / `--standard` / `--deep`) — tools measure, model judges cite `file:line`, a refuter checks every Critical/High claim; per-dimension ratings, no overall grade; SARIF + `report.md` under `.claude/reports/assess-codebase/`
 - `/sole-dev-merge` — GitHub PR merge through one tested script (`sdm.sh check` / `ship` / `finish`): local fixes and pre-commit on the branch's files, code + security review under the stop rule, PR create/update, CI watch, gated merge and worktree-safe cleanup — see [ADR-0024](docs/adr/0024-sole-dev-merge-one-script.md)
 - `/aa-ma-share` — Publish a plan, ADR or spec page as a private Artifact link — mermaid Architecture Views render natively; allowlisted paths only (never context-log/provenance/reference/tasks) — see [ADR-0010](docs/adr/0010-architecture-views-and-render.md)
+- `/rigor` — House rules for careful execution: no assumptions, a baseline first, empirical checks, TDD, lessons applied, AA-MA kept in sync
+- `/double-check` — Evidence-led Socratic review before claiming done; writes a timestamped report
 
 ### Skills
 
@@ -264,6 +266,8 @@ Skills are reusable procedures that plug into the planning and execution workflo
 | `language-conventions` | Per-language convention cards: TS/JS, R and SQL in full; Python, Bash and Markdown point to their topic skills |
 | `secrets-management` | Secrets handling in CI/CD (derived from wshobson/agents @ 46891e7, MIT) |
 | `bash-defensive-patterns` | Defensive Bash patterns (derived from wshobson/agents @ 5d65aa1, MIT) |
+| `rigor` | House rules for careful execution, typed as `/rigor [task]` (promoted — ADR-0030) |
+| `double-check` | Evidence-led review before claiming done, with a timestamped report (concept adapted — ADR-0030) |
 
 Start with the [quick reference](docs/spec/aa-ma-quick-reference.md) for a five-minute overview. The [team guide](docs/spec/aa-ma-team-guide.md) covers the full workflow in detail (originally written for internal use, so some model references may be dated). To see what the five files look like in practice, check [examples/aa-ma-team-guide/](examples/aa-ma-team-guide/).
 
@@ -302,9 +306,9 @@ AA-MA is the structure, but a couple of Claude Code plugins earned their place a
 
 [claude-mem](https://github.com/thedotmack/claude-mem) gives Claude persistent memory across sessions. AA-MA files hold the plan and the state, but they live inside one conversation. claude-mem indexes everything (decisions, tool results, observations) into a searchable vector store that survives session boundaries. When you pick up a multi-week project on a Monday morning, it's the difference between starting cold and starting informed.
 
-[double-check](https://claudecodecommands.directory/commands/double-check) is almost embarrassingly simple: it forces the agent to stop and ask itself "am I actually done?" before moving on. Define the angles, define what complete means, then check. It catches the false positives that slip through when agents optimistically claim a task is finished. Cheap, fast, and surprisingly effective.
+The [double-check](https://claudecodecommands.directory/commands/double-check) command proved the idea that an agent should stop and ask "am I actually done?" before moving on. The forge now ships its own `/double-check` skill built on that idea (no text copied; see [ATTRIBUTION](docs/ATTRIBUTION.md)): define the angles, define what complete means, check each with evidence, and write a report.
 
-Neither is required for AA-MA to work. Both made it work better.
+claude-mem is not required for AA-MA to work. It made it work better.
 
 ## Optional extras
 

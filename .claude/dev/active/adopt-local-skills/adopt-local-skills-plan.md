@@ -183,6 +183,9 @@ Files:
   Create  claude-code/skills/double-check/references/report-template.md
   Modify  claude-code/skills/ops-mode/SKILL.md        # inbound /rigor
   Create  tests/skills/test_adopted_skills.py
+  Modify  tests/skills/_private_terms.py         # PR #112 review fixes (amended 2026-12-14)
+  Modify  tests/skills/test_private_terms_helper.py
+  Modify  TODOS.md                                # close the PR #112 entry
   Modify  docs/ATTRIBUTION.md
   Modify  README.md
   Modify  CHANGELOG.md
@@ -200,8 +203,8 @@ Files:
 #### Step 1.0: Merge M0; new branch (HITL)
 - **Effort:** 0.2 h · **Complexity:** 15% · **Acceptance:** M0 is on origin/main; the m1 branch is based on it. · **Artefacts:** provenance
 
-#### Step 1.1: RED — test_adopted_skills.py
-- **Effort:** 0.6 h · **Complexity:** 35% · **Acceptance:** pytest fails with an AssertionError on the missing dirs (not a collection error); committed alone before any skill file (L-082). · **Artefacts:** the test
+#### Step 1.1: RED — test_adopted_skills.py, plus helper tests for the PR #112 findings
+- **Effort:** 0.8 h · **Complexity:** 35% · **Acceptance:** pytest fails with an AssertionError on the missing dirs (not a collection error); committed alone before any skill file (L-082). · **Artefacts:** the test
 
 #### Step 1.2: Copy in, genericise, drop the `false` flag, add the ops-mode inbound
 - **Effort:** 0.5 h · **Complexity:** 30% · **Acceptance:** 1.1 passes; the shingle check gives 0; the diff is saved. · **Artefacts:** skill dirs, ops-mode

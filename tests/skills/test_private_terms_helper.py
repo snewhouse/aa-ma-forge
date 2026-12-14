@@ -145,3 +145,19 @@ def test_cache_and_dot_dirs_are_not_scanned(tmp_path, terms_file) -> None:
     _write(tmp_path, ".git/y.md", "acmecorp\n")
     _write(tmp_path, "SKILL.md", "clean\n")
     assert scan([tmp_path / "skill"]) == []
+
+
+# --- M1 §6.8 review findings ----------------------------------------------------
+
+
+def test_other_dot_dirs_are_still_scanned(tmp_path, terms_file) -> None:
+    # A skill's own `.extra/` dir ships through install.sh; only VCS and cache dirs skip.
+    _write(tmp_path, ".extra/notes.md", "acmecorp\n")
+    assert [h.kind for h in scan([tmp_path / "skill"])] == ["private"]
+
+
+def test_hit_equality_ignores_the_term(tmp_path, terms_file) -> None:
+    # pytest's dataclass diff prints compared fields raw; the term must not be one.
+    _write(tmp_path, "SKILL.md", "built for acmecorp\n")
+    (hit,) = scan([tmp_path / "skill"])
+    assert hit == type(hit)(hit.path, hit.line, hit.kind, "other")

@@ -35,3 +35,9 @@
 - 5 auditors: 1 CRITICAL (parity claimed every bats case; glob/newline case missing), 4 WARNING (count floor, umask read, cd physical fallback, unnamed timeout). Stephen accepted the CRITICAL and asked for all warnings fixed; done in a27fdab (RED) and d1d4b42 (GREEN). Report: aa-ma-sync-impl-review.md.
 - Lessons for project lessons.md (Ste merges on BATS): (1) reference.md `Test-Command:` must be a bare line at column 0, or fence 3 silently runs `uv run pytest` over the whole tree; (2) a parity floor (`>= N`) cannot see a new case — map cases by title; (3) codemem resolves stdlib module names to same-named repo files (`secrets`).
 - Backlog: bash `cd "${root}"` in aa-ma-log.sh is CDPATH-sensitive and treats `-`/`-P` as options (refuses either way).
+
+## 2026-12-14 Milestone 1 COMPLETE
+
+- Stephen approved (§7.3, "Approve"). Ruff criterion read as "no new findings, touched files clean": repo-wide 132 findings before and after.
+- Acceptance: test_safe_write + parity 62 passed (31 parity cases covering all 14 bats append-target titles); test_leaf_contract 7 passed; lint-imports 10 kept 0 broken; Test-Command 2453 passed 0 failed (TESTS_VERIFIED); IMPACT_VERIFIED unexplained=0; §6.8 PASS WITH WARNINGS after fixes.
+- Next: Milestone 2 (`aa-ma-sync` command), Dependencies: Milestone 1. Not started; awaiting Stephen.

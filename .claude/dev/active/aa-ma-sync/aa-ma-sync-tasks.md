@@ -1,7 +1,7 @@
 # aa-ma-sync Tasks (HTP)
 
 ## Milestone 1: Python safe-write helper with bash parity
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: None
 - Gate: SOFT
 - Audit-Profile: full

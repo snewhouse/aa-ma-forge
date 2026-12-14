@@ -112,6 +112,7 @@ Before proceeding with your task:
 | `Skill(test-driven-development)` | TDD workflow |
 | `Skill(impact-analysis)` | Change risk assessment |
 | `Skill(dispatching-parallel-agents)` | Parallel execution patterns |
+| `/rigor` | House rules for careful execution |
 
 ---
 

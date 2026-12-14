@@ -1,0 +1,397 @@
+# adopt-local-skills Tasks (HTP)
+
+_Hierarchical Task Planning roadmap. The authority for every criterion is plan.md; this file tracks state. Sub-step N.0 makes the previous cluster live._
+
+## Milestone 0: Baseline, backup, ADR draft
+- Status: ACTIVE
+- Dependencies: None
+- Gate: SOFT
+- Audit-Profile: docs-only
+- TDD-Waiver: docs-only
+- Mode: HITL
+- Complexity: 20%
+- Effort: 1.3 h
+- Acceptance Criteria:
+  - branch feat/adopt-local-skills-m0 from f2763d12 with origin/main...main = 0 0
+  - BASELINE line in provenance (pytest and bats counts, pre-existing failures by node id)
+  - tarball (mode 600) file count equals source file count; per-file md5 14/14 sources match reference.md
+  - ADR-0030 Proposed with exactly 14 source rows; INDEX row
+  - triage file has Usage counts (with method), Candidates, Exclusions (reason per row)
+  - ~/.claude/private-terms.txt mode 600 and untracked; helper prints hits=0 over the AA-MA artifacts, ADR, triage file and CONTEXT.md
+  - CONTEXT.md Promotion entry committed
+
+### Sub-step 0.1: Branch and baseline
+- Status: PENDING
+- Mode: AFK
+- Dependencies: None
+- Acceptance Criteria:
+  - `BASELINE f2763d12 pytest=<p/f/s> bats=<p/f>` in provenance
+- Result Log:
+
+### Sub-step 0.2: Whole-directory backup
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 0.1
+- Acceptance Criteria:
+  - tar count == find count; 14/14 per-file md5 match; chmod 600; path in provenance
+- Result Log:
+
+### Sub-step 0.3: G1 helper (TDD), local terms file, ADR-0030, triage, commit
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 0.2
+- Acceptance Criteria:
+  - test_private_terms_helper.py committed RED alone, then GREEN (4 cases)
+  - the ADR, triage, CONTEXT and G1 criteria of the milestone hold
+- Result Log:
+
+---
+
+## Milestone 1: rigor + double-check
+- Status: PENDING
+- Dependencies: Milestone 0
+- Gate: SOFT
+- Audit-Profile: full
+- Critical-Path: doc-count-drift
+- Mode: AFK
+- Complexity: 40%
+- Effort: 2.5 h
+- Acceptance Criteria:
+  - M0 merged; m1 branch based on the merged main
+  - test_adopted_skills.py passes for [rigor, double-check] (dir, name, scan=0 hits, refs resolve, "Use when")
+  - no disable-model-invocation key in either SKILL.md
+  - rigor description rewritten with broad triggers; 17 rules unchanged except G1/G3
+  - shingle check shared=0 in provenance
+  - ATTRIBUTION:55-61 rewritten as an Adaptation; README double-check passage updated
+  - ops-mode Quick Commands row for /rigor; orphan pin unchanged
+  - counts 42/15 at every reference.md count site; test_doc_counts passes; CLAUDE.md:55 updated locally
+  - CHANGELOG ## Unreleased created with the M1 entry
+  - regen-generated.sh then git diff --exit-code on docs/architecture and tests/golden = 0
+  - full suite has no failure absent from BASELINE
+  - CRITICAL_PATH_REVIEW line for Milestone 1 in provenance
+
+### Sub-step 1.0: Merge M0; create the m1 branch
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - Ste types /sole-dev-merge; M0 on origin/main; m1 branch from it
+- Result Log:
+
+### Sub-step 1.1: RED — test_adopted_skills.py
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.0
+- Acceptance Criteria:
+  - fails with AssertionError (not collection); committed alone
+- Result Log:
+
+### Sub-step 1.2: Copy in, genericise, rewrite rigor description, ops-mode inbound
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.1
+- Acceptance Criteria:
+  - 1.1 GREEN; shingle shared=0; diff -r vs local saved to provenance
+- Result Log:
+
+### Sub-step 1.3: Attribution, counts, CHANGELOG, regen, review line
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.2
+- Acceptance Criteria:
+  - count, regen and suite criteria hold; CRITICAL_PATH_REVIEW written
+- Result Log:
+
+---
+
+## Milestone 2: M1 live + session-handover + extract-lessons
+- Status: PENDING
+- Dependencies: Milestone 1
+- Gate: SOFT
+- Audit-Profile: full
+- Critical-Path: doc-count-drift
+- Mode: AFK
+- Complexity: 45%
+- Effort: 3.5 h
+- Acceptance Criteria:
+  - PROBE M1 readlink=ok listed=rigor,double-check control=absent; install backup holds both former dirs
+  - session-handover scan=0 hits; handoff mention is prose; default paths documented
+  - extract-lessons: "Use when"; G3 resolution order and format-follows-file; next ID max+1; no lessons-pending.json
+  - test_extract_lessons_resolution.py passes its 4 cases
+  - provenance records gate rc=0 and show-pending (no staging file) rc=0
+  - inbound refs: aa-ma-execution names /session-handover, ops-mode names /extract-lessons; orphan pin unchanged
+  - counts 44/17; regen clean; ADOPTED 4; suite no worse than BASELINE
+  - CRITICAL_PATH_REVIEW line for Milestone 2 in provenance
+
+### Sub-step 2.0: M1 go-live (merge, pull, install.sh, PROBE)
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - PROBE M1 line; install backup dir lists skills/rigor and skills/double-check
+- Result Log:
+
+### Sub-step 2.1: RED — extend ADOPTED; lessons-resolution test
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.0
+- Acceptance Criteria:
+  - AssertionError failures only; committed alone
+- Result Log:
+
+### Sub-step 2.2: Port session-handover
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.1
+- Acceptance Criteria:
+  - ADOPTED passes for session-handover
+- Result Log:
+
+### Sub-step 2.3: Convert extract-lessons; inbound refs
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.2
+- Acceptance Criteria:
+  - both tests pass; SKILL.md <= 500 lines
+- Result Log:
+
+### Sub-step 2.4: Counts, regen, suite, review line
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.3
+- Acceptance Criteria:
+  - count and regen criteria hold; CRITICAL_PATH_REVIEW written
+- Result Log:
+
+---
+
+## Milestone 3: M2 live + plan-authoring-standards + env-var-drift
+- Status: PENDING
+- Dependencies: Milestone 2
+- Gate: SOFT
+- Audit-Profile: full
+- Critical-Path: doc-count-drift
+- Mode: AFK
+- Complexity: 55%
+- Effort: 3.5 h
+- Acceptance Criteria:
+  - PROBE M2 listed=session-handover,extract-lessons; commands/extract-lessons.md deleted after md5 match
+  - plan-authoring-standards uses PAS-01..10; old L-IDs grep = 0; scan=0 hits
+  - all 8 forge citations remapped; git grep for plan-authoring-standards.md and rules/plan-authoring in claude-code = 0
+  - verification-standards.md points to the skill with a PAS index; test_plan_authoring_ssot.py passes
+  - env-var-drift uses EVD-01..03, has only SKILL.md, and names the drift script in prose only
+  - python-quality-gates names Skill(env-var-drift); orphan pin unchanged
+  - counts 46/17; regen clean; ADOPTED 6; suite no worse than BASELINE
+  - CRITICAL_PATH_REVIEW line for Milestone 3 in provenance
+
+### Sub-step 3.0: M2 go-live; retire extract-lessons.md
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - PROBE M2 line; ls of the command file fails
+- Result Log:
+
+### Sub-step 3.1: RED — ADOPTED + SSoT test
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.0
+- Acceptance Criteria:
+  - AssertionError failures only; committed alone
+- Result Log:
+
+### Sub-step 3.2: Port both skills (G1, G4)
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.1
+- Acceptance Criteria:
+  - ADOPTED passes for both
+- Result Log:
+
+### Sub-step 3.3: Remap citations; DRY verification-standards (impact-analysis first)
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.2
+- Acceptance Criteria:
+  - SSoT test and git grep criterion pass; IMPACT entry naming the 8 files in provenance
+- Result Log:
+
+### Sub-step 3.4: Inbound ref, counts, regen, suite, review line
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.3
+- Acceptance Criteria:
+  - the milestone criteria hold; CRITICAL_PATH_REVIEW written
+- Result Log:
+
+---
+
+## Milestone 4: M3 live + doc cluster (doc-drift-detection + doc-sync)
+- Status: PENDING
+- Dependencies: Milestone 3
+- Gate: SOFT
+- Audit-Profile: full
+- Critical-Path: doc-count-drift
+- Mode: AFK
+- Complexity: 65%
+- Effort: 5.5 h
+- Acceptance Criteria:
+  - PROBE M3 listed=plan-authoring-standards,env-var-drift
+  - doc-drift-detection SKILL.md <= 500 lines; references >100 lines have a TOC; test_doc_drift_split.py passes; assertion count and paths fixed; 'auto-loads every session' count = 0
+  - shellcheck on the skill's *.sh exits 0 (SC2038/SC2155/SC2015 fixed in code)
+  - test_doc_drift_tier1.py asserts rc 0
+  - G2 resolved for the whole dir incl. fixtures; temporary prose hits recorded by file:line; dangling pins unchanged
+  - doc-sync: --fix mode; grep for CHANGELOG-stub and add -A/. patterns = 0
+  - doc-drift-detection removed from EXTERNAL; allowlist test passes; xref docstring updated
+  - counts 48/18; regen clean; ADOPTED 8; suite no worse than BASELINE
+  - CRITICAL_PATH_REVIEW line for Milestone 4 in provenance
+
+### Sub-step 4.0: M3 go-live
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - PROBE M3 line
+- Result Log:
+
+### Sub-step 4.1: RED — ADOPTED + tier1 wrapper + split test
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 4.0
+- Acceptance Criteria:
+  - AssertionError failures only; committed alone
+- Result Log:
+
+### Sub-step 4.2: Port and split doc-drift-detection; shellcheck; paths; G2
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 4.1
+- Acceptance Criteria:
+  - <= 500 lines; tier1, split and shellcheck pass; zero new dangling; pre-commit run --files on fixtures clean
+- Result Log:
+
+### Sub-step 4.3: Build doc-sync from doc-sync + doc-fix
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 4.2
+- Acceptance Criteria:
+  - ADOPTED passes; grep criterion holds
+- Result Log:
+
+### Sub-step 4.4: Allowlist, xref docstring, counts, regen, suite, review line
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 4.3
+- Acceptance Criteria:
+  - the milestone criteria hold; CRITICAL_PATH_REVIEW written
+- Result Log:
+
+---
+
+## Milestone 5: M4 live + commit cluster (commit-and-push, git-status-smart, please-proceed)
+- Status: PENDING
+- Dependencies: Milestone 4
+- Gate: HARD
+- Audit-Profile: full
+- Critical-Path: doc-count-drift
+- Prototype-Required: YES
+- Mode: HITL
+- Complexity: 70%
+- Effort: 7 h
+- Acceptance Criteria:
+  - PROBE M4 listed=doc-drift-detection,doc-sync; doc-sync.md and doc-fix.md deleted after md5 match; local callers patched; grep for /doc-fix empty
+  - PROTOTYPE line for this milestone heading with verdict and verdict-changes-plan
+  - detect-checks.sh order and exit codes (0/2/3); guard-branch.sh refuses default branch naming /sole-dev-merge; tests/commands/commit-and-push-detect-checks.bats covers 4 fixtures, none, no-remote-HEAD, footer helper absent
+  - commit-and-push: disable-model-invocation true; no add -A/.; push only `git push -u origin HEAD`; footer helper skill-relative then ~/.claude, [[ -r ]], fail closed; no extra footers; names /git-status-smart
+  - EXPECTED has 5 names; docstring "five"; ADR-0020 amended in place
+  - git-status-smart: no src/ package paths; every ref ON_DISK
+  - please-proceed: H2s exactly Execution loop and Completion protocol; <= 150 lines; no git add/push; aa-ma-execution:33 reads /please-proceed
+  - review/document-release allowlisted only if referenced; allowlist test passes
+  - M4 temporary prose restored; python-quality-gates:26-38 corrected; aa-ma-specification.md:485 updated
+  - counts 51/21; regen clean; ADOPTED 11; zero DANGLING among the 11; pins unchanged; suite and bats no worse than BASELINE
+  - CRITICAL_PATH_REVIEW line for Milestone 5 in provenance
+  - HARD GATE APPROVAL in context-log
+
+### Sub-step 5.0: M4 go-live; retire doc commands; patch local callers
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - PROBE M4 line; grep for /doc-fix over ~/.claude/{commands,skills,rules,hooks} (excluding backups) empty
+- Result Log:
+
+### Sub-step 5.1: Prototype detect-checks + guard
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 5.0
+- Prototype-Required: YES
+- Acceptance Criteria:
+  - PROTOTYPE line; plan amended before 5.2 if verdict-changes-plan is YES
+- Result Log:
+
+### Sub-step 5.2: RED — bats, EXPECTED, ADOPTED
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 5.1
+- Acceptance Criteria:
+  - fails for the missing scripts and skills; committed alone
+- Result Log:
+
+### Sub-step 5.3: Build commit-and-push (scripts + SKILL.md)
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 5.2
+- Acceptance Criteria:
+  - bats, frontmatter and invocation-list tests pass; shellcheck clean
+- Result Log:
+
+### Sub-step 5.4: Port git-status-smart; slim please-proceed; fix aa-ma-execution:33
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 5.3
+- Acceptance Criteria:
+  - grep and H2 criteria hold
+- Result Log:
+
+### Sub-step 5.5: Restore refs, allowlist, ADR-0020, spec, counts, regen, review line, HARD gate
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 5.4
+- Acceptance Criteria:
+  - the milestone criteria hold; CRITICAL_PATH_REVIEW and GATE APPROVAL written
+- Result Log:
+
+---
+
+## Milestone 6: M5 live + minor release
+- Status: PENDING
+- Dependencies: Milestone 5
+- Gate: HARD
+- Audit-Profile: infra
+- Critical-Path: version-pipeline
+- TDD-Waiver: tooling-config
+- Mode: HITL
+- Complexity: 30%
+- Effort: 1.2 h
+- Acceptance Criteria:
+  - PROBE M5 listed=commit-and-push,git-status-smart,please-proceed; 5 command files deleted after md5 match; local callers patched; grep for /pre-commit-full, /pre-commit-quick and /please_proceed empty
+  - on main == origin/main, the full suite and bats pass
+  - RELEASE DRY-RUN REVIEWED — approved by Ste in context-log before the real run
+  - git cat-file -t v0.21.0 = tag; gh release view v0.21.0 rc 0; ## Unreleased has no bullets
+  - CRITICAL_PATH_REVIEW and GATE APPROVAL entries written
+
+### Sub-step 6.0: M5 go-live; retire commit commands; patch local callers
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - PROBE M5 line; grep empty
+- Result Log:
+
+### Sub-step 6.1: Release dry run, review, real run
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 6.0
+- Acceptance Criteria:
+  - the milestone criteria hold
+- Result Log:

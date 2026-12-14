@@ -1,0 +1,8 @@
+# adopt-local-skills Provenance Log
+
+[2026-12-14T17:40:08+00:00] Task initialized via /aa-ma-plan (plan-marker slug move-ste-authored-skills-forge-20261214165515)
+[2026-12-14T17:40:08+00:00] Commit: f2763d12 — Phase: Planning (main == origin/main after push 0463e2ec..f2763d12, approved by Ste)
+[2026-12-14T17:40:08+00:00] ENG_STANDARDS_DECLARED: themes=[1,2,3,4,5,6] prototype=M5
+[2026-12-14T17:40:08+00:00] SUBAGENTS: 3 fact-finders (skills, commands, closure) + 6 verification angles (wave1 x4, wave2 x2)
+[2026-12-14T17:40:08+00:00] VERIFICATION rev3: criticals=16 resolved=16 lint-views render=PASS phantom=0 undrawn=0
+[2026-12-14T17:40:08+00:00] AA-MA artifacts created (plan, reference, context-log, tasks, provenance, verification)

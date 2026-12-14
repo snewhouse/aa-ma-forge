@@ -28,6 +28,12 @@ LAUNCHER = ROOT / "claude-code/hooks/lib/aa-ma-parse.sh"
 FOUNDATIONS = ROOT / "docs/spec/claude-code-foundations.md"
 CHANGELOG = ROOT / "CHANGELOG.md"
 HOOKS_LIB = ROOT / "claude-code/hooks/lib"
+MILESTONE_CONTEXT = (
+    ROOT / "claude-code/skills/execute-aa-ma-milestone/references/context-and-todos.md"
+)
+FULL_CONTEXT = (
+    ROOT / "claude-code/skills/execute-aa-ma-full/references/context-and-goal.md"
+)
 
 # A flag token: `--long-name` or a single-letter `-m` / `-F`.
 _FLAG_RE = re.compile(r"(?<![\w-])(--[a-z][a-z-]*|-[A-Za-z])(?![\w-])")
@@ -61,8 +67,14 @@ def test_step_skill_never_sets_a_step_active() -> None:
     assert "Status: ACTIVE" not in text
 
 
-def test_step_skill_status_values_are_the_gate_set() -> None:
-    text = STEP_SKILL.read_text(encoding="utf-8")
+@pytest.mark.parametrize(
+    "doc",
+    [STEP_SKILL, MILESTONE_CONTEXT, FULL_CONTEXT],
+    ids=lambda p: p.parent.parent.name,
+)
+def test_status_values_line_is_the_gate_step_set(doc: Path) -> None:
+    """Every execute skill's TASKS block names the step statuses the gate accepts."""
+    text = doc.read_text(encoding="utf-8")
     m = re.search(r"^# Status values: (.+)$", text, re.MULTILINE)
     assert m, "step skill lost its '# Status values:' line"
     assert {v.strip() for v in m.group(1).split("|")} == STEP_STATUSES

@@ -54,11 +54,12 @@ This document maps every external influence on AA-MA Forge to what it shaped, wh
 
 ### double-check
 
-- **Source:** [claudecodecommands.directory](https://claudecodecommands.directory/commands/double-check)
+- **Kind:** Adaptation (concept only; no text copied)
+- **Source:** [claudecodecommands.directory](https://claudecodecommands.directory/commands/double-check); repo `ananddtyagi/claude-code-marketplace` @ `b643305146890bda9b2e694d2c42206ae4d0a4df`, `plugins/double-check/commands/double-check.md`. No licence is stated, so no text was taken.
 - **What we took:** The concept of forcing the agent to stop and verify completion before moving on
-- **What we changed:** Used as-is as a complementary validation tool alongside AA-MA's own verification gates
-- **Where it lives:** Referenced as a recommended companion in README
-- **Credit:** README "What else helped"
+- **What we changed:** Written independently as the shipped `double-check` skill: quick/standard/deep depth, evidence per claim, Socratic angles and a timestamped report. An 8-word shingle check against the upstream file found 0 shared windows (adopt-local-skills M1)
+- **Where it lives:** `claude-code/skills/double-check/` (ADR-0030)
+- **Credit:** this entry and README "What else helped"
 
 ### Context7 MCP
 

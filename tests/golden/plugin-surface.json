@@ -1099,6 +1099,12 @@
    "src": "skill:ops-mode"
   },
   {
+   "dst": "skill:rigor",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:ops-mode"
+  },
+  {
    "dst": "skill:system-mapping",
    "kind": "skill",
    "ref_class": "ON_DISK",
@@ -1169,6 +1175,24 @@
    "kind": "skill",
    "ref_class": "ON_DISK",
    "src": "skill:python-quality-gates"
+  },
+  {
+   "dst": "skill:double-check",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:rigor"
+  },
+  {
+   "dst": "skill:first-principles-framework",
+   "kind": "skill",
+   "ref_class": "DECLARED_EXTERNAL",
+   "src": "skill:rigor"
+  },
+  {
+   "dst": "skill:impact-analysis",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:rigor"
   },
   {
    "dst": "skill:defense-in-depth",

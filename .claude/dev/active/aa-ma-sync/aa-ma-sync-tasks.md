@@ -67,7 +67,7 @@
 - Acceptance Criteria: the 13 lead-verified warnings in aa-ma-sync-impl-review.md (Milestone 2) fixed test-first; RED tests committed alone; tests/test_sync.py green; Test-Command rc 0; fences 3 and 4 re-run PASS
 
 ## Milestone 3: Launcher, skill, rule and ADR
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 2
 - Gate: HARD
 - Audit-Profile: infra
@@ -82,8 +82,8 @@
   - CRITICAL_PATH_REVIEW line for this milestone; GATE APPROVAL in context-log
 
 ### Sub-step 3.1: RED bats and docs tests, committed alone
-- Status: PENDING
-- Result Log: [pending]
+- Status: COMPLETE
+- Result Log: Mode: HITL — Proceed. RED: 2 bats cases in tests/hooks/aa-ma-parse.bats (uv missing → 127 + BLOCKED on stderr; --help → 0) fail as intended (aa_ma_sync: command not found); tests/test_sync_docs.py 10 tests fail as intended (launcher not named, ACTIVE step status, git add ., template comment, README, ADR-0029). Deviation: README check pins the CLI name aa-ma-sync, not the file names, since README lists src/aa_ma by role. Status lists are pinned to enforce.STEP_STATUSES. ruff clean. Committed alone: this commit.
 
 ### Sub-step 3.2: Launcher, skill, rule, template, docs, ADR-0029
 - Status: PENDING

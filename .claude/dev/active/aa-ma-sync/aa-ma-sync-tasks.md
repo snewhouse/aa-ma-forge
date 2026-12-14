@@ -15,6 +15,7 @@
 
 - Impact-Explained: tests/render/test_leaf_contract.py — new test pinning the safe-write-is-self-contained contract, the existing pattern for every .importlinter contract; plan 1.2 requires this file green
 - Impact-Explained: docs/architecture/component.md — regen changed only its generated-at stamp (safe_write has no import edges yet), so the stamp diff was reverted; codemem draw --check OK
+- Impact-Explained: tests/analysis/test_stamp.py — pre-existing failure on git without `worktree add --relative-paths` (container git 2.43); test now skips on that exact git refusal only (Stephen, 2026-12-14, option A)
 
 ### Sub-step 1.1: RED tests for safe_write, committed alone
 - Status: COMPLETE

@@ -22,3 +22,10 @@
 ## 2026-12-14 Plan approved
 
 - Stephen: "approved, /execute-aa-ma-milestone Milestone 1". Plan revision 3 and the "My calls" list accepted without veto.
+
+## 2026-12-14 Fence 3: old-git test failure
+
+- `tests/analysis/test_stamp.py::test_a_relative_path_worktree_is_accepted` failed before this plan began: container git 2.43 rejects `worktree add --relative-paths`.
+- Stephen chose option A: skip that test only when git refuses the option as unknown; any other error still fails it. Kept in its own `test:` commit.
+- Also this session: `git fetch --unshallow` cleared 6 history-lookup failures; local `gc.auto=0` makes codemem refuse the repo, so it was unset for the fence 4 run and restored.
+- Ruff acceptance read as "no new findings, touched files clean": repo-wide ruff shows 132 pre-existing findings before and after.

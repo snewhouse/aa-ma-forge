@@ -1,0 +1,69 @@
+"""The G1 private-terms scanner (adopt-local-skills M0).
+
+Two layers. The public regexes (home paths, e-mail addresses, and, on request, the
+maintainer's nickname used as an addressee) run everywhere. The private layer reads a
+plaintext list that lives outside git (``AA_MA_PRIVATE_TERMS``). When that list is
+absent the private layer skips and says so on stderr, so CI never reads silence as
+clean. The terms planted below are fictitious: no real private term may appear in this
+public repo.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from ._private_terms import scan
+
+
+@pytest.fixture
+def terms_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    path = tmp_path / "terms.txt"
+    path.write_text("acmecorp\nproject-zephyr\n", encoding="utf-8")
+    monkeypatch.setenv("AA_MA_PRIVATE_TERMS", str(path))
+    return path
+
+
+def _write(tmp_path: Path, name: str, text: str) -> Path:
+    path = tmp_path / "skill" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_public_layer_flags_home_paths_and_emails(tmp_path, terms_file) -> None:
+    _write(tmp_path, "SKILL.md", "Run /home/alice/bin/x and mail bob@example.org\n")
+    kinds = {hit.kind for hit in scan([tmp_path / "skill"])}
+    assert kinds == {"home-path", "email"}
+
+
+def test_private_layer_matches_case_insensitive_substrings(
+    tmp_path, terms_file
+) -> None:
+    _write(tmp_path, "notes.md", "Built for AcmeCorp's PROJECT-ZEPHYR-2 rollout.\n")
+    hits = scan([tmp_path / "skill"])
+    assert sorted(hit.term for hit in hits) == ["acmecorp", "project-zephyr"]
+    assert all(hit.kind == "private" and hit.line == 1 for hit in hits)
+
+
+def test_absent_terms_file_skips_private_layer_loudly(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setenv("AA_MA_PRIVATE_TERMS", str(tmp_path / "missing.txt"))
+    _write(tmp_path, "SKILL.md", "acmecorp is not checked without the list\n")
+    assert scan([tmp_path / "skill"]) == []
+    err = capsys.readouterr().err
+    assert "private-terms:" in err and "private layer skipped" in err
+
+
+def test_clean_text_has_no_hits(tmp_path, terms_file) -> None:
+    _write(tmp_path, "SKILL.md", "Use when the user asks for careful execution.\n")
+    assert scan([tmp_path / "skill"]) == []
+
+
+def test_nickname_is_flagged_only_when_requested(tmp_path, terms_file) -> None:
+    _write(tmp_path, "SKILL.md", "Ste's house rules; ask Ste first.\n")
+    assert scan([tmp_path / "skill"]) == []
+    hits = scan([tmp_path / "skill"], nickname=True)
+    assert [hit.kind for hit in hits] == ["nickname", "nickname"]

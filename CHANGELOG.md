@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v0.19.1 (2026-12-14)
 
 ### Added
 - `prototype` gains a third branch, `SPIKE.md`, for backend, data and library code: one runnable file in the host language (Python via `uv run --script` with PEP 723 inline dependencies) that answers a feasibility, interface, performance or data question and prints one `VERDICT: YES | NO | INCONCLUSIVE` line. `SKILL.md` routes backend modules there and adds three rules: question, falsifier and time-box before code; prototype code is written in the language it will be lifted into; secrets from the environment and no patient-level data. `SPIKE.md` is a local file, not forked; `LOGIC.md` and `UI.md` stay identical to upstream (ADR-0003 amendment 2026-12-11, #109).

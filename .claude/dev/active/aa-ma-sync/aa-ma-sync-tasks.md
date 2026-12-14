@@ -90,5 +90,5 @@
 - Result Log: Mode: HITL — Proceed. GREEN: aa_ma_sync launcher plus Exports line in aa-ma-parse.sh (shellcheck clean; run from another repo it resolved that repo's task path); step skill uses IN_PROGRESS and aa_ma_sync, no git add; rule item 1 names aa_ma_sync, rules bytes 20055 before, 20051 after (RATCHET 20072); template, team guide, foundations spec, README, CHANGELOG Unreleased; ADR-0029 and INDEX row. tests/test_sync_docs.py 10 passed; budget, lib-resolution, rule-references 17 passed; install.sh --dry-run rc 0; Test-Command 2572 passed, 8 skipped, 0 failed; bats 729: 720 ok, 9 not ok, the same 9 environmental failures as the baseline by name, none new (plan said rc 0: deviation agreed at the HITL gate). Code: this commit.
 
 ### Sub-step 3.3: CRITICAL_PATH_REVIEW for hook-modification
-- Status: PENDING
-- Result Log: [pending]
+- Status: COMPLETE
+- Result Log: Mode: HITL — Proceed. Critical-path review line appended to provenance.log with aa_ma_safe_append, naming the milestone heading, hook-modification, aa-ma-parse.sh and the step skill, with the 3.2 evidence (bats, shellcheck, suites). AA-MA files only: this commit.

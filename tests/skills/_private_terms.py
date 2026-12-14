@@ -31,8 +31,9 @@ DEFAULT_TERMS = Path.home() / ".claude" / "private-terms.txt"
 # A home dir: /home/<u>, /Users/<u> (macOS) and /mnt/<d>/Users/<u> (WSL), with or
 # without a trailing slash. The placeholder <user> is not a match ('<' is not allowed).
 _HOME_RE = re.compile(r"/(?:home|Users)/[A-Za-z0-9._-]+")
-# Generated or VCS dirs hold no authored prose.
-_SKIP_DIRS = {"__pycache__"}
+# VCS and tool-cache dirs hold no authored prose. Any other dir, dot-prefixed or not,
+# ships with the skill through install.sh, so it is scanned.
+_SKIP_DIRS = frozenset({".git", "__pycache__", ".pytest_cache", ".ruff_cache"})
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _NICKNAME_RE = re.compile(r"\bSte(?:'s)?\b")
 
@@ -45,18 +46,19 @@ class TermsUnreadable(Exception):
 class Hit:
     """One finding: where it is, which rule matched, and the matched text.
 
-    ``term`` holds the raw text, but ``repr`` masks a private term, so a failing
-    assertion that prints hits cannot show one.
+    ``term`` is left out of ``repr`` and of equality, so neither a printed hit nor
+    pytest's dataclass diff can show a private term; output goes through ``shown``.
     """
 
     path: Path
     line: int
     kind: str  # home-path | email | nickname | private
-    term: str = field(repr=False)
+    term: str = field(repr=False, compare=False)
 
-    def __repr__(self) -> str:
-        shown = "<private>" if self.kind == "private" else self.term
-        return f"Hit(path={self.path!r}, line={self.line}, kind={self.kind!r}, term={shown!r})"
+    @property
+    def shown(self) -> str:
+        """The text safe to print: a private term is masked as ``<private>``."""
+        return "<private>" if self.kind == "private" else self.term
 
 
 def _terms_path() -> Path:
@@ -86,16 +88,17 @@ def _files(paths: list[Path]) -> list[Path]:
             continue
         for f in sorted(p.rglob("*")):
             parts = f.relative_to(p).parts
-            if f.is_file() and not any(
-                x in _SKIP_DIRS or x.startswith(".") for x in parts[:-1]
-            ):
+            if f.is_file() and not _SKIP_DIRS.intersection(parts[:-1]):
                 out.append(f)
     return out
 
 
 def scan(paths: list[Path], *, nickname: bool = False) -> list[Hit]:
     """Return every G1 hit in ``paths`` (files or directories, recursively)."""
-    terms = _load_terms()
+    return _scan(paths, _load_terms(), nickname=nickname)
+
+
+def _scan(paths: list[Path], terms: list[str] | None, *, nickname: bool) -> list[Hit]:
     hits: list[Hit] = []
     for f in _files(paths):
         try:
@@ -134,16 +137,15 @@ def main(argv: list[str]) -> int:
         )
         return 2
     try:
-        hits = scan(paths, nickname=nick)
+        terms = _load_terms()
     except TermsUnreadable as exc:
         print(exc, file=sys.stderr)
         return 2
+    hits = _scan(paths, terms, nickname=nick)
     for h in hits:
-        # why: the private term itself is never printed, so CI logs cannot leak it.
-        shown = "<private>" if h.kind == "private" else h.term
-        print(f"{h.path}:{h.line}: {h.kind}: {shown}")
-    state = "active" if _terms_path().is_file() else "skipped"
-    print(f"hits={len(hits)} private={state}")
+        # why: Hit.shown masks a private term, so CI logs cannot leak it.
+        print(f"{h.path}:{h.line}: {h.kind}: {h.shown}")
+    print(f"hits={len(hits)} private={'skipped' if terms is None else 'active'}")
     return 1 if hits else 0
 
 

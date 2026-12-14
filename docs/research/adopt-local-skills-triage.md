@@ -33,7 +33,7 @@ Fourteen sources are promoted as 11 forge skills (ADR-0030 lists the md5 for eac
 | Forge skill | Sources | Why |
 |---|---|---|
 | rigor | skill | most used; the maintainer's house rules |
-| double-check | skill | second most used; already named in 15 forge files |
+| double-check | skill | second most used; already named in about 15 forge files (`git grep -lw`, excluding docs/plans and .claude/dev, 2026-12-14) |
 | extract-lessons | command | feeds the lessons loop the forge rules read |
 | session-handover | skill | continuity across sessions |
 | please-proceed | command | `aa-ma-execution` already points users to it |

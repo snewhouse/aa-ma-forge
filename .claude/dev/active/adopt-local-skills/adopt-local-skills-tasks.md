@@ -48,7 +48,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 1: rigor + double-check
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 0
 - Gate: SOFT
 - Audit-Profile: full
@@ -71,12 +71,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - CRITICAL_PATH_REVIEW line for Milestone 1 in provenance
 
 ### Sub-step 1.0: Merge M0; create the m1 branch
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - Ste types /sole-dev-merge; M0 on origin/main; m1 branch from it
-- Result Log:
+- Result Log: Mode: HITL — performed by Ste typing /sole-dev-merge. PR #112 merged (rebase, CI green), main=origin/main=c0ce5f49, remote branch deleted. feat/adopt-local-skills-m1 created from c0ce5f49; 9c587e6e files the PR #112 review notes (3 MEDIUM, 5 LOW, private-terms helper) in TODOS.md. Dependency advisory: no lines.
 
 ### Sub-step 1.1: RED — test_adopted_skills.py
 - Status: PENDING

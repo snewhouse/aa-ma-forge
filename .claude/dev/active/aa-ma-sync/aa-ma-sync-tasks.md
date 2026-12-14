@@ -39,6 +39,11 @@
   - `uv run aa-ma-sync --help` rc 0, output starts `usage: aa-ma-sync`
   - 2.3 live run pass conditions met; ruff rc 0; Test-Command rc 0
   - CRITICAL_PATH_REVIEW line for this milestone in provenance.log
+- Impact-Explained: src/aa_ma/safe_write.py — landed in Milestone 1 on this branch; the merge-base window spans both milestones, and Milestone 1's fence 4 passed with it (unexplained=0)
+- Impact-Explained: tests/test_safe_write.py — landed in Milestone 1 on this branch; the merge-base window spans both milestones, and Milestone 1's fence 4 passed with it (unexplained=0)
+- Impact-Explained: tests/test_safe_write_parity.py — landed in Milestone 1 on this branch; the merge-base window spans both milestones, and Milestone 1's fence 4 passed with it (unexplained=0)
+- Impact-Explained: tests/analysis/test_stamp.py — landed in Milestone 1 on this branch; the merge-base window spans both milestones, and Milestone 1's fence 4 passed with it (unexplained=0)
+- Impact-Explained: tests/render/test_leaf_contract.py — landed in Milestone 1 on this branch; the merge-base window spans both milestones, and Milestone 1's fence 4 passed with it (unexplained=0)
 
 ### Sub-step 2.1: RED tests for sync, committed alone
 - Status: COMPLETE

@@ -61,6 +61,11 @@
 - Status: COMPLETE
 - Result Log: Mode: AFK — auto-dispatched; review line appended to provenance by aa_ma_safe_append (milestone-scoped, names src/aa_ma/sync.py); evidence: tests/test_sync.py 69 passed, corpus run 478 of 478 steps edited with 0 problems (424 gate-readable all consistent), 2.3 live runs as specified, five guard mutations each caught. The appended line rides in this commit (decision 5).
 
+### Sub-step 2.5: Fix the §6.8 review warnings (remediation)
+- Status: PENDING
+- Result Log: [pending]
+- Acceptance Criteria: the 13 lead-verified warnings in aa-ma-sync-impl-review.md (Milestone 2) fixed test-first; RED tests committed alone; tests/test_sync.py green; Test-Command rc 0; fences 3 and 4 re-run PASS
+
 ## Milestone 3: Launcher, skill, rule and ADR
 - Status: PENDING
 - Dependencies: Milestone 2

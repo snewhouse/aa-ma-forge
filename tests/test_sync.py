@@ -8,16 +8,19 @@ CLAUDE_HOME points at a temp dir whose security hook is a stub.
 
 from __future__ import annotations
 
+import glob
 import os
 import re
 import subprocess
+import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from aa_ma import gate, safe_write, sync
+from aa_ma import gate, grammar, safe_write, sync
+from aa_ma.gitutil import GitError
 
 TASK = "demo"
 TASK_DIR = Path(".claude/dev/active") / TASK
@@ -54,6 +57,7 @@ TASKS_MD = """\
 STUB_HOOK = """\
 #!/usr/bin/env bash
 cat > "${CLAUDE_HOME}/hook-stdin"
+env > "${CLAUDE_HOME}/hook-env"
 rc="${STUB_RC:-0}"
 if [ "$rc" != 0 ]; then printf 'stub-hook: rc %s\\n' "$rc" >&2; fi
 exit "$rc"
@@ -741,3 +745,161 @@ def test_tasks_written_once(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None
     _stage_code(repo)
     assert _sync() == 0
     assert calls == [TASKS.name]
+
+
+# ---------------------------------------------------------------- §6.8 review fixes
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def test_keyboard_interrupt_during_commit_rolls_back(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = subprocess.run
+
+    def interrupt(argv: list[str], *args: Any, **kwargs: Any) -> Any:
+        if "commit" in argv and "-F" in argv:
+            raise KeyboardInterrupt
+        return real(argv, *args, **kwargs)
+
+    _stage_code(repo)
+    before = _snapshot(repo)
+    monkeypatch.setattr(subprocess, "run", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        _sync()
+    monkeypatch.undo()
+    assert _snapshot(repo) == before
+
+
+def test_unreadable_short_sha_after_commit_is_still_success(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    real = sync.git
+
+    def no_short(args: list[str], *rest: Any, **kwargs: Any) -> str:
+        if args[:2] == ["rev-parse", "--short"]:
+            raise GitError("injected", args, 1, "injected")
+        return real(args, *rest, **kwargs)
+
+    _stage_code(repo)
+    head = _git(repo, "rev-parse", "HEAD")
+    monkeypatch.setattr(sync, "git", no_short)
+    assert _sync() == 0
+    assert _git(repo, "rev-parse", "HEAD") != head
+    assert capsys.readouterr().out.startswith("aa-ma-sync: committed ")
+
+
+def test_os_error_before_write_is_a_one_line_refusal(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def full(*args: Any, **kwargs: Any) -> Any:
+        raise OSError("disk full")
+
+    _stage_code(repo)
+    before = _snapshot(repo)
+    monkeypatch.setattr(tempfile, "mkstemp", full)
+    assert _sync() == 1
+    err = _stderr_lines(capsys.readouterr().err)
+    assert len(err) == 1 and err[0].startswith("aa-ma-sync: refused: ")
+    assert "disk full" in err[0]
+    assert _snapshot(repo) == before
+
+
+def test_security_hook_that_cannot_start_is_a_notice(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    real = subprocess.run
+
+    def no_bash(argv: list[str], *args: Any, **kwargs: Any) -> Any:
+        if argv[0] == "bash":
+            raise FileNotFoundError("bash")
+        return real(argv, *args, **kwargs)
+
+    _stage_code(repo)
+    monkeypatch.setattr(subprocess, "run", no_bash)
+    assert _sync() == 0
+    err = capsys.readouterr().err
+    assert "security check not run" in err and "refused" not in err
+
+
+def test_security_hook_gets_no_git_redirects(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _stage_code(repo)
+    monkeypatch.setenv("GIT_INDEX_FILE", str(repo / "elsewhere.index"))
+    assert _sync() == 0
+    monkeypatch.delenv("GIT_INDEX_FILE")
+    env = (Path(os.environ["CLAUDE_HOME"]) / "hook-env").read_text()
+    assert "GIT_INDEX_FILE=" not in env
+
+
+def test_status_value_replaced_and_tail_kept() -> None:
+    raw = TASKS_MD.replace(
+        "### Sub-step 1.1: Do a thing\n- Status: PENDING",
+        "### Sub-step 1.1: Do a thing\n- **Status:** IN_PROGRESS (waiting on X)",
+    )
+    block = _step_block(sync.complete_step(raw, "1.1", "R"), "1.1")
+    assert block.split("\n")[1] == "- **Status:** COMPLETE (waiting on X)"
+
+
+@pytest.mark.parametrize("char", ["\u200b", "\u202e", "\ufeff", "\u2060"])
+def test_clean_text_refuses_format_characters(char: str) -> None:
+    with pytest.raises(sync.SyncRefused):
+        sync.clean_text(f"TESTS{char}_VERIFIED")
+
+
+def test_refuses_unclosed_fence_before_the_step(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (repo / TASKS).write_text(
+        TASKS_MD.replace("### Sub-step 1.1:", "```\n### Sub-step 1.1:", 1)
+    )
+    _git(repo, "commit", "-qam", "unclosed before")
+    _stage_code(repo)
+    _assert_refused(repo, capsys, "gate:", TASK, "1.1", "--result", "r", "-m", "s")
+
+
+CORPUS = sorted(
+    glob.glob(str(REPO / ".claude/dev/**/*-tasks.md"), recursive=True)
+    + glob.glob(str(REPO / "tests/fixtures/**/*tasks*.md"), recursive=True)
+)
+
+
+@pytest.mark.parametrize("path", CORPUS, ids=lambda p: Path(p).name)
+def test_live_lines_agrees_with_grammar_sanitize(path: str) -> None:
+    raw = Path(path).read_text(encoding="utf-8")
+    live = sync.live_lines(raw)
+    lines = raw.split("\n")
+    for regex in (grammar.STEP_RE, grammar.MILESTONE_RE):
+        want = [m.group(0) for m in regex.finditer(grammar.sanitize(raw))]
+        got = [ln for ln, ok in zip(lines, live) if ok and regex.match(ln)]
+        assert got == want
+
+
+def test_corpus_is_not_empty() -> None:
+    assert len(CORPUS) >= 1
+
+
+def test_evidence_tokens_cover_what_the_gate_writes() -> None:
+    skill = REPO / "claude-code/skills/execute-aa-ma-milestone"
+    text = "".join(
+        p.read_text()
+        for p in [skill / "SKILL.md", *sorted((skill / "scripts").glob("*.sh"))]
+    )
+    written = set(re.findall(r"\] ([A-Z][A-Z_]{5,}) —", text))
+    assert written  # the scan found the fence tokens
+    for token in written | {"PROTOTYPE —", "GATE APPROVAL"}:
+        assert token in text
+        assert token in sync.EVIDENCE_TOKENS
+
+
+def test_footer_matches_aa_ma_footer_sh(repo: Path) -> None:
+    lib = REPO / "claude-code/hooks/lib/aa-ma-footer.sh"
+    out = subprocess.run(
+        ["bash", "-c", f'. "{lib}"; emit_aa_ma_footer'],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert out.strip() == sync.footer(TASK) == FOOTER

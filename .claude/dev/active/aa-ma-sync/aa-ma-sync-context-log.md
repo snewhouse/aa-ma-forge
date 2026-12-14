@@ -41,3 +41,9 @@
 - Stephen approved (§7.3, "Approve"). Ruff criterion read as "no new findings, touched files clean": repo-wide 132 findings before and after.
 - Acceptance: test_safe_write + parity 62 passed (31 parity cases covering all 14 bats append-target titles); test_leaf_contract 7 passed; lint-imports 10 kept 0 broken; Test-Command 2453 passed 0 failed (TESTS_VERIFIED); IMPACT_VERIFIED unexplained=0; §6.8 PASS WITH WARNINGS after fixes.
 - Next: Milestone 2 (`aa-ma-sync` command), Dependencies: Milestone 1. Not started; awaiting Stephen.
+
+## [2026-12-14] Milestone 2 §6.8 warnings: fix now
+- §6.8 verdict PASS WITH WARNINGS (0 CRITICAL, 13 WARNING, 18 INFO), each checked against the code.
+- Stephen chose "Fix now, then approve" (AskUserQuestion). Added remediation sub-step 2.5.
+- Also fixing four cheap INFOs: hook subprocess env scrubbed like the commit's; Unicode format characters (Cf) refused in text; an unclosed fence before the step reports the gate's reason; `_PLACEHOLDER_RE` names its sources.
+- Not changing: `enforce._INVISIBLE_RE` stays private (making it public edits enforce.py, a hook-modification Critical-Path file); `###` step-span boundary and repeated `locate_step` calls (INFO, fail safe).

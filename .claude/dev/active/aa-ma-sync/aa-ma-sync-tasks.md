@@ -13,6 +13,9 @@
   - `tests/render/test_leaf_contract.py` green after the `.importlinter` edit
   - `uv run ruff check src tests && uv run ruff format --check src tests` rc 0; Test-Command rc 0
 
+- Impact-Explained: tests/render/test_leaf_contract.py — new test pinning the safe-write-is-self-contained contract, the existing pattern for every .importlinter contract; plan 1.2 requires this file green
+- Impact-Explained: docs/architecture/component.md — regen changed only its generated-at stamp (safe_write has no import edges yet), so the stamp diff was reverted; codemem draw --check OK
+
 ### Sub-step 1.1: RED tests for safe_write, committed alone
 - Status: COMPLETE
 - Result Log: Mode: AFK — auto-dispatched; tests/test_safe_write.py (20 tests) and tests/test_safe_write_parity.py (22 bats-derived cases + count check) written; pytest rc 2 (2 collection errors, aa_ma.safe_write missing); ruff check and format clean. Baseline Test-Command: 7 failures were shallow-clone history lookups in test_split_preserves_content.py; after `git fetch --unshallow` that file is 20 passed.

@@ -1,0 +1,56 @@
+# Impl Review Report: aa-ma-sync / Milestone 1
+Generated: 2026-12-14 | Audit-Profile: full | Budget: normal
+Window: 3763a02..d70a1907 (review); fixes in a27fdab (RED) and d1d4b42 (GREEN)
+
+## Summary
+- CRITICAL: 1 finding (1 accepted, 0 disputed, 0 deferred) — fixed
+- WARNING: 4 findings — all fixed
+- INFO: 14 findings — 4 acted on, rest noted
+- Overall: PASS WITH WARNINGS after fixes (every finding was checked against the code by the lead before acting)
+
+---
+
+## Code Review (code-reviewer agent) — 0 CRITICAL, 2 WARNING, 6 INFO
+
+- [WARNING] [parity divergence]: src/aa_ma/safe_write.py `_physical_dir` — bash `cd` retries physically when the lexical `..` path is absent; Python refused (`lk/../repo`). FIXED: physical retry added; parity case `cd-physical-fallback`.
+- [WARNING] [magic number]: tests/test_safe_write_parity.py `timeout=30`. FIXED: `BASH_TIMEOUT_S` with rationale.
+- [INFO] pre-existing bash defect: `aa-ma-log.sh` `cd "${root}"` is affected by CDPATH and treats ROOT `-`/`-P` as options; both sides still refuse. NOT FIXED (out of scope; backlog).
+- [INFO] safe_append/safe_replace have no callers yet: by design, Milestone 2 calls them.
+- [INFO] `_default_mode` umask note: superseded, function removed (see Security W1).
+- [INFO] io.md stamp names the RED commit: accepted; `codemem draw --check` OK.
+- [INFO] unpredicted tests/render/test_leaf_contract.py and tests/analysis/test_stamp.py: explained in tasks.md.
+
+## Security (security-auditor agent) — 0 CRITICAL, 1 WARNING, 5 INFO
+
+### Mechanical pre-check (security-static-check.sh): not reported to the agent; `ruff --select S` clean
+
+- [WARNING] [A01]: `_default_mode` set the process umask to 0 to read it. FIXED: temp file created with `O_CREAT|O_EXCL|O_NOFOLLOW` mode 0o666, kernel applies the umask; test fails if `os.umask` is called.
+- [INFO] final-component race on append. FIXED: `O_NOFOLLOW`; test simulates the swap.
+- [INFO] special bits copied on replace. FIXED: `0o777` mask; test with 0o4755.
+- [INFO] fd leak if `fdopen` fails. FIXED: `_wrap` closes the fd; `fchmod` moved inside the wrapped block (lead's own find).
+- [INFO] `$PWD` trusted: accepted under the local-tooling threat model.
+- [INFO] test gaps (hardlink ceiling, intermediate dangling symlink, relative ROOT + relative FILE): noted, not added.
+
+## TDD Sequence (tdd-sequence-auditor agent) — PASS
+
+- First tests/ commit 1d06ccd (09:52:23Z) before first src/ commit 8fd7cf6 (10:01:33Z). TDD-Waiver: none. Fix round: RED a27fdab before GREEN d1d4b42.
+
+## External Library Evidence (context7-evidence-auditor agent) — 0 / 0 / 0
+
+- No dependency file changed; stdlib and existing pytest only.
+
+## Future-proofing (future-proofing-auditor agent) — 1 CRITICAL, 1 WARNING, 3 INFO
+
+- [CRITICAL] [hardcoded count, "every"]: tests claimed every bats append-target case; the glob/newline case (bats:428) was missing (lead also found `alias//` and ROOT `/` missing from bats:459). FIXED: cases `glob-dir`, `glob-sibling-ok`, `newline-dir`, `alias-trailing-slashes`, `filesystem-root`.
+- [WARNING] `assert len(CASES) >= 14` could not see a new bats case. FIXED: titles parsed from the bats file and mapped one by one; mutation (dropping one mapping) fails the test.
+- [INFO] .importlinter hand lists: pinned by test_leaf_contract; no action.
+- [INFO] test_stamp exact git message: fails safe; no action.
+- [INFO] `0o600` twice in tests: below threshold; no action.
+
+## User Override Decisions
+
+- 2026-12-14, Stephen: "accept, fix the critical and the warnings now". CRITICAL accepted; fixed with all four warnings.
+
+## Lead notes
+
+- codemem resolved stdlib `import secrets` to src/aa_ma/analysis/secrets.py and drew a false component edge; worked around with `os.urandom`. Backlog: codemem stdlib-name resolution.

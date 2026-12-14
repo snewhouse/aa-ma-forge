@@ -29,3 +29,9 @@
 - Stephen chose option A: skip that test only when git refuses the option as unknown; any other error still fails it. Kept in its own `test:` commit.
 - Also this session: `git fetch --unshallow` cleared 6 history-lookup failures; local `gc.auto=0` makes codemem refuse the repo, so it was unset for the fence 4 run and restored.
 - Ruff acceptance read as "no new findings, touched files clean": repo-wide ruff shows 132 pre-existing findings before and after.
+
+## 2026-12-14 §6.8 review of Milestone 1
+
+- 5 auditors: 1 CRITICAL (parity claimed every bats case; glob/newline case missing), 4 WARNING (count floor, umask read, cd physical fallback, unnamed timeout). Stephen accepted the CRITICAL and asked for all warnings fixed; done in a27fdab (RED) and d1d4b42 (GREEN). Report: aa-ma-sync-impl-review.md.
+- Lessons for project lessons.md (Ste merges on BATS): (1) reference.md `Test-Command:` must be a bare line at column 0, or fence 3 silently runs `uv run pytest` over the whole tree; (2) a parity floor (`>= N`) cannot see a new case — map cases by title; (3) codemem resolves stdlib module names to same-named repo files (`secrets`).
+- Backlog: bash `cd "${root}"` in aa-ma-log.sh is CDPATH-sensitive and treats `-`/`-P` as options (refuses either way).

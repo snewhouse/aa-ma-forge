@@ -18,8 +18,8 @@
 - Result Log: Mode: AFK — auto-dispatched; tests/test_safe_write.py (20 tests) and tests/test_safe_write_parity.py (22 bats-derived cases + count check) written; pytest rc 2 (2 collection errors, aa_ma.safe_write missing); ruff check and format clean. Baseline Test-Command: 7 failures were shallow-clone history lookups in test_split_preserves_content.py; after `git fetch --unshallow` that file is 20 passed.
 
 ### Sub-step 1.2: Implement safe_write, update .importlinter, regenerate architecture docs
-- Status: PENDING
-- Result Log: [pending]
+- Status: COMPLETE
+- Result Log: Mode: AFK — auto-dispatched; src/aa_ma/safe_write.py (target_ok, safe_append, safe_replace, UnsafeTarget; stdlib only); test_safe_write 20 + parity 26 cases green; 3 mutations of the checks each caught by parity (2 cases added to catch them: root-alias-outside, root-alias-slash); .importlinter: safe_write added to 6 lists + new contract safe-write-is-self-contained, lint-imports 10 kept 0 broken, test_leaf_contract 7 passed (new test added RED first); regen: io.md gains safe_write node, stamp-only diffs in README/component/plugin-surface reverted, codemem draw --check OK; ruff on touched files clean, repo-wide ruff 132 findings before and after (none new), ruff -S clean; Test-Command 2444 passed, 1 failed = tests/analysis/test_stamp.py::test_a_relative_path_worktree_is_accepted, pre-existing: container git 2.43 has no `worktree add --relative-paths` (verified in a scratch repo).
 
 ## Milestone 2: `aa-ma-sync` command
 - Status: PENDING

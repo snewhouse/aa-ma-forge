@@ -113,6 +113,11 @@ def _file_is_root(w: Path) -> tuple[str, str, Path | None]:
     return str(r), str(r), None
 
 
+def _file_is_root_slash(w: Path) -> tuple[str, str, Path | None]:
+    r = _mkrepo(w)
+    return str(r), f"{r}/", None
+
+
 def _root_alias(w: Path) -> tuple[str, str, Path | None]:
     r = _mkrepo(w)
     (w / "x/repo2").symlink_to(r)
@@ -123,6 +128,18 @@ def _root_alias_physical_file(w: Path) -> tuple[str, str, Path | None]:
     r = _mkrepo(w)
     (w / "x/repo2").symlink_to(r)
     return str(w / "x/repo2"), f"{r}/.claude/dev/prov.log", None
+
+
+def _root_alias_outside(w: Path) -> tuple[str, str, Path | None]:
+    r = _mkrepo(w)
+    (w / "x/repo2").symlink_to(r)
+    return str(w / "x/repo2"), str(w / "elsewhere/target"), None
+
+
+def _root_alias_slash(w: Path) -> tuple[str, str, Path | None]:
+    r = _mkrepo(w)
+    (w / "x/repo2").symlink_to(r)
+    return str(w / "x/repo2"), str(w / "x/repo2") + "/", None
 
 
 def _claude_home_link(w: Path) -> tuple[str, str, Path | None]:
@@ -177,8 +194,11 @@ CASES: dict[str, Case] = {
     "outside-sibling": _outside_sibling,
     "outside-elsewhere": _outside_elsewhere,
     "file-is-root": _file_is_root,
+    "file-is-root-slash": _file_is_root_slash,
     "root-alias": _root_alias,
     "root-alias-physical-file": _root_alias_physical_file,
+    "root-alias-outside": _root_alias_outside,
+    "root-alias-slash": _root_alias_slash,
     "claude-home-link": _claude_home_link,
     "logical-pwd-root": _logical_pwd_root,
     "logical-root-relative-file": _logical_root_relative_file,

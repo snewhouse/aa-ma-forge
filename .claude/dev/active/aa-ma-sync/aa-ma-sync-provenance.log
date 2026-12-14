@@ -7,3 +7,4 @@
 [2026-12-14T09:41:55Z] AA-MA artifacts created (plan, reference, context-log, tasks, provenance, verification)
 [2026-12-14T09:47:44+00:00] Milestone 1 ACTIVE — plan approved by Stephen; deps advisory: none
 [2026-12-14T09:52:23+00:00] STEP COMPLETE 1.1 — RED tests for safe_write; pytest rc 2 (ModuleNotFoundError); baseline needed git fetch --unshallow (7 history-lookup failures, not code)
+[2026-12-14T10:01:33+00:00] STEP COMPLETE 1.2 — safe_write GREEN; parity 26 cases, 3 mutations caught; lint-imports 10/0; Test-Command 2444 passed 1 failed (pre-existing: git 2.43 lacks worktree --relative-paths)

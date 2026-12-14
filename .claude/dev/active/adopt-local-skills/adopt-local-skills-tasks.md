@@ -88,12 +88,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. RED commit 5769136f (tests only): tests/skills/test_adopted_skills.py (5 checks x [rigor, double-check]) and 9 new helper tests (12 cases). 20 failed / 7 passed: 18 AssertionError, plus 2 that fail with the crash under test (FileNotFoundError for a missing scan path, UnicodeDecodeError for a non-UTF-8 terms file); 0 collection errors.
 
 ### Sub-step 1.2: Copy in, genericise, rewrite rigor description, ops-mode inbound
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 1.1
 - Acceptance Criteria:
   - 1.1 GREEN (including the helper fixes); shingle shared=0; diff -r vs local saved to provenance
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. rigor + double-check copied in from md5-verified sources (1e1ac7d0, d32f703e, 39c63fa9). G1/G3 edits only (PROMOTION_DIFF in provenance); disable-model-invocation key absent in both. ops-mode Quick Commands gains /rigor. Helper fixed: private=active|skipped summary, wider home-path regex, masked Hit repr, comment strip, exit 2 on missing path or unreadable list, __pycache__/dot dirs skipped. Shingle shared=0 for both files. Targeted run: 283 passed, 1 expected failure (plugin-surface golden, regenerated in 1.3); orphan pin unchanged.
 
 ### Sub-step 1.3: Attribution, counts, CHANGELOG, regen, review line
 - Status: PENDING

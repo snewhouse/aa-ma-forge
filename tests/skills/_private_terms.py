@@ -9,11 +9,14 @@ Two layers, because the forge is a public repo:
 * **Private layer** — a plaintext list of private terms that never enters git. It is
   read from ``$AA_MA_PRIVATE_TERMS`` (default ``~/.claude/private-terms.txt``) and
   matched case-insensitively as substrings, so multi-word and hyphenated names count.
-  When the list is absent (CI), the layer is skipped and one stderr line says so; a
-  skip is never reported as a clean scan.
+  When the list is absent (CI), the layer is skipped: one stderr line says so and the
+  CLI summary reads ``private=skipped``, so a skip is never mistaken for a clean scan.
+  An unreadable list fails closed (``TermsUnreadable``; CLI exit 2).
 
 Run ad hoc: ``uv run python -I tests/skills/_private_terms.py [--nickname] PATH...``
-prints one ``path:line: kind: term`` line per hit, then ``hits=N``; exit 1 on any hit.
+prints one ``path:line: kind: term`` line per hit (private terms as ``<private>``), then
+``hits=N private=active|skipped``. Exit 0 clean, 1 on any hit, 2 on a usage error, a
+missing path or an unreadable terms list.
 """
 
 from __future__ import annotations
@@ -21,41 +24,72 @@ from __future__ import annotations
 import os
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 DEFAULT_TERMS = Path.home() / ".claude" / "private-terms.txt"
-# A home dir is /home/<user>/; the generic placeholder <user> is not a match.
-_HOME_RE = re.compile(r"/home/[a-z0-9_-]+/")
+# A home dir: /home/<u>, /Users/<u> (macOS) and /mnt/<d>/Users/<u> (WSL), with or
+# without a trailing slash. The placeholder <user> is not a match ('<' is not allowed).
+_HOME_RE = re.compile(r"/(?:home|Users)/[A-Za-z0-9._-]+")
+# Generated or VCS dirs hold no authored prose.
+_SKIP_DIRS = {"__pycache__"}
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _NICKNAME_RE = re.compile(r"\bSte(?:'s)?\b")
 
 
+class TermsUnreadable(Exception):
+    """The private terms list exists but cannot be read; never treated as empty."""
+
+
 @dataclass(frozen=True)
 class Hit:
-    """One finding: where it is, which rule matched, and the matched text."""
+    """One finding: where it is, which rule matched, and the matched text.
+
+    ``term`` holds the raw text, but ``repr`` masks a private term, so a failing
+    assertion that prints hits cannot show one.
+    """
 
     path: Path
     line: int
     kind: str  # home-path | email | nickname | private
-    term: str
+    term: str = field(repr=False)
+
+    def __repr__(self) -> str:
+        shown = "<private>" if self.kind == "private" else self.term
+        return f"Hit(path={self.path!r}, line={self.line}, kind={self.kind!r}, term={shown!r})"
+
+
+def _terms_path() -> Path:
+    return Path(os.environ.get("AA_MA_PRIVATE_TERMS", DEFAULT_TERMS)).expanduser()
 
 
 def _load_terms() -> list[str] | None:
-    path = Path(os.environ.get("AA_MA_PRIVATE_TERMS", DEFAULT_TERMS)).expanduser()
+    path = _terms_path()
     if not path.is_file():
         print(f"private-terms: {path} absent — private layer skipped", file=sys.stderr)
         return None
-    lines = path.read_text(encoding="utf-8").splitlines()
-    return [t.strip().lower() for t in lines if t.strip() and not t.startswith("#")]
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise TermsUnreadable(
+            f"private-terms: {path} unreadable ({exc.__class__.__name__})"
+        ) from exc
+    stripped = (t.strip() for t in lines)
+    return [t.lower() for t in stripped if t and not t.startswith("#")]
 
 
 def _files(paths: list[Path]) -> list[Path]:
     out: list[Path] = []
     for p in paths:
-        out.extend(
-            sorted(f for f in p.rglob("*") if f.is_file()) if p.is_dir() else [p]
-        )
+        if not p.is_dir():
+            out.append(p)
+            continue
+        for f in sorted(p.rglob("*")):
+            parts = f.relative_to(p).parts
+            if f.is_file() and not any(
+                x in _SKIP_DIRS or x.startswith(".") for x in parts[:-1]
+            ):
+                out.append(f)
     return out
 
 
@@ -92,12 +126,24 @@ def main(argv: list[str]) -> int:
     if not paths:
         print("usage: _private_terms.py [--nickname] PATH...", file=sys.stderr)
         return 2
-    hits = scan(paths, nickname=nick)
+    missing = [p for p in paths if not p.exists()]
+    if missing:
+        print(
+            f"private-terms: no such path: {', '.join(map(str, missing))}",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        hits = scan(paths, nickname=nick)
+    except TermsUnreadable as exc:
+        print(exc, file=sys.stderr)
+        return 2
     for h in hits:
         # why: the private term itself is never printed, so CI logs cannot leak it.
         shown = "<private>" if h.kind == "private" else h.term
         print(f"{h.path}:{h.line}: {h.kind}: {shown}")
-    print(f"hits={len(hits)}")
+    state = "active" if _terms_path().is_file() else "skipped"
+    print(f"hits={len(hits)} private={state}")
     return 1 if hits else 0
 
 

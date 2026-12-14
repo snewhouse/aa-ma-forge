@@ -10,6 +10,7 @@ the paths here stay well under the cap).
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
@@ -25,6 +26,9 @@ LIB = (
     / "lib"
     / "aa-ma-log.sh"
 )
+
+# Seconds for one sourced-lib call: it runs in milliseconds; 30 s only absorbs a slow CI host.
+BASH_TIMEOUT_S = 30
 
 # A case builds its tree under WORK and returns (root, file, cwd); cwd None = WORK.
 Case = Callable[[Path], tuple[str, str, Path | None]]
@@ -179,6 +183,48 @@ def _trailing_slashes(w: Path) -> tuple[str, str, Path | None]:
     return f"{r}//", f"{r}/.claude/dev/prov.log", None
 
 
+def _glob_dir(w: Path) -> tuple[str, str, Path | None]:
+    r = _mkrepo(w)
+    (r / "d*").mkdir()
+    (r / "dA").mkdir()
+    (r / "d*/l").symlink_to(w / "elsewhere")
+    return str(r), f"{r}/d*/l/target", None
+
+
+def _glob_sibling_ok(w: Path) -> tuple[str, str, Path | None]:
+    r = _mkrepo(w)
+    (r / "d*").mkdir()
+    (r / "dA").mkdir()
+    return str(r), f"{r}/dA/f", None
+
+
+def _newline_dir(w: Path) -> tuple[str, str, Path | None]:
+    r = _mkrepo(w)
+    (r / "n\nl").mkdir()
+    (r / "n\nl/k").symlink_to(w / "elsewhere")
+    return str(r), f"{r}/n\nl/k/target", None
+
+
+def _alias_trailing_slashes(w: Path) -> tuple[str, str, Path | None]:
+    r = _mkrepo(w)
+    (w / "x/alias").symlink_to(r)
+    return f"{w}/x/alias//", f"{w}/x/alias/.claude/dev/prov.log", None
+
+
+def _filesystem_root(w: Path) -> tuple[str, str, Path | None]:
+    r = _mkrepo(w)
+    return "/", f"{r}/.claude/dev/prov.log", None
+
+
+def _cd_physical_fallback(w: Path) -> tuple[str, str, Path | None]:
+    # Lexical `lk/../repo` is $W/l/repo (absent), so bash `cd` retries physically:
+    # lk -> real/repo, .. -> real, then repo. Code review W1.
+    (w / "real/repo/.claude").mkdir(parents=True)
+    (w / "l").mkdir()
+    (w / "l/lk").symlink_to(w / "real/repo")
+    return "lk/../repo", f"{w}/real/repo/.claude/x", w / "l"
+
+
 CASES: dict[str, Case] = {
     "absent": _absent,
     "existing": _existing,
@@ -205,6 +251,12 @@ CASES: dict[str, Case] = {
     "spaces-ok": _spaces_ok,
     "spaces-link": _spaces_link,
     "trailing-slashes": _trailing_slashes,
+    "alias-trailing-slashes": _alias_trailing_slashes,
+    "filesystem-root": _filesystem_root,
+    "glob-dir": _glob_dir,
+    "glob-sibling-ok": _glob_sibling_ok,
+    "newline-dir": _newline_dir,
+    "cd-physical-fallback": _cd_physical_fallback,
 }
 
 
@@ -229,7 +281,7 @@ def test_target_ok_matches_bash(
         env=env,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=BASH_TIMEOUT_S,
         check=False,
     )
     monkeypatch.chdir(run_dir)
@@ -239,9 +291,67 @@ def test_target_ok_matches_bash(
         f"bash rc={proc.returncode} stderr={proc.stderr!r} py={py!r}"
     )
     if py is not None:
-        assert py in proc.stderr, f"py reason {py!r} not in bash stderr {proc.stderr!r}"
+        # bash flattens every control character in its refusal line to a space.
+        flat = re.sub(r"[\x00-\x1f\x7f]", " ", py)
+        assert flat in proc.stderr, (
+            f"py reason {flat!r} not in bash stderr {proc.stderr!r}"
+        )
 
 
-def test_parity_covers_every_bats_case() -> None:
-    # The plan asks for at least 14 cases taken from tests/hooks/aa-ma-log.bats.
-    assert len(CASES) >= 14
+BATS = Path(__file__).resolve().parent / "hooks" / "aa-ma-log.bats"
+
+# Every `@test "append target: …"` in BATS, mapped to the CASES that mirror it.
+BATS_CASES: dict[str, tuple[str, ...]] = {
+    "absent file under real dirs is ok; existing regular file is ok": (
+        "absent",
+        "existing",
+    ),
+    "symlinked FILE refused": ("symlink-file",),
+    "symlinked directory component refused": ("symlink-dir",),
+    "dangling symlink FILE refused": ("dangling",),
+    "non-regular FILE (directory, fifo) refused": ("directory", "fifo"),
+    "'..' component refused": ("dotdot-abs", "dotdot-rel"),
+    "empty ROOT refused": ("empty-root",),
+    "FILE outside ROOT refused, boundary-aware": (
+        "outside-sibling",
+        "outside-elsewhere",
+        "file-is-root",
+    ),
+    "symlinked ROOT alias re-anchors (repo2 -> repo)": (
+        "root-alias",
+        "root-alias-physical-file",
+    ),
+    "symlinked ~/.claude ROOT and symlinked CLAUDE_HOOK_LOG dir accepted": (
+        "claude-home-link",
+    ),
+    "logical \\$PWD ROOT, relative FILE from a subdirectory, cwd through a symlinked parent": (
+        "logical-pwd-root",
+        "logical-root-relative-file",
+    ),
+    "path with spaces": ("spaces-ok", "spaces-link"),
+    "glob and newline characters in components are not expanded": (
+        "glob-dir",
+        "glob-sibling-ok",
+        "newline-dir",
+    ),
+    "ROOT with repeated trailing slashes is the same ROOT (§6.8 M2 W1)": (
+        "trailing-slashes",
+        "alias-trailing-slashes",
+        "filesystem-root",
+    ),
+}
+
+
+def test_every_bats_append_target_case_is_mirrored() -> None:
+    """A new bats append-target case fails here until it has a Python counterpart."""
+    titles = set(
+        re.findall(r'^@test "append target: (.*)" \{$', BATS.read_text(), re.M)
+    )
+    assert titles == set(BATS_CASES), (
+        f"unmapped bats cases: {sorted(titles - set(BATS_CASES))}; "
+        f"stale map entries: {sorted(set(BATS_CASES) - titles)}"
+    )
+    mapped = {key for keys in BATS_CASES.values() for key in keys}
+    assert mapped <= set(CASES), (
+        f"map names unknown cases: {sorted(mapped - set(CASES))}"
+    )

@@ -1,8 +1,8 @@
 """aa_ma.safe_write: the Python twin of aa_ma_append_target_ok / aa_ma_safe_append.
 
-One test per case of tests/hooks/aa-ma-log.bats (append target section), plus the
-write behaviour of safe_append and safe_replace. Parity with the bash helper on the
-same cases is pinned by tests/test_safe_write_parity.py.
+Behaviour tests for the cases in tests/hooks/aa-ma-log.bats (append target section),
+plus the write behaviour of safe_append and safe_replace. Parity with the bash helper,
+for every bats append-target case by title, is pinned by tests/test_safe_write_parity.py.
 """
 
 from __future__ import annotations
@@ -213,3 +213,47 @@ def test_safe_replace_cleans_temp_when_replace_fails(
         safe_replace(r, f, b"new")
     assert f.read_bytes() == b"old"
     assert _leftovers(d, {"tasks.md"}) == set()
+
+
+def test_safe_replace_never_touches_the_umask(
+    work: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The umask is process-wide: reading it by setting it would race other threads."""
+    r = _repo(work)
+    d = r / ".claude" / "dev"
+    (d / "present.md").write_bytes(b"p")
+    old = os.umask(0o027)
+    try:
+
+        def no_umask(mask: int) -> int:
+            raise AssertionError("safe_replace changed the process umask")
+
+        monkeypatch.setattr(os, "umask", no_umask)
+        safe_replace(r, d / "absent.md", b"a")
+        safe_replace(r, d / "present.md", b"b")
+        monkeypatch.undo()
+        assert stat.S_IMODE((d / "absent.md").stat().st_mode) == 0o640
+    finally:
+        os.umask(old)
+
+
+def test_safe_replace_drops_special_mode_bits(work: Path) -> None:
+    r = _repo(work)
+    f = r / ".claude" / "dev" / "tasks.md"
+    f.write_bytes(b"old")
+    f.chmod(0o4755)
+    safe_replace(r, f, b"new")
+    assert stat.S_IMODE(f.stat().st_mode) == 0o755
+
+
+def test_safe_append_does_not_follow_a_final_symlink_swapped_in_after_the_check(
+    work: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    r = _repo(work)
+    f = r / ".claude" / "dev" / "prov.log"
+    f.symlink_to(work / "elsewhere" / "target")
+    # Simulate the race: the check passed before the symlink appeared.
+    monkeypatch.setattr("aa_ma.safe_write.target_ok", lambda root, file: None)
+    with pytest.raises(OSError):
+        safe_append(r, f, "x")
+    assert (work / "elsewhere" / "target").read_text() == "orig\n"

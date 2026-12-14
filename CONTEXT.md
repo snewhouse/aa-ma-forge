@@ -52,6 +52,10 @@ _Avoid_: "abandoned" (implies neglect on our side), "dead".
 A concept borrowed from an Upstream with **no** files forked: we write our own files and an ADR; attribution reads "concept adapted from". Sits beside Adoption, not inside it — an Adaptation has no Fork, no provenance comment, no MD5, and cannot Drift or be Orphaned.
 _Avoid_: "port", "inspired by" (too weak for an ADR-backed decision), "adopt" (reserved for Fork-wrapping Adoption).
 
+**Promotion** (added 2026-12-14, adopt-local-skills grill):
+Moving a user-authored artifact (a skill or command in `~/.claude/`) into the forge, genericised for a public repo. There is no Upstream, so a Promotion has no Fork, no provenance comment and no MD5, and it cannot Drift or be Orphaned. The ADR records the local MD5 taken before the move as the only record of the earlier state. The local copy is retired once the forge copy loads live.
+_Avoid_: "adoption" (reserved for Fork-wrapping), "import", "migration" (too generic).
+
 ### Evaluation states
 
 **Candidate**:

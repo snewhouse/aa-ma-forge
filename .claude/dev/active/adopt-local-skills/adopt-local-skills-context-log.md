@@ -1,0 +1,63 @@
+# adopt-local-skills Context Log
+
+## [2026-12-14] Initial Context
+
+**Feature Request:** "What are my most used skills that I have authored that are not in aa-ma-forge (like `rigor`)? Consider moving them into aa-ma-forge. Review and triage first; rigor is a definite. AskUserQuestions, grill with docs, make no assumptions, break nothing." Invoked with /ops-mode, /rigor and /aa-ma-plan.
+
+**Triage evidence:**
+- Skill-tool and typed slash-command invocations across `~/.claude/projects/**/*.jsonl` modified since 2026-06-01: 4,257 transcripts.
+- Local, non-forge items: rigor 45, double-check 44, extract-lessons 32, session-handover 30, please_proceed 16, git-status-smart 13, plan-eng-review 9 (gstack), the local config-backup skill 8, doc-drift-detection 5, plan-ceo-review 5 (gstack), plan-authoring-standards 1.
+- Third-party items (gstack, graphify) are excluded.
+
+**Grill decisions (grill-with-docs → grilling, 2026-12-14; all by Ste):**
+- Q1: skills to promote: rigor, double-check, doc-drift-detection, plan-authoring-standards, session-handover.
+- Q2: commands to promote (converted to skills per ADR-0020): extract-lessons, please_proceed, git-status-smart. the local config-backup skill stays local (private backup script).
+- Q3: genericise for the public repo.
+- Q4: one plan and one ADR, following the ADR-0019 pattern.
+- Q5: back up then retire the local copies (count-verified tarball).
+- Q6: feature branch + /sole-dev-merge.
+- Q7: please_proceed → slim `please-proceed` (kebab name required by NAME_RE). No `git add .` and no push.
+- Q8: lessons format is the forge format, with a path fallback: `docs/lessons.md`, else `.claude/docs/lessons.md`. This deliberately differs from the global self-improvement-loop rule's path. Planner's call: new entries follow the format of the target file.
+- Q9: also promote the doc and commit commands (scope widened). After the closure audit:
+  - Q13: release-prep and release-prep-fast are NOT shipped. They amend after cz tags (local defect, TODO), regenerate the CHANGELOG from commit subjects, and have no main guard.
+  - Q14: commit-and-push, pre-commit-full and pre-commit-quick become one `commit-and-push --quick/--full` with disable-model-invocation, scoped staging, a main refusal and emit_aa_ma_footer.
+  - Q15: doc-sync and doc-fix become one `doc-sync --fix`, with no CHANGELOG stubs.
+  - Q16: env-var-drift is also promoted. Other leftovers become prose or detection; gstack review and document-release are allowlisted only if referenced.
+- Q10: plan-authoring-standards becomes the one source; verification-standards.md becomes a pointer; IDs become PAS-01..10.
+- Q11: merge and install per milestone (go-live in the next milestone's step 0).
+- Q12: minor release at the end (HARD gate).
+- Approach A: leaf-first clusters (alternatives B, commit cluster first, and C, one big milestone, were rejected).
+- Themes: all 6. Prototype-Required: YES for M5 (commit-and-push detection and guard).
+- Wave-1 follow-ups:
+  - the glossary term **Promotion** is added to CONTEXT.md;
+  - main was pushed (`0463e2ec..f2763d12`) with Ste's explicit yes, 2026-12-14;
+  - orphans are handled with real inbound references, not by extending the pin.
+- Wave-2 follow-ups:
+  - the G1 private layer is a local plaintext list (`~/.claude/private-terms.txt`, mode 600) that CI skips with a stderr line; unsalted hashes were rejected as reversible;
+  - terms: former employer and its projects, clients and client projects, username plus private repo. Ste's own company is not listed;
+  - rigor's description is rewritten with broad triggers.
+
+**Key planner calls (correctable):**
+- doc-drift-detection is split by moving tier procedures into references/.
+- commit-and-push detects checks in the order Makefile → pre-commit → pyproject/uv → package.json.
+- The AA-MA plan serves as the design doc. Phase 4.5 adversarial verification replaces the brainstorming builder check.
+- Optional gstack reviews (Phase 4.2) were skipped as not requested.
+- The extract-lessons staging write is dropped: `extract-lessons-gate.sh` is `exit 0`, and `show-pending-lessons.sh` exits 0 when no staging file exists.
+
+**Skill assessment (Theme 3):**
+- ops-mode, rigor, aa-ma-plan, grill-with-docs and grilling, superpowers:brainstorming, plan-verification (6 angles).
+- To fire during execution: impact-analysis (M3, M4), prototype (M5), bash-defensive-patterns (M4, M5 scripts), logging-and-comments, python-quality-gates, double-check (before COMPLETE), sole-dev-merge (each merge).
+
+**Research findings:**
+- 3 read-only fact-finder reports (5 skills; 3 commands; 6 more commands plus closure).
+- Context7 on Claude Code skill-vs-command precedence: a skill wins over a project command; for personal commands this is unverified.
+- `docs/research/adopt-local-skills-triage.md` is created in M0.
+
+**Verification (Phase 4.5, automated):**
+- rev 1: 16 CRITICALs (wave 1: 11; wave 2: 5) plus about 40 WARNINGs.
+- rev 3: all CRITICALs addressed; lint-views PASS; coverage 0 undrawn. See verification.md.
+
+**Remaining Questions:**
+- Whether a personal skill shadows a same-name `~/.claude/commands` file (unverified; mitigated by retiring each file right after its PROBE).
+
+_This log will be updated via context compaction as the task progresses._

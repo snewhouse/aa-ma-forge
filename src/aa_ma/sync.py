@@ -21,18 +21,25 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
 from aa_ma import gate, grammar, safe_write
 from aa_ma.enforce import _INVISIBLE_RE, read_step_status
-from aa_ma.gitutil import GitError, git
+from aa_ma.gitutil import GitError, git, split_z
 
 COMMIT_TIMEOUT_S = (
     300  # why: repo hooks run ruff, gitleaks, zizmor; signing may wait on an agent
 )
 HOOK_TIMEOUT_S = 120  # why: the security check runs ruff on every staged .py file
+EXIT_REFUSED = 1  # why: refused before any write; nothing changed
+EXIT_FAILED = (
+    3  # why: failed after writing; the sync files were restored unless HEAD moved
+)
+_HOOK_BLOCKED = 2  # why: a Claude Code PreToolUse hook exits 2 to block
+_COMMENT_OPEN, _COMMENT_CLOSE = "<!--", "-->"
 
 EVIDENCE_TOKENS = (
     "CRITICAL_PATH_REVIEW",
@@ -62,7 +69,11 @@ _TASK_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 _STEP_ARG_RE = re.compile(r"^\d+\.\d+$")
 _FENCE_RUN_RE = re.compile(r"`{3,}|~{3,}")
 _HEADING_RE = re.compile(r"^#{2,3}(?:[ \t]|$)")
-_STATUS_LINE_RE = re.compile(r"^(?P<indent>[ \t]*)(?:-[ \t]+)?\*{0,2}Status\*{0,2}:")
+_STATUS_LINE_RE = re.compile(
+    r"^(?P<lead>(?P<indent>[ \t]*)(?:-[ \t]+)?\*{0,2}Status\*{0,2}:\*{0,2}[ \t]*)(?P<value>\S+)"
+)
+# Result Log placeholders: `[placeholder]` from the aa-ma-plan skill's tasks.md template,
+# `[MANDATORY …]` from the aa-ma-execution skill's, `[pending]` from the aa-ma-scribe agent.
 _PLACEHOLDER_RE = re.compile(r"^(?:|\[pending\]|\[placeholder\]|\[MANDATORY[^\]]*\])$")
 
 RESULT_LOG_RE = re.compile(
@@ -96,10 +107,14 @@ def clean_text(text: str) -> str:
     bad = _INVISIBLE_RE.search(text)
     if bad:
         raise SyncRefused(f"invisible character U+{ord(bad.group()):04X}")
+    fmt = next((ch for ch in text if unicodedata.category(ch) == "Cf"), None)
+    if fmt is not None:
+        # why: zero-width and bidi characters let text render as an evidence line it is not
+        raise SyncRefused(f"invisible format character U+{ord(fmt):04X}")
     flat = " ".join(text.split())
     if not flat:
         raise SyncRefused("empty text")
-    for marker in ("<!--", "-->"):
+    for marker in (_COMMENT_OPEN, _COMMENT_CLOSE):
         if marker in flat:
             raise SyncRefused(f"contains {marker!r}")
     run = _FENCE_RUN_RE.search(flat)
@@ -129,17 +144,19 @@ def live_lines(raw: str) -> list[bool]:
     out: list[str] = []
     pos = 0
     while True:
-        start = raw.find("<!--", pos)
-        end = raw.find("-->", start + 4) if start != -1 else -1
+        start = raw.find(_COMMENT_OPEN, pos)
+        end = (
+            raw.find(_COMMENT_CLOSE, start + len(_COMMENT_OPEN)) if start != -1 else -1
+        )
         if end == -1:
             out.append(raw[pos:])
             break
+        stop = end + len(_COMMENT_CLOSE)
         first = raw.count("\n", 0, start)
-        last = first + raw.count("\n", start, end + 3)
-        for i in range(first, last + 1):
+        for i in range(first, first + raw.count("\n", start, stop) + 1):
             in_span[i] = True
-        out.append(raw[pos:start] + "\n" * raw.count("\n", start, end + 3))
-        pos = end + 3
+        out.append(raw[pos:start] + "\n" * raw.count("\n", start, stop))
+        pos = stop
     masked = grammar.scan_fences("".join(out)).stripped.split("\n")
     return [not span and m == r for span, m, r in zip(in_span, masked, lines)]
 
@@ -161,8 +178,13 @@ def locate_step(raw: str, step: str) -> tuple[str, int, int]:
     """
     lines = [line.rstrip("\r") for line in raw.split("\n")]
     live = live_lines(raw)
-    head = re.compile(rf"^### Sub-step {re.escape(step)}:")
-    hits = [i for i, line in enumerate(lines) if live[i] and head.match(line)]
+    hits = [
+        i
+        for i, line in enumerate(lines)
+        if live[i]
+        and (m := grammar.CANONICAL_STEP_RE.match(line))
+        and m.group("number") == step
+    ]
     if not hits:
         raise SyncRefused(f"unknown step {step}")
     if len(hits) > 1:
@@ -212,9 +234,11 @@ def complete_step(raw: str, step: str, result: str) -> str:
     status_at = next((i for i in span if _STATUS_LINE_RE.match(lines[i])), None)
     if status_at is None:
         raise SyncRefused(f"step {step}: no live Status: line")
-    eol = "\r" if lines[status_at].endswith("\r") else ""
-    indent = _STATUS_LINE_RE.match(lines[status_at]).group("indent")
-    lines[status_at] = f"{indent}- Status: COMPLETE{eol}"
+    st = _STATUS_LINE_RE.match(lines[status_at])
+    indent, eol = st.group("indent"), "\r" if lines[status_at].endswith("\r") else ""
+    lines[status_at] = (
+        f"{st.group('lead')}COMPLETE{lines[status_at][st.end('value') :]}"
+    )
     log_at = next((i for i in span if RESULT_LOG_RE.match(lines[i].rstrip("\r"))), None)
     if log_at is None:
         lines.insert(status_at + 1, f"{indent}- Result Log: {result}{eol}")
@@ -300,9 +324,9 @@ def main(argv: list[str] | None = None) -> int:
         _security_check(run, msgfile)
         edit = _plan_edit(run)
         return _write_and_commit(run, edit, msgfile)
-    except (SyncRefused, GitError) as exc:
+    except (SyncRefused, GitError, OSError) as exc:
         sys.stderr.write(f"aa-ma-sync: refused: {exc}\n")
-        return 1
+        return EXIT_REFUSED
     finally:
         if msgfile is not None:
             os.unlink(msgfile)
@@ -358,15 +382,18 @@ def _message(args: argparse.Namespace, task: str) -> str:
     text = text.rstrip("\n")
     if not text.strip():
         raise SyncRefused("empty commit message")
-    footer = f"[AA-MA Plan] {task} .claude/dev/active/{task}"
-    if footer in text.split("\n"):
+    if footer(task) in text.split("\n"):
         return text + "\n"
-    return text + ("\n" if "\n\n" in text else "\n\n") + footer + "\n"
+    return text + ("\n" if "\n\n" in text else "\n\n") + footer(task) + "\n"
+
+
+def footer(task: str) -> str:
+    """The AA-MA commit footer line; pinned to ``aa-ma-footer.sh`` by a parity test."""
+    return f"[AA-MA Plan] {task} .claude/dev/active/{task}"
 
 
 def _names(run: _Run, args: list[str], paths: tuple[str, ...] = ()) -> set[str]:
-    out = git([*args, "--name-only", "-z"], run.root, paths=paths)
-    return {name for name in out.split("\0") if name}
+    return set(split_z(git([*args, "--name-only", "-z"], run.root, paths=paths)))
 
 
 def _refuse_index_state(run: _Run, *, aa_ma_only: bool) -> None:
@@ -394,11 +421,13 @@ def _security_check(run: _Run, msgfile: str) -> None:
         "tool_name": "Bash",
         "tool_input": {"command": f"git commit -F {msgfile}\n{run.message}"},
     }
+    env = {k: v for k, v in os.environ.items() if k not in _SCRUBBED_ENV}
     try:
         proc = subprocess.run(  # noqa: S603  # why: fixed argv (bash + the installed hook path), no shell
             ["bash", str(hook)],  # noqa: S607  # why: bash from PATH, as the hook runs under Claude Code
             input=json.dumps(payload),
             cwd=run.root,
+            env=env,
             capture_output=True,
             text=True,
             timeout=HOOK_TIMEOUT_S,
@@ -406,8 +435,11 @@ def _security_check(run: _Run, msgfile: str) -> None:
         )
     except subprocess.TimeoutExpired as exc:
         raise SyncRefused(f"security check timed out after {HOOK_TIMEOUT_S}s") from exc
+    except OSError as exc:
+        sys.stderr.write(f"aa-ma-sync: security check not run: {exc}\n")
+        return
     sys.stderr.write(proc.stdout + proc.stderr)
-    if proc.returncode == 2:
+    if proc.returncode == _HOOK_BLOCKED:
         raise SyncRefused("security check blocked the commit")
     if proc.returncode != 0:
         sys.stderr.write(
@@ -432,6 +464,10 @@ def _plan_edit(run: _Run) -> _Edit:
         text = tasks.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise SyncRefused(f"cannot read {run.rel(tasks)}: {exc}") from exc
+    if grammar.has_unterminated_fence(text):
+        raise SyncRefused(
+            f"gate: {run.rel(tasks)}: unclosed code fence hides everything after it"
+        )
     milestone, _, _ = locate_step(text, run.step)
     answer = gate.answer(tasks, number=milestone, step=run.step)
     if answer.exit_code != 0:
@@ -464,7 +500,18 @@ def _write_and_commit(run: _Run, edit: _Edit, msgfile: str) -> int:
         _commit(run, msgfile)
     except Exception as exc:  # noqa: BLE001  # why: any failure after the first write rolls back; _rollback reports it
         return _rollback(run, str(exc) or type(exc).__name__)
-    short = git(["rev-parse", "--short", "HEAD"], run.root).strip()
+    except BaseException:
+        _rollback(
+            run, "interrupted"
+        )  # why: Ctrl-C mid-commit still restores, then propagates
+        raise
+    try:
+        short = git(["rev-parse", "--short", "HEAD"], run.root).strip()
+    except GitError as exc:
+        sys.stderr.write(
+            f"aa-ma-sync: committed, but the short sha is unreadable: {exc}\n"
+        )
+        short = "(sha unreadable)"
     sys.stdout.write(f"aa-ma-sync: committed {short} — step {run.step}\n")
     return 0
 
@@ -510,12 +557,12 @@ def _rollback(run: _Run, reason: str) -> int:
         sys.stderr.write(
             f"aa-ma-sync: failed: {reason}; HEAD unreadable ({exc}); nothing restored\n"
         )
-        return 3
+        return EXIT_FAILED
     if moved:
         sys.stderr.write(
             f"aa-ma-sync: failed: {reason}; commit may have landed (HEAD moved); check git log\n"
         )
-        return 3
+        return EXIT_FAILED
     try:
         for path, data in run.saved.items():
             if data is not None:
@@ -529,8 +576,8 @@ def _rollback(run: _Run, reason: str) -> int:
             git(["reset", "-q"], run.root, paths=unstage)
     except (safe_write.UnsafeTarget, OSError, GitError) as exc:
         sys.stderr.write(f"aa-ma-sync: failed: {reason}; rollback incomplete: {exc}\n")
-        return 3
+        return EXIT_FAILED
     sys.stderr.write(
         f"aa-ma-sync: failed: {reason}; {run.rel(run.task_dir)} sync files restored\n"
     )
-    return 3
+    return EXIT_FAILED

@@ -75,6 +75,15 @@
 - Mode: HITL
 - Complexity: 45%
 - Effort: 0.5 day
+- Impact-Explained: .importlinter — earlier milestone in this branch window, not M3: Milestone 2 (d5ad2c35, 8fd7cf65 in M1): aa_ma.sync and aa_ma.safe_write added to the contracts; reviewed and approved at the M1/M2 gates
+- Impact-Explained: pyproject.toml — earlier milestone in this branch window, not M3: Milestone 2 (d5ad2c35): the aa-ma-sync console script the M3 launcher runs; approved at the M2 gate
+- Impact-Explained: src/aa_ma/safe_write.py — earlier milestone in this branch window, not M3: Milestone 1 (d1d4b42b, 8fd7cf65); approved at the M1 gate
+- Impact-Explained: src/aa_ma/sync.py — earlier milestone in this branch window, not M3: Milestone 2 (d5ad2c35, 7fad235e); approved at the M2 gate
+- Impact-Explained: tests/analysis/test_stamp.py — earlier milestone in this branch window, not M3: Milestone 1 (a8bded64): skip on git without worktree --relative-paths (Stephen, option A); approved at the M1 gate
+- Impact-Explained: tests/render/test_leaf_contract.py — earlier milestone in this branch window, not M3: Milestone 1 (8fd7cf65); approved at the M1 gate
+- Impact-Explained: tests/test_safe_write.py — earlier milestone in this branch window, not M3: Milestone 1 (1d06ccde, a27fdabc); approved at the M1 gate
+- Impact-Explained: tests/test_safe_write_parity.py — earlier milestone in this branch window, not M3: Milestone 1 (1d06ccde, a27fdabc, 8fd7cf65); approved at the M1 gate
+- Impact-Explained: tests/test_sync.py — earlier milestone in this branch window, not M3: Milestone 2 (4b13176f, 5140f384); approved at the M2 gate
 - Acceptance Criteria:
   - new bats cases and `tests/test_sync_docs.py` green
   - `tests/test_autoload_budget.py`, `tests/test_lib_resolution.py`, `tests/test_rule_references.py` green; `bats --recursive tests/hooks/` rc 0

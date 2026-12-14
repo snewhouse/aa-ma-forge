@@ -48,6 +48,7 @@ Copy [`TEMPLATE.md`](TEMPLATE.md) to `NNNN-short-title.md` (zero-padded, sequent
 | [0026](0026-impact-preedit-hook-and-callees.md) | Impact pre-edit hook, `callees`, and plugin edges in the codemem index | Accepted | 2026-10-26 |
 | [0027](0027-gate-computed-impact-verified.md) | Gate-computed `IMPACT_VERIFIED`: §6.7 fence 4 | Accepted | 2026-10-27 |
 | [0028](0028-stamp-allows-overridden-git-keys.md) | The git stamp allows the keys it overrides | Implemented | 2026-12-07 |
+| [0029](0029-aa-ma-sync-folds-into-code-commit.md) | `aa-ma-sync` folds each sub-step's bookkeeping into its code commit | Implemented | 2026-12-14 |
 
 ## Statuses
 

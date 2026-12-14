@@ -39,6 +39,8 @@ aa-ma-render = "aa_ma.render.cli:render_main"
 aa-ma-analysis = "aa_ma.analysis.cli:main"
 # Gate-computed IMPACT_VERIFIED (§6.7 fence 4) — created in code-conventions-impact M11 (2026-10-27).
 aa-ma-impact = "aa_ma.impact:main"
+# One-call sub-step sync and commit — created in aa-ma-sync M2 (2026-12-14).
+aa-ma-sync = "aa_ma.sync:main"
 
 [build-system]
 requires = ["hatchling"]

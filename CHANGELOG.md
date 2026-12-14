@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+- `aa-ma-sync <task> <N.M> --result <evidence> (-m <msg> | -F <file>)` completes one AA-MA sub-step in one call: it sets the step COMPLETE, writes its Result Log, appends a `STEP COMPLETE` provenance line (and a context-log entry with `--context`) and commits them with the staged code, so a step no longer needs a separate bookkeeping commit (ADR-0029); `-F -` reads the message from stdin, as `git commit -F -` does. It never pushes. It refuses, writing nothing, an unknown step or one not PENDING / IN_PROGRESS, no staged code (`--aa-ma-only` commits just the AA-MA files), a half-staged AA-MA file, and text that carries a comment marker, a fence run or a gate evidence token; it runs the installed `security-static-check.sh` itself, and a later failure restores every file and index entry it touched, unless HEAD moved (the commit may have landed), when it restores nothing and says so. Agents call it through the `aa_ma_sync` launcher in `aa-ma-parse.sh`, which returns 127 when uv or the CLI cannot run. AA-MA log appends from Python go through `aa_ma.safe_write`, held equal to the bash `aa_ma_safe_append` by a parity test.
+
+### Changed
+- `/execute-aa-ma-step` commits each sub-step through `aa_ma_sync` and no longer suggests `git add .`; it sets steps `IN_PROGRESS`, not `ACTIVE` (the gate refuses `ACTIVE` as a step status). The Sub-Step Sync Rule in `rules/aa-ma.md` names `aa_ma_sync`, and the tasks template lists the six step statuses.
+
 ## v0.19.1 (2026-12-14)
 
 ### Added

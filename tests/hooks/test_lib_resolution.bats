@@ -197,3 +197,17 @@ _md_fence() {
     [ "$status" -eq 0 ]
     [ "$output" = "$(cd -P "$CLAUDE_HOME/.." && pwd)" ] || { echo "root: $output" >&2; false; }
 }
+
+@test "aa_ma_sync without readlink -f never takes its uv project from the cwd (§6.8 M3)" {
+    mkdir -p "$WORK/bin" "$H/a/b/c"
+    printf '#!/bin/sh\nexit 1\n' > "$WORK/bin/readlink"
+    printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --project ] && printf "%%s\\n" "$2" >> "%s"; shift; done\n' \
+        "$WORK/uv-project" > "$WORK/bin/uv"
+    chmod +x "$WORK/bin/readlink" "$WORK/bin/uv"
+    run bash -c 'cd "$H/a/b/c" && PATH="$WORK/bin:$PATH" && . "$CLAUDE_HOME/hooks/lib/aa-ma-parse.sh" && aa_ma_sync t 1.1 --result x -m y'
+    [ -s "$WORK/uv-project" ]                     # the stub uv ran and saw --project
+    while IFS= read -r proj; do
+        [ "$(cd -P "$proj" && pwd)" = "$(cd -P "$CLAUDE_HOME/.." && pwd)" ] || { echo "project: $proj" >&2; false; }
+    done < "$WORK/uv-project"
+    _no_markers
+}

@@ -23,7 +23,8 @@
 {Read contents of [task-name]-tasks.md}
 # HTP (Hierarchical Task Planning) roadmap. Defines your required next action.
 # Current execution scope: MILESTONE
-# Status values: PENDING | ACTIVE | COMPLETE | BLOCKED
+# Status values: PENDING | IN_PROGRESS | COMPLETE | BLOCKED | SKIPPED | DEFERRED
+# (steps; a milestone is ACTIVE while its steps run)
 </TASKS>
 ```
 

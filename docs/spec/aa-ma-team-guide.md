@@ -390,7 +390,7 @@ Claude Code provides four slash commands for AA-MA:
 **When to use**: Quick iteration, exploratory work
 
 **Validation**: Guidance-based (warnings only)
-**Git**: No auto-commit
+**Git**: One commit per step via `aa_ma_sync` (step code + AA-MA files); never pushes
 
 ```
 /execute-aa-ma-step

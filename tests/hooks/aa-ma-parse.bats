@@ -665,3 +665,36 @@ _tt_repo() {   # _tt_repo <dir> — a repo with one commit
     GIT_CEILING_DIRECTORIES="$BATS_TMP" run aa_ma_trusted_toplevel
     [ "$status" -eq 1 ]; [ -z "$output" ]
 }
+
+# ---------------------------------------------------------------------------
+# aa_ma_sync (aa-ma-sync M3): the launcher for `aa-ma-sync` in this checkout.
+# rc is the CLI's own; 127 only when uv is missing.
+# ---------------------------------------------------------------------------
+
+@test "aa_ma_sync refuses loudly when uv is not on PATH" {
+    load_helper
+    # Coreutils stay reachable; only uv is gone (same shape as aa_ma_gate's test).
+    local bin="$BATS_TMP/bin"; mkdir -p "$bin"
+    for t in bash sed grep head readlink dirname; do ln -s "$(command -v "$t")" "$bin/$t"; done
+    run -127 --separate-stderr env PATH="$bin" bash -c ". '$HELPER'; aa_ma_sync some-task 1.1 --result x -m y"
+    [[ "$stderr" == *"BLOCKED"* ]]
+    [[ "$stderr" == *"aa-ma-sync"* ]]
+}
+
+@test "aa_ma_sync --help runs the CLI from this checkout" {
+    load_helper
+    command -v uv >/dev/null || skip "uv not on PATH"
+    run -0 aa_ma_sync --help
+    [[ "$output" == *"usage: aa-ma-sync"* ]]
+}
+
+@test "aa_ma_sync refuses when uv is present but the tool does not start (§6.8 M3 W2)" {
+    load_helper
+    # uv's own spawn failure exits 2, the same code as argparse usage; the launcher
+    # must report "did not run" (127), as aa_ma_gate and aa_ma_lint_views do.
+    local bin="$BATS_TMP/bin"; mkdir -p "$bin"
+    printf '#!/usr/bin/env bash\necho "error: Failed to spawn: aa-ma-sync" >&2\nexit 2\n' > "$bin/uv"
+    chmod +x "$bin/uv"
+    run -127 --separate-stderr env PATH="$bin:$PATH" bash -c ". '$HELPER'; aa_ma_sync t 1.1 --result x -m y"
+    [[ "$stderr" == *"did not run"* ]]
+}

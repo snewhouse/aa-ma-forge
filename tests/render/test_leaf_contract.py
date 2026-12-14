@@ -57,6 +57,14 @@ def test_gitutil_imports_no_other_aa_ma_module() -> None:
     )
 
 
+def test_safe_write_imports_no_other_aa_ma_module() -> None:
+    """aa-ma-sync M1: aa_ma.safe_write is a leaf (stdlib only), the twin of the bash helper."""
+    assert _contract_list("safe-write-is-self-contained") == {"aa_ma.safe_write"}
+    assert _contract_list(
+        "safe-write-is-self-contained", "forbidden_modules"
+    ) == _all_but("aa_ma.safe_write")
+
+
 def test_contract_rows_imports_only_the_grammar() -> None:
     """code-conventions-impact 11.2: aa_ma.contract_rows reads aa_ma.grammar and nothing else
     from aa_ma (grammar imports plan_parsers, so fence scanning cannot live in plan_parsers)."""

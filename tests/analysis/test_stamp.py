@@ -609,7 +609,13 @@ def test_a_git_file_naming_another_repos_worktree_is_refused(
 def test_a_relative_path_worktree_is_accepted(repo: Path, tmp_path: Path) -> None:
     """`git worktree add --relative-paths` writes a back-reference relative to the git dir."""
     wt = tmp_path / "rel-wt"
-    git(repo, "worktree", "add", "-q", "--relative-paths", "--detach", str(wt))
+    try:
+        git(repo, "worktree", "add", "-q", "--relative-paths", "--detach", str(wt))
+    except subprocess.CalledProcessError as exc:
+        # Older git has no --relative-paths: skip only on that exact refusal, fail on anything else.
+        if "unknown option `relative-paths'" in (exc.stderr or ""):
+            pytest.skip("this git has no `worktree add --relative-paths` option")
+        raise
     assert stamp.head_stamp(wt)[0] == stamp.head_stamp(repo)[0]
 
 

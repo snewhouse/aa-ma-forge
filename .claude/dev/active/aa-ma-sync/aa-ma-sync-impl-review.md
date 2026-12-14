@@ -54,3 +54,45 @@ Window: 3763a02..d70a1907 (review); fixes in a27fdab (RED) and d1d4b42 (GREEN)
 ## Lead notes
 
 - codemem resolved stdlib `import secrets` to src/aa_ma/analysis/secrets.py and drew a false component edge; worked around with `os.urandom`. Backlog: codemem stdlib-name resolution.
+
+---
+
+# Milestone 2: `aa-ma-sync` command — post-impl review (§6.8)
+
+- Window: 7412f56a..9ca4776a · Audit-Profile: full · 5 agents, parallel · 2026-12-14
+- Verdict: PASS WITH WARNINGS (0 CRITICAL, 13 WARNING, 18 INFO). Every claim below was re-checked by the lead against the code before recording.
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 7 | 6 | WARN |
+| security-auditor | 0 | 0 | 5 | PASS |
+| tdd-sequence-auditor | 0 | 0 | 0 | PASS (RED 4b13176f before src d5ad2c35; sync.py absent at RED, verified) |
+| context7-evidence-auditor | 0 | 0 | 0 | PASS (no dependency change; pyproject +2 lines, uv.lock untouched, verified) |
+| future-proofing-auditor | 0 | 6 | 7 | WARN |
+
+## Warnings (lead-verified)
+
+Code review:
+1. `sync.py:465` catches Exception only: Ctrl-C during the commit skips rollback.
+2. `sync.py:467` short-sha read outside the try: a git error after a landed commit prints `refused`, exit 1.
+3. `sync.py:297,398,443` OSError (mkstemp, missing bash, reading saved bytes) escapes `main` as a traceback (verified: `main` catches SyncRefused, GitError only).
+4. `sync.py:217` Status line replaced whole: trailing text dropped (verified: `IN_PROGRESS (waiting on X)` -> `- Status: COMPLETE`).
+5. `sync.py:131-142` second HTML-comment scanner (spec-mandated); no test pins it to `plan_parsers._strip_html_comments`.
+6. `sync.py:368-369` re-implements `gitutil.split_z` (verified, gitutil.py:158).
+7. `sync.py:133-142` bare `4`/`3` for `len("<!--")`/`len("-->")`.
+
+Future-proofing (overlapping 5 and 7 omitted):
+8. Exit codes 1 and 3 are bare literals.
+9. `EVIDENCE_TOKENS` hand-listed; no test ties it to the fence scripts (the five script-written tokens are all present today, verified).
+10. Step heading regex not derived from `grammar.CANONICAL_STEP_RE` (fails safe as `unknown step`).
+11. Footer format is a third copy (`aa-ma-footer.sh:58`, `aa-ma-commit-signature.sh`); sync commits are not checked by the signature hook.
+
+## Notable INFO
+
+- Security: hook subprocess gets the unscrubbed GIT_* env (commit drops six); Cf/bidi characters (U+200B, U+202E) pass `clean_text`; hook absent -> one notice; `[security-bypass:]` honoured from message (by design).
+- Code review: unclosed fence before the heading reports `unknown step` (2.1 deviation); `locate_step`/`live_lines` run more than once; step span ends at any `###`, grammar's at the next step heading.
+- Future-proofing: private import `enforce._INVISIBLE_RE`; `_PLACEHOLDER_RE` names no template; docstrings cite plan step letters (a)-(k).
+
+## User override decisions
+
+No CRITICAL findings, so no accept/dispute/defer panel. Warning disposition: pending Stephen at §7.3.

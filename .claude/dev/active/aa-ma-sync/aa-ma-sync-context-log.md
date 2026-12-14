@@ -60,3 +60,11 @@
 
 ## [2026-12-14] Step 3.4
 Milestone 3 §6.8 findings fixed in 3.4 (Stephen: fix now). RED ac91e6ca; code in this step's commit.
+
+## [2026-12-14] GATE APPROVAL: Milestone 3: Launcher, skill, rule and ADR
+- Gate: HARD
+- Approved by: Stephen Newhouse (AskUserQuestion, §7.3)
+- Criteria verified: 4/4
+- Decision: APPROVED
+- Evidence: TESTS_VERIFIED passed=2579; IMPACT_VERIFIED changed=21 unexplained=0; CRITICAL_PATH_REVIEW hook-modification; §6.8 infra 1 CRITICAL + 5 WARNING fixed in 4226781c; bats same 9 environmental failures (deviation agreed at 3.2 HITL); rules 20051 bytes.
+- Backlog: milestone/full skills still carry a mixed '# Status values' line (scope decision 4); `-F -` stdin; private `_parser` import in test_sync_docs; macOS readlink -f fallback shared by all launchers.

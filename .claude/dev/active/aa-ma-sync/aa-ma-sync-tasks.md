@@ -67,7 +67,7 @@
 - Acceptance Criteria: the 13 lead-verified warnings in aa-ma-sync-impl-review.md (Milestone 2) fixed test-first; RED tests committed alone; tests/test_sync.py green; Test-Command rc 0; fences 3 and 4 re-run PASS
 
 ## Milestone 3: Launcher, skill, rule and ADR
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 2
 - Gate: HARD
 - Audit-Profile: infra

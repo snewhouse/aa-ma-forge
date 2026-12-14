@@ -17,3 +17,4 @@
 [2026-12-14T17:54:50+00:00] TESTS_VERIFIED — Milestone 0: Baseline, backup, ADR draft — passed=3848 cmd=uv run pytest
 [2026-12-14T17:54:53+00:00] IMPACT_VERIFIED — Milestone 0: Baseline, backup, ADR draft — changed=6 predicted=7 cochange=0 unexplained=0 api_diff=skipped(no aa_ma or codemem file changed)
 [2026-12-14T17:55:44+00:00] POST_IMPL_REVIEW — Milestone 0: Baseline, backup, ADR draft — Audit-Profile docs-only: future-proofing check #1 only; 0 CRITICAL, 1 WARNING (triage '15 files' scope, fixed: now 'about 15' with grep scope), 6 INFO (dated counts, no drift)
+[2026-12-14T17:58:36+00:00] MILESTONE_COMPLETE — Milestone 0: Baseline, backup, ADR draft — approved by Ste (SOFT gate); commits 227eff6b..HEAD on feat/adopt-local-skills-m0; next: Milestone 1 (Dependencies: Milestone 0), Step 1.0 = Ste types /sole-dev-merge

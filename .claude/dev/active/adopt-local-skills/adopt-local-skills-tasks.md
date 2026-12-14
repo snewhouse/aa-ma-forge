@@ -3,7 +3,7 @@
 _Hierarchical Task Planning roadmap. The authority for every criterion is plan.md; this file tracks state. Sub-step N.0 makes the previous cluster live._
 
 ## Milestone 0: Baseline, backup, ADR draft
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: None
 - Gate: SOFT
 - Audit-Profile: docs-only

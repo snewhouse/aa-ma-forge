@@ -3,7 +3,7 @@
 ## Immutable facts and constants
 
 - Repo `/home/user/aa-ma-forge`, branch `claude/vigilant-davinci-s3f6ka`. Python floor 3.11.
-- Test-Command: `uv run pytest tests -q --tb=short --ignore=tests/codemem --ignore=tests/perf --ignore=tests/test_goal_synthesis.py`
+Test-Command: uv run pytest tests -q --tb=short --ignore=tests/codemem --ignore=tests/perf --ignore=tests/test_goal_synthesis.py
 - New modules: `src/aa_ma/safe_write.py` (M1), `src/aa_ma/sync.py` (M2). Script entry `aa-ma-sync = "aa_ma.sync:main"` in `pyproject.toml`. Shell launcher `aa_ma_sync` in `claude-code/hooks/lib/aa-ma-parse.sh` (M3).
 - Sync file set S: `<task>-tasks.md`, `<task>-provenance.log`, `<task>-context-log.md`. Nothing else is staged by the tool.
 - Exit codes: 0 committed; 1 refused, nothing changed; 2 argparse usage; 3 failed after writing (S restored, or "HEAD moved", not restored).

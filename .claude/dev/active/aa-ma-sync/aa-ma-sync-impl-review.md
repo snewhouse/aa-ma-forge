@@ -95,4 +95,12 @@ Future-proofing (overlapping 5 and 7 omitted):
 
 ## User override decisions
 
-No CRITICAL findings, so no accept/dispute/defer panel. Warning disposition: pending Stephen at §7.3.
+No CRITICAL findings, so no accept/dispute/defer panel. Stephen chose "Fix now, then approve" for the warnings.
+
+## Resolution (sub-step 2.5)
+
+- RED 5140f384, GREEN 7fad235e (committed by aa-ma-sync itself, through the real security hook).
+- All 13 warnings fixed: 1 BaseException rollback then re-raise; 2 short-sha read guarded, exit 0; 3 OSError before write is a refusal, hook that cannot start is a notice; 4 Status value replaced in place (prefix and tail kept); 5 `test_live_lines_agrees_with_grammar_sanitize` over 26 corpus files; 6 `gitutil.split_z`; 7 `_COMMENT_OPEN`/`_COMMENT_CLOSE`; 8 `EXIT_REFUSED`/`EXIT_FAILED`/`_HOOK_BLOCKED`; 9 `test_evidence_tokens_cover_what_the_gate_writes`; 10 `grammar.CANONICAL_STEP_RE`; 11 public `footer()` with `test_footer_matches_aa_ma_footer_sh`.
+- INFOs fixed: hook env scrubbed; Unicode Cf refused; unclosed fence before the step refuses with the gate's reason; `_PLACEHOLDER_RE` names its sources.
+- INFOs left (context-log 2026-12-14): private `enforce._INVISIBLE_RE` (public would edit a hook-modification file); `###` span boundary; repeated `locate_step`; `_STDERR_FD`; plan step letters in docstrings.
+- Re-verified: test_sync 109 passed (3.13 and 3.11); TESTS_VERIFIED passed=2562; IMPACT_VERIFIED unexplained=0.

@@ -104,3 +104,49 @@ No CRITICAL findings, so no accept/dispute/defer panel. Stephen chose "Fix now, 
 - INFOs fixed: hook env scrubbed; Unicode Cf refused; unclosed fence before the step refuses with the gate's reason; `_PLACEHOLDER_RE` names its sources.
 - INFOs left (context-log 2026-12-14): private `enforce._INVISIBLE_RE` (public would edit a hook-modification file); `###` span boundary; repeated `locate_step`; `_STDERR_FD`; plan step letters in docstrings.
 - Re-verified: test_sync 109 passed (3.13 and 3.11); TESTS_VERIFIED passed=2562; IMPACT_VERIFIED unexplained=0.
+
+---
+
+# Milestone 3: Launcher, skill, rule and ADR — §6.8 (2026-12-14)
+
+Audit-Profile `infra`: code-reviewer, security-auditor, future-proofing-auditor (checks #1, #3).
+Window 9af03450..93fca69b. Every finding below was re-checked by the lead against the code.
+
+| Agent | CRITICAL | WARNING | INFO |
+|-------|:--------:|:-------:|:----:|
+| code-reviewer | 0 | 3 | 3 |
+| security-auditor | 0 | 0 | 3 |
+| future-proofing-auditor | 1 | 2 | 3 |
+| **Total** | **1** | **5** | **9** |
+
+## CRITICAL (lead-verified)
+
+- C1 `docs/spec/claude-code-foundations.md:167` says "Two further `hooks/lib/` helpers"; there are four
+  (`aa-ma-chart-guard.sh`, `aa-ma-footer.sh`, `aa-ma-log.sh`, `aa-ma-parse.sh`) and `install.sh` links
+  all four. Wrong before this window; the M3 edit repeated it. Lead view: a doc-count defect, not a
+  code risk; one-word fix.
+
+## Warnings (lead-verified)
+
+- W1 Rollback overclaim: step skill §6.1, ADR-0029 (drivers, consequences) and CHANGELOG promise a
+  full restore on any failure; `sync._rollback` restores nothing when HEAD moved or is unreadable
+  (sync.py module docstring says so).
+- W2 Launcher rc: when uv cannot start `aa-ma-sync`, uv's rc passes through; measured rc 2 for a
+  missing entry point, the same as argparse usage. Siblings map "did not run" to 127. Fails closed.
+- W3 `tests/test_sync_docs.py` checks README for `aa-ma-sync`, not `sync.py` / `safe_write.py` as plan
+  3.1 says. Deliberate (README lists `src/aa_ma` by role), noted in the 3.1 Result Log, not yet in
+  context-log.
+- W4 Exports-line exit codes (aa-ma-parse.sh:21) unpinned to `sync.EXIT_*`.
+- W5 Second step-status list (step skill :115) unpinned to `enforce.STEP_STATUSES`.
+
+## INFO
+
+Flags in the §6.1 comment lines and aa-ma-parse.sh are not checked by the flag test; ADR "only the
+named step changed" overstates `_recheck`; test imports private `_parser`; no "never tokens in
+evidence" line in §6.1; `test_lib_resolution.bats` hostile-pyproject case lacks `aa_ma_sync`;
+macOS `readlink -f` fallback (shared by all launchers, out of scope); ADR ratio wording; dated retro
+figures (no watch needed).
+
+## Verdict
+
+BLOCKED pending Stephen's accept/dispute/defer on C1.

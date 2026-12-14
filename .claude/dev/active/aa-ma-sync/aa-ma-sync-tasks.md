@@ -101,3 +101,9 @@
 ### Sub-step 3.3: CRITICAL_PATH_REVIEW for hook-modification
 - Status: COMPLETE
 - Result Log: Mode: HITL — Proceed. Critical-path review line appended to provenance.log with aa_ma_safe_append, naming the milestone heading, hook-modification, aa-ma-parse.sh and the step skill, with the 3.2 evidence (bats, shellcheck, suites). AA-MA files only: this commit.
+
+### Sub-step 3.4: Fix the §6.8 review findings (remediation)
+- Status: PENDING
+- Result Log: [pending]
+- Acceptance Criteria: C1 and W1-W5 in aa-ma-sync-impl-review.md (Milestone 3) fixed test-first, plus the cheap INFOs (no secrets in evidence, hostile-repo case for aa_ma_sync, ADR wording); RED tests committed alone; W3 recorded in context-log; Test-Command rc 0; bats same 9 environmental failures, none new; fences 3 and 4 re-run
+

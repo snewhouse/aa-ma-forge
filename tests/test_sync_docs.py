@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from aa_ma.enforce import STEP_STATUSES
+from aa_ma import sync
 from aa_ma.sync import _parser
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +24,10 @@ TEMPLATE = ROOT / "docs/templates/tasks-template.md"
 ADR = ROOT / "docs/adr/0029-aa-ma-sync-folds-into-code-commit.md"
 ADR_INDEX = ROOT / "docs/adr/INDEX.md"
 README = ROOT / "README.md"
+LAUNCHER = ROOT / "claude-code/hooks/lib/aa-ma-parse.sh"
+FOUNDATIONS = ROOT / "docs/spec/claude-code-foundations.md"
+CHANGELOG = ROOT / "CHANGELOG.md"
+HOOKS_LIB = ROOT / "claude-code/hooks/lib"
 
 # A flag token: `--long-name` or a single-letter `-m` / `-F`.
 _FLAG_RE = re.compile(r"(?<![\w-])(--[a-z][a-z-]*|-[A-Za-z])(?![\w-])")
@@ -41,7 +46,7 @@ def test_doc_names_the_launcher(doc: Path) -> None:
     assert _sync_lines(doc), f"{doc.relative_to(ROOT)} never names aa_ma_sync"
 
 
-@pytest.mark.parametrize("doc", [STEP_SKILL, RULE], ids=lambda p: p.name)
+@pytest.mark.parametrize("doc", [STEP_SKILL, RULE, LAUNCHER], ids=lambda p: p.name)
 def test_every_flag_beside_the_launcher_is_one_the_cli_accepts(doc: Path) -> None:
     accepted = {s for action in _parser()._actions for s in action.option_strings}
     used = {flag for line in _sync_lines(doc) for flag in _FLAG_RE.findall(line)}
@@ -84,3 +89,45 @@ def test_adr_0029_exists_and_is_indexed() -> None:
     assert "[0029](0029-aa-ma-sync-folds-into-code-commit.md)" in ADR_INDEX.read_text(
         encoding="utf-8"
     )
+
+
+def test_every_step_status_list_in_the_step_skill_is_the_gate_set() -> None:
+    """§6.8 M3 W5: every `PENDING | …` run, not only the `# Status values:` line."""
+    text = STEP_SKILL.read_text(encoding="utf-8")
+    runs = re.findall(r"PENDING(?: \| [A-Z_]+)+", text)
+    assert runs, "no step status list found — the check would be vacuous"
+    for run in runs:
+        assert {v.strip() for v in run.split("|")} == STEP_STATUSES, run
+
+
+def test_launcher_exports_line_states_the_cli_exit_codes() -> None:
+    """§6.8 M3 W4: the rc list beside aa_ma_sync in the Exports header is the CLI's."""
+    line = next(
+        ln
+        for ln in LAUNCHER.read_text(encoding="utf-8").splitlines()
+        if ln.startswith("#     aa_ma_sync ")
+    )
+    for code in (
+        "0 committed",
+        f"{sync.EXIT_REFUSED} refused",
+        "2 usage",
+        f"{sync.EXIT_FAILED} failed",
+        "127",
+    ):
+        assert code in line, f"Exports line lacks {code!r}: {line}"
+
+
+@pytest.mark.parametrize("doc", [STEP_SKILL, ADR, CHANGELOG], ids=lambda p: p.name)
+def test_rollback_claims_carry_the_head_moved_exception(doc: Path) -> None:
+    """§6.8 M3 W1: `_rollback` restores nothing once HEAD moved; the docs must say so."""
+    assert "HEAD moved" in doc.read_text(encoding="utf-8")
+
+
+def test_foundations_names_every_hooks_lib_helper() -> None:
+    """§6.8 M3 C1: the helper count drifted ("Two" for four); name them, never count them."""
+    text = FOUNDATIONS.read_text(encoding="utf-8")
+    helpers = sorted(p.name for p in HOOKS_LIB.glob("*.sh"))
+    assert helpers, "no hooks/lib helpers found — the check would be vacuous"
+    missing = [h for h in helpers if h not in text]
+    assert not missing, f"foundations spec omits {missing}"
+    assert "Two further `hooks/lib/` helpers" not in text

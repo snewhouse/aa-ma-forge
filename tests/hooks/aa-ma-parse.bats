@@ -687,3 +687,14 @@ _tt_repo() {   # _tt_repo <dir> — a repo with one commit
     run -0 aa_ma_sync --help
     [[ "$output" == *"usage: aa-ma-sync"* ]]
 }
+
+@test "aa_ma_sync refuses when uv is present but the tool does not start (§6.8 M3 W2)" {
+    load_helper
+    # uv's own spawn failure exits 2, the same code as argparse usage; the launcher
+    # must report "did not run" (127), as aa_ma_gate and aa_ma_lint_views do.
+    local bin="$BATS_TMP/bin"; mkdir -p "$bin"
+    printf '#!/usr/bin/env bash\necho "error: Failed to spawn: aa-ma-sync" >&2\nexit 2\n' > "$bin/uv"
+    chmod +x "$bin/uv"
+    run -127 --separate-stderr env PATH="$bin:$PATH" bash -c ". '$HELPER'; aa_ma_sync t 1.1 --result x -m y"
+    [[ "$stderr" == *"did not run"* ]]
+}

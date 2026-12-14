@@ -18,3 +18,7 @@
 **Verification:** Wave 1 (angles 1-4) and Wave 2 (angles 5-6) run; all CRITICALs fixed in plan revisions 2 and 3. Report: aa-ma-sync-verification.md.
 
 **Remaining questions:** none open; plan awaits Stephen's approval before any code.
+
+## 2026-12-14 Plan approved
+
+- Stephen: "approved, /execute-aa-ma-milestone Milestone 1". Plan revision 3 and the "My calls" list accepted without veto.

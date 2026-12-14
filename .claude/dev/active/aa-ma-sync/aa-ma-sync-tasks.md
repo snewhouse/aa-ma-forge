@@ -1,7 +1,7 @@
 # aa-ma-sync Tasks (HTP)
 
 ## Milestone 1: Python safe-write helper with bash parity
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: None
 - Gate: SOFT
 - Audit-Profile: full
@@ -14,8 +14,8 @@
   - `uv run ruff check src tests && uv run ruff format --check src tests` rc 0; Test-Command rc 0
 
 ### Sub-step 1.1: RED tests for safe_write, committed alone
-- Status: PENDING
-- Result Log: [pending]
+- Status: COMPLETE
+- Result Log: Mode: AFK — auto-dispatched; tests/test_safe_write.py (20 tests) and tests/test_safe_write_parity.py (22 bats-derived cases + count check) written; pytest rc 2 (2 collection errors, aa_ma.safe_write missing); ruff check and format clean. Baseline Test-Command: 7 failures were shallow-clone history lookups in test_split_preserves_content.py; after `git fetch --unshallow` that file is 20 passed.
 
 ### Sub-step 1.2: Implement safe_write, update .importlinter, regenerate architecture docs
 - Status: PENDING

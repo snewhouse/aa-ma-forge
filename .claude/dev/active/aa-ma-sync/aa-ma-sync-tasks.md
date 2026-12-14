@@ -86,8 +86,8 @@
 - Result Log: Mode: HITL — Proceed. RED: 2 bats cases in tests/hooks/aa-ma-parse.bats (uv missing → 127 + BLOCKED on stderr; --help → 0) fail as intended (aa_ma_sync: command not found); tests/test_sync_docs.py 10 tests fail as intended (launcher not named, ACTIVE step status, git add ., template comment, README, ADR-0029). Deviation: README check pins the CLI name aa-ma-sync, not the file names, since README lists src/aa_ma by role. Status lists are pinned to enforce.STEP_STATUSES. ruff clean. Committed alone: this commit.
 
 ### Sub-step 3.2: Launcher, skill, rule, template, docs, ADR-0029
-- Status: PENDING
-- Result Log: [pending]
+- Status: COMPLETE
+- Result Log: Mode: HITL — Proceed. GREEN: aa_ma_sync launcher plus Exports line in aa-ma-parse.sh (shellcheck clean; run from another repo it resolved that repo's task path); step skill uses IN_PROGRESS and aa_ma_sync, no git add; rule item 1 names aa_ma_sync, rules bytes 20055 before, 20051 after (RATCHET 20072); template, team guide, foundations spec, README, CHANGELOG Unreleased; ADR-0029 and INDEX row. tests/test_sync_docs.py 10 passed; budget, lib-resolution, rule-references 17 passed; install.sh --dry-run rc 0; Test-Command 2572 passed, 8 skipped, 0 failed; bats 729: 720 ok, 9 not ok, the same 9 environmental failures as the baseline by name, none new (plan said rc 0: deviation agreed at the HITL gate). Code: this commit.
 
 ### Sub-step 3.3: CRITICAL_PATH_REVIEW for hook-modification
 - Status: PENDING

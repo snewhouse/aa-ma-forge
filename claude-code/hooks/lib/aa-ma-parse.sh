@@ -18,6 +18,7 @@
 #     aa_ma_has_gate_approval <log> <title>  -> rc 0 iff the LAST "GATE APPROVAL: <title>" block says Decision: APPROVED  (ENFORCING)
 #     aa_ma_deps <graph|check|advisory> <tasks.md> -> `python -I -m aa_ma.deps` output; rc passed through  (ADVISORY — never a gate)
 #     aa_ma_lint_views <plan.md> [args...] -> `aa-ma-lint-views` output; rc 0/1 passed through, 127 if it cannot run  (read by the §6.7 diagram item)
+#     aa_ma_sync <task> <N.M> --result <text> (-m <msg> | -F <file>) [--context <text>] [--aa-ma-only] -> runs `aa-ma-sync`; its rc passed through (0 committed, 1 refused, 2 usage, 3 failed), 127 if uv is missing
 #     aa_ma_codemem_bin <forge-root>     -> stdout: the codemem binary to run ($CODEMEM_BIN, else the forge venv's, else PATH) (rc 0), nothing when none is executable (rc 1)
 #     aa_ma_codemem_dir <repo-top>       -> stdout: the codemem index dir ($CODEMEM_DB's, else the XDG cache dir; M16) (rc 0), nothing when it cannot be computed (rc 1)
 #     AA_MA_COCHANGE_MIN_SHARED / AA_MA_COCHANGE_MIN_RATIO -> the T7 co-change constants (5 commits, 0.5 share)
@@ -446,6 +447,19 @@ aa_ma_lint_views() {
     fi
     printf '%s\n' "$out"
     return "$rc"
+}
+
+# aa_ma_sync <task> <N.M> --result <text> (-m <msg> | -F <file>) [--context <text>] [--aa-ma-only]
+#   Completes one sub-step and commits it with the staged code (ADR-0029): runs
+#   `aa-ma-sync` from this aa-ma-forge checkout in the caller's working directory,
+#   so the repo it commits to is the caller's. Output and rc are the CLI's own;
+#   not captured, because its refusal reason is what the caller must read.
+aa_ma_sync() {
+    if ! command -v uv >/dev/null 2>&1; then
+        echo "BLOCKED: aa-ma-sync needs uv on PATH and it is missing — refusing, not skipping" >&2
+        return 127
+    fi
+    uv run --quiet --project "$(_aa_ma_forge_root)" aa-ma-sync "$@"
 }
 
 # aa_ma_codemem_dir <repo-top>

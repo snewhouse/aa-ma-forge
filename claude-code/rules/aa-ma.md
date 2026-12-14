@@ -35,7 +35,7 @@ After completing every task and milestone, **immediately**:
 **The Result Log is mandatory regardless of who executes — lead orchestrator or agent.**
 
 When the lead orchestrator executes steps directly (not via agent dispatch):
-1. **After EACH sub-step**: immediately write `Status: COMPLETE` and a concise `Result Log:` with specific evidence (IDs, counts, pass/fail verdicts) in tasks.md
+1. **After EACH sub-step**: `aa_ma_sync <task> <N.M> --result "<evidence>" -m "<msg>"` sets it COMPLETE with a Result Log (IDs, counts, verdicts) and commits
 2. **Before marking any milestone COMPLETE**: verify zero `Status: PENDING` sub-steps remain within that milestone. Ask the gate, not grep (grep miscounts): `aa_ma_gate <task>-tasks.md | aa_ma_gate_field pending_steps`, after `. ~/.claude/hooks/lib/aa-ma-parse.sh`.
 3. **NEVER batch Result Log updates** to "end of milestone" — this is the #1 cause of sub-step drift.
 

@@ -100,7 +100,7 @@ _Hierarchical Task Planning roadmap with dependencies and state tracking._
 <!-- Sub-step = a concrete, atomic action that produces a verifiable result.
      Sub-steps live under their parent milestone (### under ##). -->
 
-<!-- Status: PENDING | ACTIVE | COMPLETE -->
+<!-- Status: PENDING | IN_PROGRESS | COMPLETE | BLOCKED | SKIPPED | DEFERRED -->
 - Status: PENDING
 
 <!-- Mode: HITL | AFK — inherited from milestone unless overridden.

@@ -9,7 +9,7 @@ You are executing a **single task** from an AA-MA (Advanced Agentic Memory Archi
 
 **Scope**: One HTP task node (maximum granular control)
 **Validation**: Lightweight guardrails (Result Log enforcement, acceptance criteria check, milestone boundary detection)
-**Git**: No auto-commit (changes accumulate)
+**Git**: `aa_ma_sync` commits each sub-step with its staged code; never pushes (ADR-0029)
 
 ---
 
@@ -79,7 +79,8 @@ Load and inject these two files immediately:
 {Read contents of [task-name]-tasks.md}
 # HTP (Hierarchical Task Planning) roadmap. Defines your required next action.
 # Current execution scope: SINGLE STEP
-# Status values: PENDING | ACTIVE | COMPLETE | BLOCKED
+# Status values: PENDING | IN_PROGRESS | COMPLETE | BLOCKED | SKIPPED | DEFERRED
+# (steps; a milestone is ACTIVE while its steps run)
 </TASKS>
 ```
 
@@ -94,7 +95,7 @@ Load and inject these two files immediately:
 **Required checks**:
 - ✅ REFERENCE contains key constants (APIs, paths, configs)
 - ✅ TASKS has clear HTP structure with Status fields
-- ✅ At least one task has `Status: PENDING` or `Status: ACTIVE`
+- ✅ At least one task has `Status: PENDING` or `Status: IN_PROGRESS`
 
 **If validation fails**:
 ```
@@ -111,7 +112,7 @@ ERROR: [Specific issue]
 **Parse tasks.md for HTP structure**:
 - `## headers` = Milestones (e.g., "## Step 1: Setup Infrastructure")
 - `### headers` = Sub-tasks (e.g., "### Sub-step: Install dependencies")
-- Extract `Status:` field (PENDING | ACTIVE | COMPLETE | BLOCKED)
+- Extract `Status:` field (steps: PENDING | IN_PROGRESS | COMPLETE | BLOCKED | SKIPPED | DEFERRED; milestones use ACTIVE)
 - Extract `Complexity:` percentage
 
 **Identify next PENDING task**:
@@ -133,9 +134,10 @@ ERROR: [Specific issue]
 
 **Status mapping**:
 - HTP `PENDING` → TodoWrite `pending`
-- HTP `ACTIVE` → TodoWrite `in_progress`
+- HTP `IN_PROGRESS` (step) or `ACTIVE` (milestone) → TodoWrite `in_progress`
 - HTP `COMPLETE` → TodoWrite `completed`
 - HTP `BLOCKED` → TodoWrite `pending` (prefix content with "BLOCKED: ")
+- HTP `SKIPPED` → TodoWrite `completed` (prefix "SKIPPED: "); `DEFERRED` → `pending` (prefix "DEFERRED: ")
 
 **Complexity flagging**:
 - If `Complexity: ≥ 80%` → Prefix content with "[High Complexity] "
@@ -160,8 +162,8 @@ These principles apply DURING execution. Each has a trigger and skip condition.
 
 ## 5. Execute Target Task
 
-**Set task status to ACTIVE**:
-1. Update tasks.md: Change target task `Status: PENDING` → `Status: ACTIVE`
+**Set task status to IN_PROGRESS**:
+1. Update tasks.md: Change target task `Status: PENDING` → `Status: IN_PROGRESS`
 2. Update TodoWrite: Mark corresponding todo as `in_progress`
 
 **Mode Dispatch (HITL / AFK)**:
@@ -202,8 +204,22 @@ These principles apply DURING execution. Each has a trigger and skip condition.
 
 This is not optional. Per L-080/L-081/L-082, Result Log drift is the #1 cause of sub-step state loss.
 
-For each sub-step and the parent task:
-- Write `Status: COMPLETE` and a concise `Result Log:` with **specific evidence** (file paths created, test counts, pass/fail verdicts, IDs generated)
+For each sub-step, stage its code, then record and commit in one call:
+
+```bash
+. ~/.claude/hooks/lib/aa-ma-parse.sh
+git add -- <the step's files>       # explicit paths only, never the whole tree
+aa_ma_sync <task> <N.M> --result "<evidence>" -m "<conventional commit subject>"
+# --context "<decision>" also appends to context-log.md; -F <file> reads a longer message;
+# --aa-ma-only commits just the AA-MA files (it refuses when code is staged)
+```
+
+It sets `Status: COMPLETE`, writes the `Result Log:`, appends a `STEP COMPLETE` line to
+provenance.log and commits all of it with the staged code and the `[AA-MA Plan]` footer.
+It refuses a step that is unknown or not PENDING / IN_PROGRESS, no staged code (use
+`--aa-ma-only` for a step with none), a half-staged AA-MA file and evidence that forges a
+gate token; on any refusal or failure nothing is written. Read the refusal, fix, re-run.
+- The `--result` text carries **specific evidence** (file paths created, test counts, pass/fail verdicts, IDs generated)
 - Vague Result Logs are rejected. Bad: "Done." Good: "Created `src/auth/middleware.py` with JWT validation; 3/3 unit tests pass."
 - **Do not proceed to the next step until the current step's Result Log is written and saved to tasks.md.**
 
@@ -272,8 +288,8 @@ Do NOT proceed to the next milestone without running milestone validation.
 ### 6.4 Update State
 
 1. **Update tasks.md**:
-   - Change target task `Status: ACTIVE` → `Status: COMPLETE`
-   - Confirm task-level `Result Log:` is filled (Section 6.1 should have done this already)
+   - `aa_ma_sync` (Section 6.1) changed `Status: IN_PROGRESS` → `Status: COMPLETE`
+   - Confirm the `Result Log:` is filled; if a step was completed without it, sync it now
 
 2. **Update TodoWrite**:
    - Mark task todo as `completed`
@@ -282,14 +298,13 @@ Do NOT proceed to the next milestone without running milestone validation.
    - Save tasks.md with updated Status and Result Log
    - Ensure TodoWrite reflects all status changes
 
-4. **NO AUTO-COMMIT**:
-   - Changes accumulate in working directory
-   - Allows related tasks to be committed together
-   - User will commit manually or use execute-aa-ma-milestone for auto-commit
-   - **IMPORTANT**: When commits are made (manually or via milestone), include the AA-MA signature:
+4. **ONE COMMIT PER STEP, NO PUSH**:
+   - `aa_ma_sync` committed the step's code and AA-MA files together (ADR-0029)
+   - It appends the AA-MA signature itself; a hand-made commit must still end with:
      ```
      [AA-MA Plan] [task-name] .claude/dev/active/[task-name]
      ```
+   - Pushing stays with the user or `/execute-aa-ma-milestone`
 
 5. **FINALIZATION NOTE**:
    - The **Finalization Protocol** (integrity check, doc auto-update, user approval) does NOT run at step level
@@ -311,7 +326,7 @@ Result Log updated in tasks.md.
 Next steps:
 - Run /execute-aa-ma-step again to continue with next task
 - OR run /execute-aa-ma-milestone to execute remaining tasks in this milestone
-- OR commit changes manually when ready: git add . && git commit -m "..."
+- OR push when ready: the step is already committed by `aa_ma_sync`
 ```
 
 **If blocked**:

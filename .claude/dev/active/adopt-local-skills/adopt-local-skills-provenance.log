@@ -20,3 +20,4 @@
 [2026-12-14T17:58:36+00:00] MILESTONE_COMPLETE — Milestone 0: Baseline, backup, ADR draft — approved by Ste (SOFT gate); commits 227eff6b..HEAD on feat/adopt-local-skills-m0; next: Milestone 1 (Dependencies: Milestone 0), Step 1.0 = Ste types /sole-dev-merge
 [2026-12-14T18:52:36Z] Context compacted — Snapshot saved, active step: Sub-step 1.0: Merge M0; create the m1 branch
 [2026-12-14T18:52:36Z] CHECKPOINT — ActiveStep: Sub-step 1.0: Merge M0; create the m1 branch — NextAction: "Resume from active step" — ContextLoaded: REFERENCE,TASKS — TokenUsage: N/A
+[2026-12-14T21:27:14+00:00] STEP COMPLETE — 1.0 — Mode: HITL — performed by Ste typing /sole-dev-merge. PR #112 merged (rebase, CI green), main=origin/main=c0ce5f49, remote branch deleted. feat/adopt-local-skills-m1 created from c0ce5f49; 9c587e6e files the PR #112 review notes (3 MEDIUM, 5 LOW, private-terms helper) in TODOS.md. Dependency advisory: no lines.

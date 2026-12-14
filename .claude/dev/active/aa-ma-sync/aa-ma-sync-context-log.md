@@ -53,3 +53,10 @@
 - Evidence: TESTS_VERIFIED passed=2562; IMPACT_VERIFIED unexplained=0; CRITICAL_PATH_REVIEW data-xform; §6.8 PASS WITH WARNINGS, all 13 warnings fixed in 2.5.
 - Backlog: `-F -` (stdin) unsupported; only hooks/lib installed in this container (live runs used a temp CLAUDE_HOME symlinking the repo hook).
 - Next: Milestone 3 (launcher, step skill, rule, ADR-0029; Gate HARD, Mode HITL, Critical-Path hook-modification), only when Stephen asks.
+
+## [2026-12-14] Milestone 3: README check pins the CLI name, not module file names (§6.8 W3)
+- Plan 3.1 asked tests/test_sync_docs.py to check that README names `sync.py` and `safe_write.py`. README describes `src/aa_ma/` by role ("the gate CLI (aa-ma-gate), plan parsers, …") and names no module file, so the test pins `aa-ma-sync` instead and README gained "the step-sync CLI (aa-ma-sync)".
+- Decided by the lead at 3.1 (Result Log 81398d73); surfaced by the M3 code-reviewer; Stephen chose "fix now" for all M3 findings. plan.md stays as written (historical record).
+
+## [2026-12-14] Step 3.4
+Milestone 3 §6.8 findings fixed in 3.4 (Stephen: fix now). RED ac91e6ca; code in this step's commit.

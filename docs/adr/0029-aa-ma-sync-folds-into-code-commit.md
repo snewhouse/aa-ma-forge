@@ -20,7 +20,8 @@ Should the bookkeeping be a tool, and should it get its own commit?
 - One checked call per sub-step, no hand edits of AA-MA files.
 - The commit that changes code also says, in tasks.md, which step it completed.
 - Every check an agent's `git commit` gets today must still apply.
-- Any failure leaves the repo exactly as it was.
+- A refusal changes nothing; a failure after writing restores what the tool touched, or says
+  plainly when it cannot.
 
 ## Considered Options
 
@@ -64,9 +65,11 @@ historical record, "not part of the sync".
 
 ## Consequences
 
-- Good: about a third fewer commits per plan; Result Logs are written by a tool that checks,
-  through `aa_ma.gate.answer`, that only the named step changed.
-- Good: one refusal path; on any refusal or failure nothing is written and the index is restored.
+- Good: a TDD step takes two commits, not three; Result Logs are written by a tool that checks,
+  through `aa_ma.gate.answer`, that the step now reads COMPLETE, the milestone's pending count fell
+  by exactly that step and the milestone list is unchanged.
+- Good: one refusal path; a refusal writes nothing, and a failure after writing restores the files
+  and index, unless HEAD moved (the commit may have landed): then it restores nothing and says so.
 - Bad: the commit happens outside Claude's Bash tool, so a new Claude-side commit hook would not
   see it unless the tool calls it too, as decision 7 does for the security check.
 - Neutral: milestone boundary entries (§6.7 evidence lines, approval) stay separate commits;

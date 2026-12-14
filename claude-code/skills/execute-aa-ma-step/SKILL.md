@@ -218,8 +218,10 @@ It sets `Status: COMPLETE`, writes the `Result Log:`, appends a `STEP COMPLETE` 
 provenance.log and commits all of it with the staged code and the `[AA-MA Plan]` footer.
 It refuses a step that is unknown or not PENDING / IN_PROGRESS, no staged code (use
 `--aa-ma-only` for a step with none), a half-staged AA-MA file and evidence that forges a
-gate token; on any refusal or failure nothing is written. Read the refusal, fix, re-run.
-- The `--result` text carries **specific evidence** (file paths created, test counts, pass/fail verdicts, IDs generated)
+gate token; on a refusal nothing is written. A failure after writing restores the files and
+index, unless HEAD moved (the commit may have landed: it says so; check `git log`). Read the
+message, fix, re-run.
+- The `--result` text carries **specific evidence** (file paths created, test counts, pass/fail verdicts, IDs generated), never tokens, keys or credentials: it is committed
 - Vague Result Logs are rejected. Bad: "Done." Good: "Created `src/auth/middleware.py` with JWT validation; 3/3 unit tests pass."
 - **Do not proceed to the next step until the current step's Result Log is written and saved to tasks.md.**
 

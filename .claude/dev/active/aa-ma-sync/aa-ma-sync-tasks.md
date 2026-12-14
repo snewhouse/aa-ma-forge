@@ -103,7 +103,7 @@
 - Result Log: Mode: HITL — Proceed. Critical-path review line appended to provenance.log with aa_ma_safe_append, naming the milestone heading, hook-modification, aa-ma-parse.sh and the step skill, with the 3.2 evidence (bats, shellcheck, suites). AA-MA files only: this commit.
 
 ### Sub-step 3.4: Fix the §6.8 review findings (remediation)
-- Status: PENDING
-- Result Log: [pending]
+- Status: COMPLETE
+- Result Log: Mode: HITL — Stephen chose fix now. RED ac91e6ca (5 failing as intended: rollback wording x3, helper count, launcher rc; plus 4 drift pins). Fixed: C1 foundations names all 4 hooks/lib helpers; W1 HEAD-moved exception in step skill, ADR-0029, CHANGELOG; W2 launcher --help probe maps a launch failure to 127 (refusal still 1, usage 2, checked live); W3 recorded in context-log; W4 and W5 pinned by tests; INFO: no secrets in --result, ADR re-check and ratio wording, hostile-repo bats case. test_sync_docs plus budget/lib/rule tests 34 passed; shellcheck clean; Test-Command 2579 passed, 0 failed; bats 731: 722 ok, the same 9 environmental failures by name. Code: this commit.
 - Acceptance Criteria: C1 and W1-W5 in aa-ma-sync-impl-review.md (Milestone 3) fixed test-first, plus the cheap INFOs (no secrets in evidence, hostile-repo case for aa_ma_sync, ADR wording); RED tests committed alone; W3 recorded in context-log; Test-Command rc 0; bats same 9 environmental failures, none new; fences 3 and 4 re-run
 

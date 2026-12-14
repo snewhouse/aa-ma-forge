@@ -77,3 +77,8 @@ _This log will be updated via context compaction as the task progresses._
 - Why: the skill is user-only (disable-model-invocation), so typing it is the ask; the global rule gates only the push to main; `/sole-dev-merge` is GitHub-only, so a refusal pointing to it dead-ends on GitLab repos.
 - New design: `guard-branch.sh` becomes `branch-info.sh` (reports default branch and host: github/gitlab/unknown, dual push URLs). On the default branch the skill commits, then asks once before the push, with a host hint (`/sole-dev-merge` or `gh pr create`; `glab mr create`). The dual-remote advisory from the local command is kept.
 - Out of scope: GitLab support in `/sole-dev-merge` (TODOS.md).
+
+## [2026-12-14] Decision: fix the PR #112 helper findings inside M1
+- PR #112 review (C1 + C2) found 3 MEDIUM and 5 LOW issues in `tests/skills/_private_terms.py`. Two MEDIUMs weaken G1: a skipped private layer still prints `hits=0` exit 0, and the home-path regex misses common forms.
+- M1 is the first milestone to gate promoted skills with the helper, so the fixes come first: RED tests in Step 1.1, the fix in Step 1.2. Contract gains the helper, its tests and TODOS.md (the PR #112 entry is removed when fixed).
+- Exit-code contract after the fix: 0 clean, 1 hits, 2 usage or unreadable input (missing path, non-UTF-8 terms file). A skipped private layer stays exit 0 (CI has no list, by design) but the summary line says `private=skipped`.

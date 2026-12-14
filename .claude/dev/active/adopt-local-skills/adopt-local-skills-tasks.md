@@ -84,6 +84,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Dependencies: Sub-step 1.0
 - Acceptance Criteria:
   - fails with AssertionError (not collection); committed alone
+  - (amended 2026-12-14) also RED tests for the PR #112 helper findings: summary line shows private=active|skipped; home paths with no trailing slash, uppercase, /Users/<u>, /mnt/<d>/Users/<u>; main() prints <private> never the term; indented # comment ignored; missing scan path exits 2; non-UTF-8 terms file fails closed (exit 2); __pycache__/.git skipped; Hit repr hides the term
 - Result Log:
 
 ### Sub-step 1.2: Copy in, genericise, rewrite rigor description, ops-mode inbound
@@ -91,7 +92,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Mode: AFK
 - Dependencies: Sub-step 1.1
 - Acceptance Criteria:
-  - 1.1 GREEN; shingle shared=0; diff -r vs local saved to provenance
+  - 1.1 GREEN (including the helper fixes); shingle shared=0; diff -r vs local saved to provenance
 - Result Log:
 
 ### Sub-step 1.3: Attribution, counts, CHANGELOG, regen, review line

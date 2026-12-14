@@ -37,13 +37,13 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: HITL — Ste: Proceed; ~/.claude/backups/adopt-local-skills-20261214T174754Z.tgz mode 600; tar entries 30 == find files 30 (7 skill dirs + 11 command files); md5: 23/23 source files across the 14 sources match reference.md (0 mismatches)
 
 ### Sub-step 0.3: G1 helper (TDD), local terms file, ADR-0030, triage, commit
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 0.2
 - Acceptance Criteria:
   - test_private_terms_helper.py committed RED alone, then GREEN (5 cases incl. nickname only with nickname=True)
   - the ADR, triage, CONTEXT and G1 criteria of the milestone hold
-- Result Log:
+- Result Log: Mode: HITL — Ste: Proceed with 6 terms; ~/.claude/private-terms.txt mode 600, untracked (git ls-files count 0); RED 64cc7ed7 (ImportError, test committed alone) -> GREEN a0d84ae7 tests/skills/_private_terms.py, test_private_terms_helper.py 5 passed, ruff clean; negative control on 2 local skills: 1 private + 2 nickname hits (private term masked in output); ADR-0030 Proposed, 14 source rows with Kind + 32-hex md5, INDEX row; triage file with Usage counts (method stated), Candidates, Exclusions (reason per row); scan of AA-MA dir + ADR + triage + CONTEXT.md: hits=0
 
 ---
 

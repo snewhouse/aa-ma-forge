@@ -79,13 +79,13 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: HITL — performed by Ste typing /sole-dev-merge. PR #112 merged (rebase, CI green), main=origin/main=c0ce5f49, remote branch deleted. feat/adopt-local-skills-m1 created from c0ce5f49; 9c587e6e files the PR #112 review notes (3 MEDIUM, 5 LOW, private-terms helper) in TODOS.md. Dependency advisory: no lines.
 
 ### Sub-step 1.1: RED — test_adopted_skills.py
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 1.0
 - Acceptance Criteria:
   - fails with AssertionError (not collection); committed alone
   - (amended 2026-12-14) also RED tests for the PR #112 helper findings: summary line shows private=active|skipped; home paths with no trailing slash, uppercase, /Users/<u>, /mnt/<d>/Users/<u>; main() prints <private> never the term; indented # comment ignored; missing scan path exits 2; non-UTF-8 terms file fails closed (exit 2); __pycache__/.git skipped; Hit repr hides the term
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED commit 5769136f (tests only): tests/skills/test_adopted_skills.py (5 checks x [rigor, double-check]) and 9 new helper tests (12 cases). 20 failed / 7 passed: 18 AssertionError, plus 2 that fail with the crash under test (FileNotFoundError for a missing scan path, UnicodeDecodeError for a non-UTF-8 terms file); 0 collection errors.
 
 ### Sub-step 1.2: Copy in, genericise, rewrite rigor description, ops-mode inbound
 - Status: PENDING

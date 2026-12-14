@@ -61,3 +61,8 @@
 - Whether a personal skill shadows a same-name `~/.claude/commands` file (unverified; mitigated by retiring each file right after its PROBE).
 
 _This log will be updated via context compaction as the task progresses._
+
+## [2026-12-14] Milestone 0 complete
+- Approved by Ste (SOFT gate). All 9 criteria verified; fences 1–4 PASS; §6.8 docs-only: 0 CRITICAL, 1 WARNING fixed.
+- Decision: fence 3 runs with `GIT_CONFIG_GLOBAL=/dev/null` (CI-equivalent), because the user's global `core.autocrlf=input` breaks `test_crlf_preserved` on main too. This is environmental, not a forge bug.
+- The private terms list (6 terms) is confirmed by Ste and stored locally, mode 600.

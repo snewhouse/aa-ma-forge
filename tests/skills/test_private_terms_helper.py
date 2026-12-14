@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from ._private_terms import scan
+from ._private_terms import main, scan
 
 
 @pytest.fixture
@@ -67,3 +67,81 @@ def test_nickname_is_flagged_only_when_requested(tmp_path, terms_file) -> None:
     assert scan([tmp_path / "skill"]) == []
     hits = scan([tmp_path / "skill"], nickname=True)
     assert [hit.kind for hit in hits] == ["nickname", "nickname"]
+
+
+# --- PR #112 review findings (adopt-local-skills M1) ---------------------------
+
+
+def test_cli_summary_names_the_private_layer_state(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    f = _write(tmp_path, "SKILL.md", "clean text\n")
+    monkeypatch.setenv("AA_MA_PRIVATE_TERMS", str(tmp_path / "missing.txt"))
+    assert main([str(f)]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "hits=0 private=skipped"
+    terms = tmp_path / "terms.txt"
+    terms.write_text("acmecorp\n", encoding="utf-8")
+    monkeypatch.setenv("AA_MA_PRIVATE_TERMS", str(terms))
+    assert main([str(f)]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "hits=0 private=active"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cd /home/alice",
+        "see /home/Bob/notes",
+        "open /Users/carol/x",
+        "copy /mnt/c/Users/dave/x",
+    ],
+)
+def test_home_path_forms_are_flagged(tmp_path, terms_file, line) -> None:
+    _write(tmp_path, "SKILL.md", line + "\n")
+    assert [h.kind for h in scan([tmp_path / "skill"])] == ["home-path"]
+
+
+def test_placeholder_home_path_is_not_flagged(tmp_path, terms_file) -> None:
+    _write(tmp_path, "SKILL.md", "files live in /home/<user>/.claude\n")
+    assert scan([tmp_path / "skill"]) == []
+
+
+def test_cli_prints_private_hits_redacted(tmp_path, terms_file, capsys) -> None:
+    f = _write(tmp_path, "SKILL.md", "built for acmecorp\n")
+    assert main([str(f)]) == 1
+    out = capsys.readouterr().out
+    assert "<private>" in out and "acmecorp" not in out.lower()
+
+
+def test_hit_repr_hides_a_private_term(tmp_path, terms_file) -> None:
+    _write(tmp_path, "SKILL.md", "built for acmecorp\n")
+    (hit,) = scan([tmp_path / "skill"])
+    assert "acmecorp" not in repr(hit).lower()
+
+
+def test_indented_comment_in_terms_file_is_not_a_term(tmp_path, monkeypatch) -> None:
+    terms = tmp_path / "terms.txt"
+    terms.write_text("  # acme note\nacmecorp\n", encoding="utf-8")
+    monkeypatch.setenv("AA_MA_PRIVATE_TERMS", str(terms))
+    _write(tmp_path, "SKILL.md", "x # acme note y\n")
+    assert scan([tmp_path / "skill"]) == []
+
+
+def test_missing_scan_path_is_a_usage_error(tmp_path, terms_file, capsys) -> None:
+    assert main([str(tmp_path / "typo")]) == 2
+    assert "typo" in capsys.readouterr().err
+
+
+def test_unreadable_terms_file_fails_closed(tmp_path, monkeypatch, capsys) -> None:
+    terms = tmp_path / "terms.txt"
+    terms.write_bytes(b"\xff\xfeacme\n")
+    monkeypatch.setenv("AA_MA_PRIVATE_TERMS", str(terms))
+    f = _write(tmp_path, "SKILL.md", "clean\n")
+    assert main([str(f)]) == 2
+    assert "private-terms:" in capsys.readouterr().err
+
+
+def test_cache_and_dot_dirs_are_not_scanned(tmp_path, terms_file) -> None:
+    _write(tmp_path, "__pycache__/x.md", "acmecorp\n")
+    _write(tmp_path, ".git/y.md", "acmecorp\n")
+    _write(tmp_path, "SKILL.md", "clean\n")
+    assert scan([tmp_path / "skill"]) == []

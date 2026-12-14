@@ -210,7 +210,7 @@ For each sub-step, stage its code, then record and commit in one call:
 . ~/.claude/hooks/lib/aa-ma-parse.sh
 git add -- <the step's files>       # explicit paths only, never the whole tree
 aa_ma_sync <task> <N.M> --result "<evidence>" -m "<conventional commit subject>"
-# --context "<decision>" also appends to context-log.md; -F <file> reads a longer message;
+# --context "<decision>" also appends to context-log.md; -F <file> (or -F - for stdin) reads a longer message;
 # --aa-ma-only commits just the AA-MA files (it refuses when code is staged)
 ```
 

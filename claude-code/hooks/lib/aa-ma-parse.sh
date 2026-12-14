@@ -450,6 +450,7 @@ aa_ma_lint_views() {
 }
 
 # aa_ma_sync <task> <N.M> --result <text> (-m <msg> | -F <file>) [--context <text>] [--aa-ma-only]
+#   -F - reads the message from stdin.
 #   Completes one sub-step and commits it with the staged code (ADR-0029): runs
 #   `aa-ma-sync` from this aa-ma-forge checkout in the caller's working directory,
 #   so the repo it commits to is the caller's. Output and rc are the CLI's own;

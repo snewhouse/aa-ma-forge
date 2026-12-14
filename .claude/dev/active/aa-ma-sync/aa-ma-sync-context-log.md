@@ -72,3 +72,8 @@ Milestone 3 §6.8 findings fixed in 3.4 (Stephen: fix now). RED ac91e6ca; code i
 ## [2026-12-14] Post-M3 scope change: milestone and full-run status values line (Stephen)
 - Stephen: "fix it now, with the test pin". This widens decision 4 (`/execute-aa-ma-milestone` not edited) for one line only: the TASKS block comment in `execute-aa-ma-milestone/references/context-and-todos.md` and `execute-aa-ma-full/references/context-and-goal.md` listed `PENDING | ACTIVE | COMPLETE | BLOCKED`; it now lists the gate's step statuses, with a note that a milestone is ACTIVE while its steps run, as in the step skill.
 - Milestone-level lines (`Status: PENDING` or `Status: ACTIVE` for milestones, HTP ACTIVE → in_progress) are correct and unchanged. Pinned by `test_status_values_line_is_the_gate_step_set` over all three execute skills. RED e535ed8c.
+
+## [2026-12-14] Post-M3 fix: `-F -` reads stdin (Stephen)
+- Stephen: "fix -F - now, with the test pin, park macOS". `aa-ma-sync -F -` read a file named `-` and refused; it now reads stdin as `git commit -F -` does, decoded as UTF-8 like a file. `-` always means stdin, even when a file of that name exists in the cwd. Empty stdin refuses (empty commit message); non-UTF-8 stdin refuses (cannot read -F -); nothing is written on either.
+- Pinned by four tests in test_sync.py and test_msgfile_dash_is_documented_as_stdin (CLI help, step skill, launcher). RED f1754761.
+- Parked: macOS < 12.3 `readlink -f` fallback shared by all launchers. They fail closed (BLOCKED, 127) there today; the fix touches every launcher on the hook-modification path and no current user needs it.

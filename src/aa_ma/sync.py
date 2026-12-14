@@ -275,7 +275,9 @@ def _parser() -> argparse.ArgumentParser:
     message = parser.add_mutually_exclusive_group(required=True)
     message.add_argument("-m", dest="subject", help="commit message")
     message.add_argument(
-        "-F", dest="msgfile", help="read the commit message from a file"
+        "-F",
+        dest="msgfile",
+        help="read the commit message from a file; - reads stdin",
     )
     parser.add_argument(
         "--aa-ma-only",
@@ -374,7 +376,11 @@ def _message(args: argparse.Namespace, task: str) -> str:
     """The commit message with the AA-MA footer as its last line, appended once."""
     if args.msgfile is not None:
         try:
-            text = Path(args.msgfile).read_text(encoding="utf-8")
+            if args.msgfile == "-":
+                # As `git commit -F -`; bytes decoded as UTF-8, the same as a file.
+                text = sys.stdin.buffer.read().decode("utf-8")
+            else:
+                text = Path(args.msgfile).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
             raise SyncRefused(f"cannot read -F {args.msgfile}: {exc}") from exc
     else:

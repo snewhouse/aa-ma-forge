@@ -143,3 +143,12 @@ def test_foundations_names_every_hooks_lib_helper() -> None:
     missing = [h for h in helpers if h not in text]
     assert not missing, f"foundations spec omits {missing}"
     assert "Two further `hooks/lib/` helpers" not in text
+
+
+def test_msgfile_dash_is_documented_as_stdin() -> None:
+    """`-F -` reads stdin: the CLI help, the step skill and the launcher say so."""
+    msgfile = next(a for a in _parser()._actions if "-F" in a.option_strings)
+    assert "stdin" in (msgfile.help or "")
+    for doc in (STEP_SKILL, LAUNCHER):
+        text = doc.read_text(encoding="utf-8")
+        assert "-F -" in text and "stdin" in text, f"{doc.name} omits -F - (stdin)"

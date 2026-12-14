@@ -9,9 +9,11 @@ CLAUDE_HOME points at a temp dir whose security hook is a stub.
 from __future__ import annotations
 
 import glob
+import io
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -194,6 +196,48 @@ def test_footer_already_present_is_kept_once(repo: Path, tmp_path: Path) -> None
     lines = _message(repo).rstrip("\n").splitlines()
     assert lines.count(FOOTER) == 1
     assert lines[-1] == "Co-Authored-By: A <a@example.invalid>"
+
+
+def _stdin(monkeypatch: pytest.MonkeyPatch, data: bytes) -> None:
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(data)))
+
+
+def test_msgfile_dash_reads_stdin(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`-F -` reads the message from stdin, as `git commit -F -` does."""
+    _stage_code(repo)
+    _stdin(monkeypatch, "feat: from stdin\n\nbody \u00e9\n".encode())
+    assert _run(TASK, "1.1", "--result", "r", "-F", "-") == 0
+    lines = _message(repo).rstrip("\n").splitlines()
+    assert lines[0] == "feat: from stdin"
+    assert "body \u00e9" in lines
+    assert lines[-1] == FOOTER
+
+
+def test_msgfile_dash_ignores_a_file_named_dash(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`-` always means stdin, never a file of that name in the cwd."""
+    (repo / "-").write_text("feat: from the file\n")
+    _stage_code(repo)
+    _stdin(monkeypatch, b"feat: from stdin\n")
+    assert _run(TASK, "1.1", "--result", "r", "-F", "-") == 0
+    assert _message(repo).splitlines()[0] == "feat: from stdin"
+
+
+@pytest.mark.parametrize(
+    ("data", "reason"),
+    [(b"", "empty commit message"), (b"\xff\xfe bad\n", "cannot read -F -")],
+)
+def test_msgfile_dash_refuses_empty_or_undecodable_stdin(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    data: bytes,
+    reason: str,
+) -> None:
+    _stage_code(repo)
+    _stdin(monkeypatch, data)
+    _assert_refused(repo, capsys, reason, TASK, "1.1", "--result", "r", "-F", "-")
 
 
 def test_in_progress_step_completes_pending_unchanged(repo: Path) -> None:

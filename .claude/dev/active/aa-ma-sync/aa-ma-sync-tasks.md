@@ -1,0 +1,80 @@
+# aa-ma-sync Tasks (HTP)
+
+## Milestone 1: Python safe-write helper with bash parity
+- Status: PENDING
+- Dependencies: None
+- Gate: SOFT
+- Audit-Profile: full
+- Mode: AFK
+- Complexity: 55%
+- Effort: 0.5 day
+- Acceptance Criteria:
+  - `tests/test_safe_write.py` and `tests/test_safe_write_parity.py` green, ≥ 14 parity cases
+  - `tests/render/test_leaf_contract.py` green after the `.importlinter` edit
+  - `uv run ruff check src tests && uv run ruff format --check src tests` rc 0; Test-Command rc 0
+
+### Sub-step 1.1: RED tests for safe_write, committed alone
+- Status: PENDING
+- Result Log: [pending]
+
+### Sub-step 1.2: Implement safe_write, update .importlinter, regenerate architecture docs
+- Status: PENDING
+- Result Log: [pending]
+
+## Milestone 2: `aa-ma-sync` command
+- Status: PENDING
+- Dependencies: Milestone 1
+- Gate: SOFT
+- Audit-Profile: full
+- Critical-Path: data-xform
+- Mode: AFK
+- Complexity: 72%
+- Effort: 1.25 days
+- Acceptance Criteria:
+  - `tests/test_sync.py` green, every case listed in plan 2.1
+  - `uv run aa-ma-sync --help` rc 0, output starts `usage: aa-ma-sync`
+  - 2.3 live run pass conditions met; ruff rc 0; Test-Command rc 0
+  - CRITICAL_PATH_REVIEW line for this milestone in provenance.log
+
+### Sub-step 2.1: RED tests for sync, committed alone
+- Status: PENDING
+- Result Log: [pending]
+
+### Sub-step 2.2: Implement sync.py, script entry, .importlinter, regen
+- Status: PENDING
+- Result Log: [pending]
+
+### Sub-step 2.3: Live run in a scratch clone (success and hook rejection)
+- Status: PENDING
+- Result Log: [pending]
+
+### Sub-step 2.4: CRITICAL_PATH_REVIEW for data-xform
+- Status: PENDING
+- Result Log: [pending]
+
+## Milestone 3: Launcher, skill, rule and ADR
+- Status: PENDING
+- Dependencies: Milestone 2
+- Gate: HARD
+- Audit-Profile: infra
+- Critical-Path: hook-modification
+- Mode: HITL
+- Complexity: 45%
+- Effort: 0.5 day
+- Acceptance Criteria:
+  - new bats cases and `tests/test_sync_docs.py` green
+  - `tests/test_autoload_budget.py`, `tests/test_lib_resolution.py`, `tests/test_rule_references.py` green; `bats --recursive tests/hooks/` rc 0
+  - `bash scripts/install.sh --dry-run` rc 0; Test-Command rc 0
+  - CRITICAL_PATH_REVIEW line for this milestone; GATE APPROVAL in context-log
+
+### Sub-step 3.1: RED bats and docs tests, committed alone
+- Status: PENDING
+- Result Log: [pending]
+
+### Sub-step 3.2: Launcher, skill, rule, template, docs, ADR-0029
+- Status: PENDING
+- Result Log: [pending]
+
+### Sub-step 3.3: CRITICAL_PATH_REVIEW for hook-modification
+- Status: PENDING
+- Result Log: [pending]

@@ -12,6 +12,12 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - `/execute-aa-ma-step` commits each sub-step through `aa_ma_sync` and no longer suggests `git add .`; it sets steps `IN_PROGRESS`, not `ACTIVE` (the gate refuses `ACTIVE` as a step status). The Sub-Step Sync Rule in `rules/aa-ma.md` names `aa_ma_sync`, and the tasks template lists the six step statuses.
 
+## v0.19.1 (2026-12-14)
+
+### Added
+- `prototype` gains a third branch, `SPIKE.md`, for backend, data and library code: one runnable file in the host language (Python via `uv run --script` with PEP 723 inline dependencies) that answers a feasibility, interface, performance or data question and prints one `VERDICT: YES | NO | INCONCLUSIVE` line. `SKILL.md` routes backend modules there and adds three rules: question, falsifier and time-box before code; prototype code is written in the language it will be lifted into; secrets from the environment and no patient-level data. `SPIKE.md` is a local file, not forked; `LOGIC.md` and `UI.md` stay identical to upstream (ADR-0003 amendment 2026-12-11, #109).
+- CI and pre-commit lint GitHub Actions workflows with zizmor (uv-locked, `--offline`) and actionlint (sha256-verified v1.7.12 binary) (#101).
+
 ## v0.19.0 (2026-12-08)
 
 ### Added

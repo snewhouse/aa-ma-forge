@@ -68,3 +68,7 @@ Milestone 3 §6.8 findings fixed in 3.4 (Stephen: fix now). RED ac91e6ca; code i
 - Decision: APPROVED
 - Evidence: TESTS_VERIFIED passed=2579; IMPACT_VERIFIED changed=21 unexplained=0; CRITICAL_PATH_REVIEW hook-modification; §6.8 infra 1 CRITICAL + 5 WARNING fixed in 4226781c; bats same 9 environmental failures (deviation agreed at 3.2 HITL); rules 20051 bytes.
 - Backlog: milestone/full skills still carry a mixed '# Status values' line (scope decision 4); `-F -` stdin; private `_parser` import in test_sync_docs; macOS readlink -f fallback shared by all launchers.
+
+## [2026-12-14] Post-M3 scope change: milestone and full-run status values line (Stephen)
+- Stephen: "fix it now, with the test pin". This widens decision 4 (`/execute-aa-ma-milestone` not edited) for one line only: the TASKS block comment in `execute-aa-ma-milestone/references/context-and-todos.md` and `execute-aa-ma-full/references/context-and-goal.md` listed `PENDING | ACTIVE | COMPLETE | BLOCKED`; it now lists the gate's step statuses, with a note that a milestone is ACTIVE while its steps run, as in the step skill.
+- Milestone-level lines (`Status: PENDING` or `Status: ACTIVE` for milestones, HTP ACTIVE → in_progress) are correct and unchanged. Pinned by `test_status_values_line_is_the_gate_step_set` over all three execute skills. RED e535ed8c.

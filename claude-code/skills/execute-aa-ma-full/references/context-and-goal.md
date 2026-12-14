@@ -18,7 +18,8 @@
 <TASKS>
 {Read contents of [task-name]-tasks.md}
 # HTP roadmap. Current execution scope: FULL PLAN
-# Status values: PENDING | ACTIVE | COMPLETE | BLOCKED
+# Status values: PENDING | IN_PROGRESS | COMPLETE | BLOCKED | SKIPPED | DEFERRED
+# (steps; a milestone is ACTIVE while its steps run)
 </TASKS>
 
 <CONTEXT_LOG>

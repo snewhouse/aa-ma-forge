@@ -76,7 +76,7 @@ def test_status_values_line_is_the_gate_step_set(doc: Path) -> None:
     """Every execute skill's TASKS block names the step statuses the gate accepts."""
     text = doc.read_text(encoding="utf-8")
     m = re.search(r"^# Status values: (.+)$", text, re.MULTILINE)
-    assert m, "step skill lost its '# Status values:' line"
+    assert m, f"{doc.name} lost its '# Status values:' line"
     assert {v.strip() for v in m.group(1).split("|")} == STEP_STATUSES
 
 

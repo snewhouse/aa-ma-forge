@@ -42,7 +42,7 @@ Slash entry points go from 13 to 21 (8 added).
 - **G1 — Genericise.** No maintainer nickname used as an addressee, no employer, client or project names, no home-directory paths, no private repo paths, no vendor or channel names. An addressee nickname becomes "the user". Rule semantics do not change. The check has two layers, and nothing about the private list is published:
   - **Public layer** (runs everywhere, CI included). The regexes `/home/[a-z0-9_-]+/`, an e-mail pattern, and the addressee nickname `\bSte('s)?\b` are applied to promoted skill dirs only. The nickname is already public in ADR-0019, and the maintainer's full name is public through git authorship, so neither is a private term.
   - **Private layer** (local only). The plaintext terms live in `${AA_MA_PRIVATE_TERMS:-~/.claude/private-terms.txt}`, mode 600, never in git. It holds three groups chosen by Ste on 2026-12-14: former employer and its projects, clients and client projects, and username plus private repo. The check is a case-insensitive substring match. When the file is absent the check skips and writes one stderr line (`private-terms: <path> absent — private layer skipped`), which satisfies the no-silent-failure rule.
-  - One helper, `tests/skills/_private_terms.py`, implements both layers: `scan(paths) -> list[hit]`, plus a `__main__` for ad-hoc runs. M0 uses it on the AA-MA artifacts; M1+ use it in `test_adopted_skills.py`.
+  - One helper, `tests/skills/_private_terms.py`, implements both layers: `scan(paths, *, nickname: bool = False) -> list[hit]`, plus a `__main__` with a `--nickname` flag. The nickname regex runs only when `nickname=True`, i.e. only on promoted skill dirs (`test_adopted_skills.py`). Planning artifacts and ADRs may name the maintainer. M0 runs it without `--nickname`.
   - **No private term may appear in any tracked file, AA-MA artifacts included.**
 - **G2 — Zero dangling, zero new orphans.** Shipped text, including `scripts/`, `tests/` and fixtures, invokes only ON_DISK or DECLARED_EXTERNAL names. A local-only name becomes prose (the ADR-0019 python-quality-gates precedent). Each promoted skill gets a real inbound reference, so `test_orphans_are_the_named_set_and_no_errors` stays pinned to its 4 names.
 - **G3 — Lessons convention (Q8).**
@@ -86,7 +86,7 @@ Slash entry points go from 13 to 21 (8 added).
 - [ ] `docs/research/adopt-local-skills-triage.md` has the headings `## Usage counts`, `## Candidates`, `## Exclusions`, and every exclusion row has a non-empty Reason cell.
 - [ ] The CONTEXT.md **Promotion** entry is committed. `grep -c '^\*\*Promotion\*\*' CONTEXT.md` = 1.
 - [ ] `~/.claude/private-terms.txt` exists with mode `600` (`stat -c %a` = 600) and is outside the repo. `git ls-files | grep -c private-terms` = 0.
-- [ ] `uv run python -I tests/skills/_private_terms.py .claude/dev/active/adopt-local-skills docs/adr/0030-promote-local-skills.md docs/research/adopt-local-skills-triage.md CONTEXT.md` prints `hits=0`, with the private layer active. `tests/skills/test_private_terms_helper.py` covers four cases: a planted public-layer hit, a planted private-layer hit using a temp terms file, absent file → skip plus a stderr line, and a clean file → 0.
+- [ ] `uv run python -I tests/skills/_private_terms.py .claude/dev/active/adopt-local-skills docs/adr/0030-promote-local-skills.md docs/research/adopt-local-skills-triage.md CONTEXT.md` prints `hits=0`, with the private layer active. `tests/skills/test_private_terms_helper.py` covers five cases: a planted public-layer hit, a planted private-layer hit using a temp terms file, absent file → skip plus a stderr line, a clean file → 0, and the nickname found only with `nickname=True`.
 - [ ] The triage file's "Usage counts" section states its method: Skill-tool invocations plus typed `<command-name>` lines across `~/.claude/projects/**/*.jsonl` modified since 2026-06-01. It gives one count per candidate.
 
 **Required Artefacts:** the tarball (mode 600); ADR-0030; the triage file; the CONTEXT.md entry; `tests/skills/_private_terms.py` and its test; the local terms file (outside git).
@@ -375,7 +375,7 @@ Retire (outside repo, Step 3.0): ~/.claude/commands/extract-lessons.md
 ### Milestone 4: M3 live + doc cluster (doc-drift-detection + doc-sync)
 
 - **Goal:** M3 goes live. doc-drift-detection ships: split under the cap, shellcheck-clean, run by pytest, and off the EXTERNAL allowlist. The merged `doc-sync --fix` ships.
-- **Effort:** 5.5 h · **Complexity:** 65% · **Mode:** AFK (4.0, 4.6 HITL) · **Gate:** SOFT
+- **Effort:** 5.5 h · **Complexity:** 65% · **Mode:** AFK (4.0 HITL) · **Gate:** SOFT
 - **Baseline:** N/A — pure local code, no API exercised
 - **Critical-Path:** doc-count-drift
 
@@ -526,6 +526,8 @@ Files:
   Modify  claude-code/skills/aa-ma-execution/SKILL.md
   Modify  claude-code/skills/python-quality-gates/SKILL.md
   Modify  claude-code/skills/doc-drift-detection/SKILL.md
+  Modify  claude-code/skills/doc-drift-detection/CHECK-DEFINITIONS.md
+  Modify  claude-code/skills/doc-drift-detection/references/
   Modify  claude-code/skills/doc-sync/SKILL.md
   Modify  packages/codemem-mcp/src/codemem/draw/surface_allowlist.py
   Modify  tests/skills/test_model_invocation_list.py
@@ -574,7 +576,7 @@ Retire (outside repo, Step 5.0): ~/.claude/commands/{doc-sync,doc-fix}.md
 - **Effort:** 1.2 h · **Complexity:** 30% · **Mode:** HITL · **Gate:** HARD
 - **Baseline:** N/A — pure local code, no API exercised
 - **Critical-Path:** version-pipeline
-- **TDD-Waiver:** tooling-config
+- **TDD-Waiver:** tooling-config  <!-- CHANGELOG/README/VERSION/pyproject edits are written by release.sh itself, not hand-authored -->
 
 **Acceptance Criteria:**
 - [ ] Step 6.0 makes M5 live and retires the commit commands:
@@ -614,7 +616,10 @@ Retire (outside repo, Step 6.0): ~/.claude/commands/{commit-and-push,pre-commit-
 #### Step 6.0: M5 go-live, retire commands, patch local callers (HITL)
 - **Effort:** 0.6 h · **Complexity:** 35% · **Acceptance:** PROBE present; the grep is empty. · **Artefacts:** provenance
 
-#### Step 6.1: Release dry run, review, real run (HITL)
+#### Step 6.1: Merge the m6 branch (HITL)
+- **Effort:** 0.2 h · **Complexity:** 15% · **Acceptance:** Ste types `/sole-dev-merge`; the 6.0 evidence is on origin/main; local main == origin/main. · **Artefacts:** provenance (recorded in the 6.2 plan-signed commit)
+
+#### Step 6.2: Release dry run, review, real run (HITL)
 - **Effort:** 0.6 h · **Complexity:** 30% · **Acceptance:** as the milestone criteria. · **Artefacts:** tag, release
 
 ## Dependencies & Assumptions
@@ -725,6 +730,6 @@ flowchart LR
 ## AA-MA File Mapping
 
 - **tasks.md:** one `## Milestone N` per milestone, `### Sub-step N.M` per step (N.0 = go-live of the previous cluster), Status PENDING.
-- **reference.md:** Sources (14 rows with md5), Count sites, PROBE procedure, test names, G1–G6, branch names.
-- **context-log.md:** grill decisions, approach A, themes, prototype M5, the verification rev-2 changes.
+- **reference.md:** Sources (14 rows with md5), Count sites, PROBE procedure, test names, G1–G7, branch names.
+- **context-log.md:** grill decisions, approach A, themes, prototype M5, the verification rev-3 changes.
 - **provenance.log:** initialization, ENG_STANDARDS_DECLARED, the plan-marker slug.

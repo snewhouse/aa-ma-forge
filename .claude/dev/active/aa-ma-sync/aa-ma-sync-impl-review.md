@@ -150,3 +150,20 @@ figures (no watch needed).
 ## Verdict
 
 BLOCKED pending Stephen's accept/dispute/defer on C1.
+
+## Resolution (sub-step 3.4)
+
+Stephen chose "fix now". RED ac91e6ca, fix 4226781c.
+
+- C1 fixed: foundations spec names all four `hooks/lib` helpers; `test_foundations_names_every_hooks_lib_helper`.
+- W1 fixed: HEAD-moved exception in step skill, ADR-0029 and CHANGELOG; pinned per doc.
+- W2 fixed: launcher probes `--help` on rc 1/2 and returns 127 when the CLI cannot run; bats case
+  with a stub uv; real refusal (1) and usage (2) checked live.
+- W3 recorded in context-log (2026-12-14, README check).
+- W4, W5 pinned: Exports exit codes against `sync.EXIT_*`; every step-status list in the step skill.
+- INFO done: no secrets in `--result`; flag test covers `aa-ma-parse.sh`; hostile-repo case in
+  `test_lib_resolution.bats`; ADR re-check and ratio wording. Not done (accepted): private `_parser`
+  import in the test; macOS `readlink -f` fallback (shared by all launchers, out of scope).
+- Evidence: Test-Command 2579 passed; bats 722/731, the same 9 environmental failures by name.
+
+Verdict after resolution: PASS_WITH_WARNINGS (0 open CRITICAL, 0 open WARNING).

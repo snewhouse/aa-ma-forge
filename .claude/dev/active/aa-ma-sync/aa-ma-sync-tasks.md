@@ -84,6 +84,7 @@
 - Impact-Explained: tests/test_safe_write.py — earlier milestone in this branch window, not M3: Milestone 1 (1d06ccde, a27fdabc); approved at the M1 gate
 - Impact-Explained: tests/test_safe_write_parity.py — earlier milestone in this branch window, not M3: Milestone 1 (1d06ccde, a27fdabc, 8fd7cf65); approved at the M1 gate
 - Impact-Explained: tests/test_sync.py — earlier milestone in this branch window, not M3: Milestone 2 (4b13176f, 5140f384); approved at the M2 gate
+- Impact-Explained: tests/hooks/test_lib_resolution.bats — M3 sub-step 3.4 (ac91e6ca): hostile-repo case for the new aa_ma_sync launcher, asked for by the §6.8 security review; test-only
 - Acceptance Criteria:
   - new bats cases and `tests/test_sync_docs.py` green
   - `tests/test_autoload_budget.py`, `tests/test_lib_resolution.py`, `tests/test_rule_references.py` green; `bats --recursive tests/hooks/` rc 0

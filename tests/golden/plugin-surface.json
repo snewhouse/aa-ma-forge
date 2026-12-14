@@ -901,6 +901,12 @@
    "src": "skill:execute-aa-ma-milestone"
   },
   {
+   "dst": "hook:aa-ma-parse.sh",
+   "kind": "hook",
+   "ref_class": "ON_DISK",
+   "src": "skill:execute-aa-ma-step"
+  },
+  {
    "dst": "skill:aa-ma-plan",
    "kind": "skill",
    "ref_class": "ON_DISK",

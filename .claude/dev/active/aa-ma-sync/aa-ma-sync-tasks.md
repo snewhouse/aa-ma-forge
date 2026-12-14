@@ -53,8 +53,8 @@
 - Result Log: Mode: AFK — auto-dispatched; scratch clone of d5ad2c35 at $SP/sync-live, task `live` built from tests/test_sync.py TASKS_MD, CLAUDE_HOME = temp dir symlinking the repo security-static-check.sh and hooks/lib (only hooks/lib is installed in this container). Run 1: `aa-ma-sync live 1.1 --result "live run one" --context "live context" -m "feat: live run one"` rc 0, stdout "aa-ma-sync: committed accd079d — step 1.1", git show --name-only HEAD = live-code.txt, live_mod.py, live-context-log.md, live-provenance.log, live-tasks.md; porcelain empty after. Extra: a staged bad_mod.py with subprocess shell=True, sync of 1.2 rc 1, real hook printed S602 then "aa-ma-sync: refused: security check blocked the commit"; porcelain, HEAD and task-file sha1s unchanged. Run 2: .git/hooks/pre-commit exits 1, sync of 1.2 rc 3, stderr "live pre-commit: rejected" then "aa-ma-sync: failed: git commit exited 1; .claude/dev/active/live sync files restored"; git status --porcelain, HEAD and task-file sha1s identical before and after. This sub-step is the first synced by aa-ma-sync itself; `-F -` (stdin) is refused as a missing file, noted for the backlog.
 
 ### Sub-step 2.4: CRITICAL_PATH_REVIEW for data-xform
-- Status: PENDING
-- Result Log: [pending]
+- Status: COMPLETE
+- Result Log: Mode: AFK — auto-dispatched; review line appended to provenance by aa_ma_safe_append (milestone-scoped, names src/aa_ma/sync.py); evidence: tests/test_sync.py 69 passed, corpus run 478 of 478 steps edited with 0 problems (424 gate-readable all consistent), 2.3 live runs as specified, five guard mutations each caught. The appended line rides in this commit (decision 5).
 
 ## Milestone 3: Launcher, skill, rule and ADR
 - Status: PENDING

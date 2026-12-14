@@ -5,6 +5,10 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ---
 
+## L-084 (2026-12-14) — I called a real failure environmental because the base I compared against had the same bug
+**Pattern:** M3 made `execute-aa-ma-step/SKILL.md` source `hooks/lib/aa-ma-parse.sh`, a new plugin-surface edge, and I never ran `scripts/regen-generated.sh`. Locally `test_plugin_surface` failed; I filed it with 15 genuinely environmental codemem failures because it also failed on `dedb7b80`. That "base" was my own branch, so it carried the same stale golden. I merged to main (c18de784) and reported CI as queued instead of waiting: Security Scanning failed in codemem smoke and architecture drift. Fixed in 8bf20bd4.
+**Rule:** after any change to `claude-code/` references, imports or calls, run `scripts/regen-generated.sh` and commit the non-stamp diff in the same change. To call a test failure environmental, compare against `origin/main` (or the merge-base), never a commit on your own branch, and name the environmental cause (network host, root, missing binary) for each failure. After pushing main, wait for every workflow on that SHA (L-077) before reporting done.
+
 ## L-083 (2026-12-08) — I pushed a plan archive to main after a filtered test run, and main CI went red
 **Pattern:** after `/archive-aa-ma p1-untrusted-repo-hardening` moved the plan to `.claude/dev/completed/`, I ran `pytest -k 'active or canonical or aa_ma_share or doc'` and pushed. `tests/render/test_phantom_edge.py::test_sigil_bearing_completed_plans_are_the_named_set` pins the set of sigil-bearing completed plans, and the `-k` filter never selected it; main CI failed on the archive commit (cc45c179).
 **Rule:** before pushing anything that adds, moves or removes files the tests read (an archived plan, a renamed skill or reference, a fixture), run the full `uv run pytest`, not a `-k` subset; a keyword filter picks tests by name, not by the files they read. Archiving a plan whose §13 has sigil edges also means naming it in that test.

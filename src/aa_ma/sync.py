@@ -6,7 +6,7 @@ with ``--context``, an entry to ``<task>-context-log.md``), then commits those f
 together with whatever code is already staged, under the AA-MA footer. It never pushes,
 never runs tests and never writes a number it computed (L-071).
 
-Spec: ``.claude/dev/active/aa-ma-sync/aa-ma-sync-plan.md``, Milestone 2. Exit codes:
+Spec: ``.claude/dev/completed/aa-ma-sync/aa-ma-sync-plan.md``, Milestone 2. Exit codes:
 0 committed; 1 refused, nothing changed; 3 failed after writing, the sync files restored
 (unless HEAD moved: then nothing is restored and the message says so); argparse usage
 errors exit 2.

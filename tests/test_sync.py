@@ -1,6 +1,6 @@
 """aa_ma.sync: one call completes a sub-step and commits it with the staged code.
 
-Spec: .claude/dev/active/aa-ma-sync/aa-ma-sync-plan.md, Milestone 2 (Interfaces,
+Spec: .claude/dev/completed/aa-ma-sync/aa-ma-sync-plan.md, Milestone 2 (Interfaces,
 Order in `main`, Global constraints, Review focus 1-5). Every test runs in a throwaway
 git repo with its own identity, no signing, a local hooks dir and a bare `origin`;
 CLAUDE_HOME points at a temp dir whose security hook is a stub.

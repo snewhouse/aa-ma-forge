@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-14 13:12 -->
+<!-- Plan: aa-ma-sync - COMPLETE -->
+<!-- Total Milestones: 3 (M1 safe-write, M2 sync command, M3 launcher/skill/rule/ADR) | Duration: 2026-12-13 to 2026-12-14 -->
+
 # aa-ma-sync Reference
 
 ## Immutable facts and constants

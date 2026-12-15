@@ -115,3 +115,8 @@ _This log will be updated via context compaction as the task progresses._
 - Remap scope: only the 8 Contract citations. `L-054`/`L-060` in sdm.sh, aa-ma-footer.sh and pre-compact-aa-ma.sh cite the forge's own docs/lessons.md and are not touched.
 - EVD map: EVD-01 = L-117 (scan every module), EVD-02 = L-118 (.env.example verified against code), EVD-03 = L-119 (integrator contract doc).
 - The PR #114 MEDIUM (extract-lessons realpath -> `-ef`) is fixed here test-first, with an Impact-Explained line.
+
+## [2026-12-15] Decision: add Milestone 3b — private-terms scan before every push
+- Ste: "have the merge step scan every changed file automatically, so a slip can't reach GitHub". Answers: new M3b in this plan (guards M4–M6 merges); a missing terms list refuses the push unless SDM_PRIVATE_TERMS=none; every hit blocks (terms, home paths, e-mails).
+- Design: the scanner moves to claude-code/skills/sole-dev-merge/scripts/private_terms.py (stdlib) with a --range mode reading added lines, file names and commit messages of every commit being pushed (the M2 leak was in intermediate commits); sdm.sh ship calls it before git push and fails closed on any exit other than 0. Known public-layer false positives (git@host, /home/<user>/, /home/.../) are tested not to fire.
+- M3's go-live moves to Step 3b.0; M4's Step 4.0 becomes the M3b go-live (installed sdm.sh help shows the new ABORT lines).

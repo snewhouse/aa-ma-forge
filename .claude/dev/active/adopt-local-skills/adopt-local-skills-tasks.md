@@ -240,9 +240,70 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 
 ---
 
-## Milestone 4: M3 live + doc cluster (doc-drift-detection + doc-sync)
+## Milestone 3b: M3 live + private-terms scan before every push
 - Status: PENDING
 - Dependencies: Milestone 3
+- Gate: SOFT
+- Audit-Profile: full
+- Critical-Path: hook-modification
+- Mode: AFK
+- Complexity: 60%
+- Effort: 3 h
+- Acceptance Criteria:
+  - PROBE M3 listed=plan-authoring-standards,env-var-drift
+  - scanner at claude-code/skills/sole-dev-merge/scripts/private_terms.py; tests/skills/_private_terms.py re-exports it; helper tests unchanged and passing
+  - --range scans added lines, file names and commit messages of every commit; base lines unread; exit 0/1/2; hits print commit path:line kind with terms masked
+  - git@host remotes and /home/<user>/, /home/.../ placeholders not flagged
+  - sdm.sh ship scans BASE_REF..HEAD before git push: hit -> ABORT, no push; list missing -> ABORT naming SDM_PRIVATE_TERMS=none; none -> private layer skipped with a stderr line; clean -> one stderr line
+  - sdm.sh help lists the new ABORT lines; SKILL.md documents scan, opt-out and remedy
+  - test_private_terms_range.py and ship.bats cases pass; full suite and sdm bats pass
+  - CRITICAL_PATH_REVIEW line for Milestone 3b in provenance
+
+### Sub-step 3b.0: M3 go-live
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - PROBE M3 line
+- Result Log:
+
+### Sub-step 3b.1: RED — range scan and ship cases
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3b.0
+- Acceptance Criteria:
+  - AssertionError / bats failures only; committed alone
+- Result Log:
+
+### Sub-step 3b.2: Move the scanner and add --range
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3b.1
+- Acceptance Criteria:
+  - range tests and existing helper tests pass
+- Result Log:
+
+### Sub-step 3b.3: Wire into sdm.sh ship; docs
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3b.2
+- Acceptance Criteria:
+  - ship.bats passes; shellcheck clean; help lists the ABORT lines
+- Result Log:
+
+### Sub-step 3b.4: Suite, changelog, review line
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3b.3
+- Acceptance Criteria:
+  - full suite + sdm bats pass; CRITICAL_PATH_REVIEW written
+- Result Log:
+
+---
+
+## Milestone 4: M3b live + doc cluster (doc-drift-detection + doc-sync)
+- Status: PENDING
+- Dependencies: Milestone 3b
 - Gate: SOFT
 - Audit-Profile: full
 - Critical-Path: doc-count-drift
@@ -250,7 +311,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 65%
 - Effort: 5.5 h
 - Acceptance Criteria:
-  - PROBE M3 listed=plan-authoring-standards,env-var-drift
+  - LIVE M3b: installed sdm.sh help lists the private-terms ABORT lines
   - doc-drift-detection SKILL.md <= 500 lines; references >100 lines have a TOC; test_doc_drift_split.py passes; assertion count and paths fixed; 'auto-loads every session' count = 0
   - shellcheck on the skill's *.sh exits 0 (SC2038/SC2155/SC2015 fixed in code)
   - test_doc_drift_tier1.py asserts rc 0
@@ -260,12 +321,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - counts 48/18; regen clean; ADOPTED 8; suite no worse than BASELINE
   - CRITICAL_PATH_REVIEW line for Milestone 4 in provenance
 
-### Sub-step 4.0: M3 go-live
+### Sub-step 4.0: M3b go-live
 - Status: PENDING
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
-  - PROBE M3 line
+  - LIVE M3b line
 - Result Log:
 
 ### Sub-step 4.1: RED — ADOPTED + tier1 wrapper + split test

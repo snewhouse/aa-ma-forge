@@ -376,9 +376,74 @@ Retire (outside repo, Step 3.0): ~/.claude/commands/extract-lessons.md
 
 ---
 
-### Milestone 4: M3 live + doc cluster (doc-drift-detection + doc-sync)
+### Milestone 3b: M3 live + private-terms scan before every push
 
-- **Goal:** M3 goes live. doc-drift-detection ships: split under the cap, shellcheck-clean, run by pytest, and off the EXTERNAL allowlist. The merged `doc-sync --fix` ships.
+- **Goal:** M3 goes live. `/sole-dev-merge ship` scans everything it is about to push for private terms, home paths and e-mails, and refuses to push on any hit, so a slip cannot reach the public remote (added 2026-12-15 at Ste's request, after the M2 fixture leak; L-085).
+- **Effort:** 3 h · **Complexity:** 60% · **Mode:** AFK (3b.0 HITL) · **Gate:** SOFT
+- **Baseline:** N/A — local code; the remote is never called by the tests
+- **Critical-Path:** hook-modification
+
+**Acceptance Criteria:**
+- [ ] Step 3b.0: M3 goes live and `PROBE M3 … listed=plan-authoring-standards,env-var-drift` is recorded.
+- [ ] The scanner moves to `claude-code/skills/sole-dev-merge/scripts/private_terms.py` (stdlib only); `tests/skills/_private_terms.py` re-exports it, so every existing helper test passes unchanged.
+- [ ] `private_terms.py --range <base>..<head>` scans, for every commit in the range: each added line (`+` lines of `git log -p`, never `+++` headers), each file name the commits touch, and each commit message. Lines already on `<base>` are never read. Exit 0 clean, 1 hits, 2 usage or git failure. Each hit prints `<commit-short> <path>:<line>: <kind>` with private terms shown as `<private>`.
+- [ ] False positives that must not fire: `git@<host>` SSH remotes, and the `/home/<user>/` and `/home/.../` placeholders.
+- [ ] `sdm.sh ship` runs the scan on `$BASE_REF..HEAD` after its argument checks and before `git push`:
+  - any hit: `ABORT: ship: private-terms scan: <N> hit(s) — <first hit>`, exit 1, nothing pushed, no PR call;
+  - terms file absent: `ABORT: ship: private-terms list not found (<path>); set SDM_PRIVATE_TERMS=none to skip the private layer for this run`, exit 1, nothing pushed;
+  - `SDM_PRIVATE_TERMS=none`: private layer skipped with one stderr line saying so; home-path and e-mail checks still run;
+  - clean: one stderr line `ship: private-terms scan clean (<N> commits)`.
+- [ ] `sdm.sh help` lists the two new ABORT lines; the skill's SKILL.md documents the scan, the opt-out and the rewrite-before-push remedy.
+- [ ] Tests: `tests/skills/test_private_terms_range.py` (pytest, temp git repos) covers a term in an intermediate commit removed later, a term in a file name, a term in a commit message, a pre-existing line on base (not flagged), the two false positives, and exit codes; `tests/commands/sdm/ship.bats` gains cases for hit → ABORT with no push, missing list → ABORT, `SDM_PRIVATE_TERMS=none` → push, clean → push.
+- [ ] A `CRITICAL_PATH_REVIEW — Milestone 3b … — hook-modification: <files>` line is in provenance; the full suite and `bats --recursive tests/commands/sdm` pass.
+
+**Required Artefacts:** the moved scanner with `--range`, the sdm.sh change, its docs, the tests.
+
+**Tests:** test_private_terms_range.py, ship.bats, the existing helper tests.
+
+**Rollback Strategy:** revert the merge and re-run install.sh; the scan is one call in `cmd_ship`.
+
+**Risks:**
+1. A false positive blocks a legitimate push: the opt-out covers the private layer; known public-layer false positives are tested; the ABORT names the hit so it can be fixed or reworded.
+2. The scan is skipped by an unexpected path (no BASE_REF, git error): any scanner exit other than 0 or 1 aborts the push (fail closed).
+3. Someone else's machine has no terms list: the ABORT says exactly how to opt out for one run.
+
+#### Contract
+```text
+Audit-Profile: full
+Critical-Path: hook-modification
+Files:
+  Create  claude-code/skills/sole-dev-merge/scripts/private_terms.py
+  Modify  tests/skills/_private_terms.py                  # re-export shim
+  Modify  claude-code/skills/sole-dev-merge/scripts/sdm.sh
+  Modify  claude-code/skills/sole-dev-merge/SKILL.md
+  Create  tests/skills/test_private_terms_range.py
+  Modify  tests/commands/sdm/ship.bats
+  Modify  CHANGELOG.md
+  Test    tests/skills/test_private_terms_range.py
+  Test    tests/commands/sdm/ship.bats
+```
+
+#### Step 3b.0: M3 go-live (HITL)
+- **Effort:** 0.4 h · **Complexity:** 25% · **Acceptance:** the PROBE M3 line is present. · **Artefacts:** provenance
+
+#### Step 3b.1: RED — range scan and ship cases
+- **Effort:** 0.8 h · **Complexity:** 50% · **Acceptance:** AssertionError / bats failures only; committed alone. · **Artefacts:** tests
+
+#### Step 3b.2: Move the scanner and add `--range`
+- **Effort:** 0.8 h · **Complexity:** 55% · **Acceptance:** range tests and existing helper tests pass. · **Artefacts:** private_terms.py, shim
+
+#### Step 3b.3: Wire it into `sdm.sh ship`; docs
+- **Effort:** 0.6 h · **Complexity:** 55% · **Acceptance:** ship.bats passes; shellcheck clean; help lists the ABORT lines. · **Artefacts:** sdm.sh, SKILL.md
+
+#### Step 3b.4: Suite, changelog, review line
+- **Effort:** 0.4 h · **Complexity:** 30% · **Acceptance:** full suite + sdm bats pass; CRITICAL_PATH_REVIEW written. · **Artefacts:** CHANGELOG, provenance
+
+---
+
+### Milestone 4: M3b live + doc cluster (doc-drift-detection + doc-sync)
+
+- **Goal:** M3b goes live (amended 2026-12-15). doc-drift-detection ships: split under the cap, shellcheck-clean, run by pytest, and off the EXTERNAL allowlist. The merged `doc-sync --fix` ships.
 - **Effort:** 5.5 h · **Complexity:** 65% · **Mode:** AFK (4.0 HITL) · **Gate:** SOFT
 - **Baseline:** N/A — pure local code, no API exercised
 - **Critical-Path:** doc-count-drift
@@ -445,8 +510,8 @@ Files:
   Test    tests/skills/test_doc_drift_split.py
 ```
 
-#### Step 4.0: M3 go-live (HITL)
-- **Effort:** 0.4 h · **Complexity:** 25% · **Acceptance:** the PROBE line is present. · **Artefacts:** provenance
+#### Step 4.0: M3b go-live (HITL)
+- **Effort:** 0.4 h · **Complexity:** 25% · **Acceptance:** `readlink -f ~/.claude/skills/sole-dev-merge` resolves into the plugin worktree, and the installed `sdm.sh help` lists the private-terms ABORT lines; recorded as `LIVE M3b …` in provenance. · **Artefacts:** provenance
 
 #### Step 4.1: RED — ADOPTED + tier1 wrapper + split test
 - **Effort:** 0.5 h · **Complexity:** 35% · **Acceptance:** AssertionError failures only; committed alone. · **Artefacts:** tests
@@ -677,6 +742,9 @@ flowchart LR
   PVdir["claude-code/skills/plan-verification/"] -->|will point to| PAS["claude-code/skills/plan-authoring-standards/SKILL.md (new)"]
   GCS["claude-code/skills/goal-condition-synthesis/SKILL.md"] -->|will cite| PAS
   VP["claude-code/skills/verify-plan/SKILL.md"] -->|will cite| PAS
+  SDM["claude-code/skills/sole-dev-merge/scripts/sdm.sh"] -->|will scan before push with| PT["claude-code/skills/sole-dev-merge/scripts/private_terms.py (new)"]
+  PTS["tests/skills/_private_terms.py"] -->|will re-export| PT
+  SDMS["claude-code/skills/sole-dev-merge/SKILL.md"] -->|documents| SDM
   UC["claude-code/skills/understand-codebase/references/PLAYBOOK-CONTRIBUTE.md"] -->|will cite| PAS
   PQG["claude-code/skills/python-quality-gates/SKILL.md"] -->|will name| EVD["claude-code/skills/env-var-drift/SKILL.md (new)"]
   PQG -->|will name| CP["claude-code/skills/commit-and-push/SKILL.md (new)"]

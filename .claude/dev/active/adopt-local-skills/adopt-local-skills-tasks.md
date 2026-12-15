@@ -416,12 +416,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: HITL — prototype f453c929 on prototype/commit-and-push-detect: both scripts meet the contract on all fixtures and edge cases; shellcheck clean. Overlap finding → Ste: SKILL.md runs the first detected kind only; verdict-changes-plan: NO.
 
 ### Sub-step 6.2: RED — bats, EXPECTED, ADOPTED
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 6.1
 - Acceptance Criteria:
   - fails for the missing scripts and skills; committed alone
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED committed alone: bats 14/14 fail (scripts and SKILL.md absent); pytest 18 fail (ADOPTED 11, USER_INVOKED commit-and-push, EXPECTED 4 / docstring Four, commit-and-push/git-status-smart/please-proceed/aa-ma-execution checks). Fixture e-mail built at runtime (L-085); private-terms scan 0 hits.
 
 ### Sub-step 6.3: Build commit-and-push (scripts + SKILL.md)
 - Status: PENDING

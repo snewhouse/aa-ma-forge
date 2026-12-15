@@ -1,10 +1,10 @@
 """Which skills the model may not invoke on its own (code-conventions-impact D9 revised).
 
-Three with outward effects carry ``disable-model-invocation: true``: publishing a link, and
-the two that commit, tag and push without a per-step gate (execute-aa-ma-full, archive-aa-ma;
-§6.8 security review). sole-dev-merge sets it ``false`` explicitly (ADR-0020 amendment,
-2026-12-15): the model may run it, and ``sdm.sh`` keeps its own gates. Every other skill stays
-model-invocable, so ``/execute-aa-ma-full`` can delegate to ``/execute-aa-ma-milestone``.
+Four with outward effects carry ``disable-model-invocation: true``: publishing a link,
+commit-and-push (commits and pushes), and the two that commit, tag and push without a
+per-step gate (execute-aa-ma-full, archive-aa-ma; §6.8 security review). sole-dev-merge
+sets it ``false`` explicitly (ADR-0020 amendment, 2026-12-15): the model may run it, and
+``sdm.sh`` keeps its own gates. Every other skill stays model-invocable, so ``/execute-aa-ma-full`` can delegate to ``/execute-aa-ma-milestone``.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from ._helpers import SKILLS_DIR, split_frontmatter
 
-EXPECTED = {"aa-ma-share", "execute-aa-ma-full", "archive-aa-ma"}
+EXPECTED = {"aa-ma-share", "commit-and-push", "execute-aa-ma-full", "archive-aa-ma"}
 
 
 def _frontmatter(path: Path) -> dict:

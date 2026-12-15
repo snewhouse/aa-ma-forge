@@ -26,7 +26,14 @@ ADOPTED = [
     "env-var-drift",
     "doc-drift-detection",
     "doc-sync",
+    "commit-and-push",
+    "git-status-smart",
+    "please-proceed",
 ]
+
+# User-invoked (it commits and pushes): carries the flag and a human-facing description.
+USER_INVOKED = {"commit-and-push"}
+MODEL_INVOKED = [n for n in ADOPTED if n not in USER_INVOKED]
 
 
 @pytest.fixture(scope="module")
@@ -63,12 +70,12 @@ def test_every_reference_resolves(name: str, surface) -> None:
     assert dangling == []
 
 
-@pytest.mark.parametrize("name", ADOPTED)
+@pytest.mark.parametrize("name", MODEL_INVOKED)
 def test_description_says_when_to_use_it(name: str) -> None:
     assert "use when" in _frontmatter(name)["description"].lower()
 
 
-@pytest.mark.parametrize("name", ADOPTED)
+@pytest.mark.parametrize("name", MODEL_INVOKED)
 def test_model_invocation_flag_is_absent(name: str) -> None:
     assert "disable-model-invocation" not in _frontmatter(name)
 
@@ -84,3 +91,46 @@ def test_doc_sync_fixes_only_with_the_flag_and_never_stubs_or_stages_all() -> No
     text = path.read_text(encoding="utf-8")
     assert "--fix" in text
     assert DOC_SYNC_FORBIDDEN.findall(text) == []
+
+
+def _skill_text(name: str) -> str:
+    path = SKILLS_DIR / name / "SKILL.md"
+    assert path.is_file(), f"{path}: not promoted yet"
+    return path.read_text(encoding="utf-8")
+
+
+# M6: commit-and-push stages by name, pushes one way only, and takes its footer from the
+# shared helper, resolved skill-relative first and checked before sourcing.
+def test_commit_and_push_staging_push_and_footer() -> None:
+    text = _skill_text("commit-and-push")
+    assert re.findall(r"git add (-A|\.)", text) == []
+    pushes = re.findall(r"git push[^`\n]*", text)
+    assert pushes, "names no push"
+    assert {p.strip() for p in pushes} == {"git push -u origin HEAD"}, pushes
+    assert "emit_aa_ma_footer" in text
+    assert "# resolve-footer-helper" in text
+    assert "../../hooks/lib/aa-ma-footer.sh" in text
+    assert "[[ -r" in text
+    assert "Doc-Check-Skip" not in text and "Code-Review-Skip" not in text
+    assert "/git-status-smart" in text
+    assert "first kind" in text  # 6.1 verdict: run only the first detected kind
+
+
+def test_git_status_smart_names_no_package_paths() -> None:
+    assert re.findall(r"\bsrc/[A-Za-z_]", _skill_text("git-status-smart")) == []
+
+
+def test_please_proceed_is_slim() -> None:
+    text = _skill_text("please-proceed")
+    h2 = re.findall(r"^## (.+?)\s*$", text, re.MULTILINE)
+    assert h2 == ["Execution loop", "Completion protocol"]
+    assert len(text.splitlines()) <= 150
+    assert "rules/aa-ma.md" in text and "coding-standards.md" in text
+    assert re.findall(r"git (add|push)", text) == []
+    assert not re.search(r"/execute-aa-ma-(\*|\s|$)", text, re.MULTILINE)
+
+
+def test_aa_ma_execution_names_please_proceed() -> None:
+    text = _skill_text("aa-ma-execution")
+    assert "/please-proceed" in text
+    assert "please_proceed" not in text

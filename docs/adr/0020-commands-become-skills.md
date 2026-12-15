@@ -53,11 +53,12 @@ uninstalled and reinstalled one converted command into a fake `HOME`, and an iso
 - **Invocation (D9 revised).** Four skills carry `disable-model-invocation: true`:
   - `sole-dev-merge` (merges to main; until 2026-12-15, see the amendment below);
   - `aa-ma-share` (publishes a link);
+  - `commit-and-push` (commits and pushes; added by adopt-local-skills M6, ADR-0030);
   - `execute-aa-ma-full` and `archive-aa-ma`, which commit, tag and push with no per-step gate
     (added after the §6.8 security review).
 
   **Amended 2026-12-15:** `sole-dev-merge` now sets `disable-model-invocation: false`, at the
-  maintainer's request, so the model can run it; three skills keep the flag. `sdm.sh` keeps its
+  maintainer's request, so the model can run it. With `commit-and-push` (M6), four skills carry the flag. `sdm.sh` keeps its
   content and CI gates (private-terms scan, CI green, `--match-head-commit`), but none of them
   checks consent: that rests on the description, which says to run it only when the user asks
   to merge.

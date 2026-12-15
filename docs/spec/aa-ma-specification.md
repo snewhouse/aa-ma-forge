@@ -482,7 +482,7 @@ feat(api): add rate limiting middleware
 
 **Applies To:**
 - All AA-MA execution commits (`/execute-aa-ma-milestone`, `/execute-aa-ma-full`)
-- All general commits while a plan is active (`/commit-and-push`, `/pre-commit-*`)
+- All general commits while a plan is active (`/commit-and-push`, which takes the footer from `aa-ma-footer.sh`)
 - Manual commits during plan execution
 
 ---

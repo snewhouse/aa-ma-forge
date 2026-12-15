@@ -1,6 +1,6 @@
 # Documentation Drift Checks
 
-Automated detection and enforcement rules for documentation freshness. Read on demand by `Skill(doc-drift-detection)`; it defines the checks that `/doc-sync` (and `/doc-sync --fix`), commit workflows and the project's release script run.
+Automated detection and enforcement rules for documentation freshness. Read on demand by `Skill(doc-drift-detection)`; it defines the checks that `/doc-sync` (and `/doc-sync --fix`), `/commit-and-push --full` and the project's release script run.
 
 ## Check Categories
 
@@ -154,7 +154,7 @@ The bash is in `references/detection-procedure.md`, Step 7.
 **Detection:**
 The bash is in `references/detection-procedure.md`, Step 8.
 
-**Severity:** WARNING when advisory, CRITICAL when blocking (in a full pre-commit gate and release workflows).
+**Severity:** WARNING when advisory, CRITICAL when blocking (in `/commit-and-push --full` and release workflows).
 
 **Auto-Fix:** Not auto-fixable. Report stale files and suggest sync.
 
@@ -176,9 +176,9 @@ The bash is in `references/detection-procedure.md`, Step 8.
 
 | Caller | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Tier 6 | Tier 7 | AA-MA |
 |--------|:------:|:------:|:------:|:------:|:------:|:------:|:------:|:-----:|
-| Repository status check | Report | Report | Report | Skip | Skip | Skip | Report | Report |
-| Commit workflow (quick) | Advisory | Advisory | Skip | Skip | Skip | Advisory | Advisory | Advisory |
-| Commit workflow (full pre-commit) | **Block** | **Block** | Advisory | Advisory | Skip | Advisory | **Block** | **Block** |
+| `/git-status-smart` (signals only, points to `/doc-sync`) | Report | Report | Skip | Skip | Skip | Report | Skip | Report |
+| `/commit-and-push --quick` | Skip | Skip | Skip | Skip | Skip | Skip | Skip | Skip |
+| `/commit-and-push --full` (quick mode) | **Block** | **Block** | Skip | Skip | Skip | Skip | Skip | **Block** |
 | The project's release script | **Block** | **Block** | **Block** | **Block** | **Block** | **Block** | **Block** | **Block** |
 | `/doc-sync` | Report | Report | Report | Report | Report | Report | Report | Report |
 | `/doc-sync --fix` | Fix | Report | Report | Report | Report | Report | Fix | Report |
@@ -202,7 +202,7 @@ skip-doc-check: [reason]
 **Rules for skip overrides:**
 1. The reason MUST be non-empty. Blank reasons are rejected.
 2. The skip is logged to the commit message body as: `Doc-Check-Skip: [reason]`
-3. Skips are allowed in commit workflows.
+3. Skips are allowed in commit workflows. `/commit-and-push` does not write the footer: the user's go-ahead is enough, and nothing is added to the message.
 4. Skips are NOT allowed in the project's release script (a release must have clean docs).
 5. If the same check is skipped 3+ times across commits, flag it as a systemic issue.
 

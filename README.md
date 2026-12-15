@@ -213,7 +213,7 @@ Moves completed artefacts to `.claude/dev/completed/` for future reference.
 
 ### All slash commands
 
-Each is a skill in `claude-code/skills/<name>/` (ADR-0020); type `/name` to run it. `/aa-ma-share`, `/execute-aa-ma-full` and `/archive-aa-ma` run only when you type them; the rest the model may also start when your request matches (`/sole-dev-merge` only when you ask to merge).
+Each is a skill in `claude-code/skills/<name>/` (ADR-0020); type `/name` to run it. `/aa-ma-share`, `/commit-and-push`, `/execute-aa-ma-full` and `/archive-aa-ma` run only when you type them; the rest the model may also start when your request matches (`/sole-dev-merge` only when you ask to merge).
 
 - `/aa-ma-plan` — Brainstorm and create a structured plan with all five artefact files
 - `/execute-aa-ma-milestone` — Execute the current milestone with strict validation and auto-commit *(recommended)*
@@ -233,6 +233,9 @@ Each is a skill in `claude-code/skills/<name>/` (ADR-0020); type `/name` to run 
 - `/session-handover` — Write, resume or archive a handover doc so work continues in a fresh session
 - `/extract-lessons` — Turn the session's corrections and discoveries into approved lessons
 - `/doc-sync` — Report documentation drift (versions, CHANGELOG, README, CLAUDE.md, ADR index, counts, AA-MA sync); `--fix` repairs the mechanical items after approval
+- `/commit-and-push` — Run the repo's own checks (`--quick` format and lint, `--full` adds typecheck, tests and the doc gate), commit the named files with the AA-MA footer and push the branch
+- `/git-status-smart` — Read-only summary of what changed, by type and risk, with the commit workflow to run next
+- `/please-proceed` — Continue ad-hoc work outside a plan; hands tracked work to the AA-MA execution skills
 
 ### Skills
 
@@ -277,6 +280,9 @@ Skills are reusable procedures that plug into the planning and execution workflo
 | `env-var-drift` | Env vars in Python code and `.env.example` kept in step (promoted — ADR-0030) |
 | `doc-drift-detection` | Detects documentation drift across versions, CHANGELOG, README, CLAUDE.md, ADR indexes, counts and AA-MA sync; detection only (promoted — ADR-0030) |
 | `doc-sync` | Runs the drift checks as one report; `--fix` repairs version strings and `.env.example` after approval (promoted — ADR-0030) |
+| `commit-and-push` | Detects the repo's checks, commits named files with the AA-MA footer, pushes the branch; replaces pre-commit-quick and pre-commit-full (promoted — ADR-0030) |
+| `git-status-smart` | Read-only change summary and next-workflow recommendation (promoted — ADR-0030) |
+| `please-proceed` | Ad-hoc continuation under the house rules, ending each phase with tests and a commit (promoted — ADR-0030) |
 
 Start with the [quick reference](docs/spec/aa-ma-quick-reference.md) for a five-minute overview. The [team guide](docs/spec/aa-ma-team-guide.md) covers the full workflow in detail (originally written for internal use, so some model references may be dated). To see what the five files look like in practice, check [examples/aa-ma-team-guide/](examples/aa-ma-team-guide/).
 

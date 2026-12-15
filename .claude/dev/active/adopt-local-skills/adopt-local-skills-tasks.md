@@ -186,6 +186,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Impact-Explained: docs/lessons.md — Ste approved (2026-12-15): L-057 reworded to drop a former employer's name (G1); history unchanged
 - Impact-Explained: claude-code/skills/extract-lessons/SKILL.md — PR #114 review MEDIUM fixed test-first (realpath -> -ef; RED b824faf2)
 - Impact-Explained: tests/skills/test_extract_lessons_resolution.py — RED case for that fix
+- Impact-Explained: claude-code/skills/session-handover/SKILL.md — co-change partner of extract-lessons (both added in M2); the -ef fix is local to extract-lessons' resolve block, and session-handover has no counterpart code, so it needs no change
 - Impact-Explained: docs/adr/0030-promote-local-skills.md — rows 5 and 6 (plan-authoring-standards, env-var-drift) were written in M0; ADR status moves to Accepted at M6
 - Acceptance Criteria:
   - PROBE M2 listed=session-handover,extract-lessons; commands/extract-lessons.md deleted after md5 match

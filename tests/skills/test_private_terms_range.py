@@ -23,10 +23,10 @@ SCRIPT = (
 )
 HOME_PATH = "/ho" + "me/alice/notes"  # built, so this file holds no literal home path
 EMAIL = "bob" + "@" + "example.org"
-HIT_RE = re.compile(r"^[0-9a-f]{7,40} \S.*: (private|home-path|email|lfs)$")
+HIT_RE = re.compile(r"^[0-9a-f]{7,40} \S.*: (private|home-path|email|lfs|binary)$")
 
 
-def _git(repo: Path, *args: str, **extra: str) -> str:
+def _git(repo: Path, *args: str, input_text: str | None = None, **extra: str) -> str:
     env = {
         **os.environ,
         "GIT_CONFIG_GLOBAL": os.devnull,  # why: no user hooks, signing or aliases
@@ -38,7 +38,13 @@ def _git(repo: Path, *args: str, **extra: str) -> str:
         **extra,
     }
     return subprocess.run(
-        ["git", *args], cwd=repo, env=env, check=True, capture_output=True, text=True
+        ["git", *args],
+        cwd=repo,
+        env=env,
+        input=input_text,
+        check=True,
+        capture_output=True,
+        text=True,
     ).stdout.strip()
 
 
@@ -221,14 +227,14 @@ def test_empty_terms_env_means_the_default_list(repo, tmp_path, monkeypatch) -> 
     assert res.stdout.splitlines()[-1] == "hits=1 commits=1 private=active"
 
 
-def _remote(repo: Path, tmp_path: Path, name: str) -> Path:
+def _remote(tmp_path: Path, name: str) -> Path:
     bare = tmp_path / f"{name}.git"
     _git(tmp_path, "init", "-q", "--bare", str(bare))
     return bare
 
 
 def test_unpushed_excludes_only_what_the_remote_holds(repo, tmp_path) -> None:
-    bare = _remote(repo, tmp_path, "pub")
+    bare = _remote(tmp_path, "pub")
     _git(repo, "remote", "add", "origin", str(bare))
     _git(repo, "push", "-q", "origin", "base")
     sha = _commit(repo, "feat: x", {"b.txt": "acmecorp again\n"})
@@ -246,12 +252,12 @@ def test_unpushed_after_origin_is_repointed_reads_the_whole_history(
     repo, tmp_path
 ) -> None:
     # Open-sourcing a private repo: the old remote's refs must not count as public.
-    priv = _remote(repo, tmp_path, "priv")
+    priv = _remote(tmp_path, "priv")
     _git(repo, "remote", "add", "origin", str(priv))
     _commit(repo, "feat: x", {"b.txt": "acmecorp again\n"})
     _git(repo, "push", "-q", "origin", "base", "feature")
     _git(repo, "fetch", "-q", "origin")
-    _git(repo, "remote", "set-url", "origin", str(_remote(repo, tmp_path, "pub")))
+    _git(repo, "remote", "set-url", "origin", str(_remote(tmp_path, "pub")))
     res = _scan(repo, "--unpushed", "origin")
     assert res.returncode == 1
     assert res.stdout.splitlines()[-1] == "hits=2 commits=2 private=active"
@@ -286,7 +292,8 @@ def test_binary_and_no_diff_files_are_read(repo) -> None:
             "data.csv": b"acmecorp\x00blob\n",
         },
     )
-    res = _scan(repo, "--range", "base..HEAD")
+    # --allow-binary: the text inside is still read; see the binary-hit tests below
+    res = _scan(repo, "--range", "base..HEAD", "--allow-binary")
     assert res.returncode == 1
     assert sorted(h.split(" ", 1)[1] for h in _hits(res.stdout)) == [
         "data.csv:1: private",
@@ -296,20 +303,31 @@ def test_binary_and_no_diff_files_are_read(repo) -> None:
 
 def test_utf16_text_is_matched(repo) -> None:
     _commit(repo, "feat: u16", {"u16.txt": "built for acmecorp\n".encode("utf-16")})
-    res = _scan(repo, "--range", "base..HEAD")
+    res = _scan(repo, "--range", "base..HEAD", "--allow-binary")
     assert res.returncode == 1
     assert [h.rsplit(": ", 1)[1] for h in _hits(res.stdout)] == ["private"]
 
 
+LFS_OID = "oid sha256:" + "0" * 64
+
+
 def test_an_added_lfs_pointer_is_a_hit(repo) -> None:
-    pointer = (
-        "version https://git-lfs.github.com/spec/v1\n"
-        "oid sha256:" + "0" * 64 + "\nsize 12\n"
-    )
+    pointer = f"version https://git-lfs.github.com/spec/v1\n{LFS_OID}\nsize 12\n"
     _commit(repo, "feat: lfs", {"big.bin": pointer})
     res = _scan(repo, "--range", "base..HEAD")
     assert res.returncode == 1
-    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == ["big.bin:1: lfs"]
+    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == ["big.bin:2: lfs"]
+
+
+def test_a_changed_lfs_pointer_is_a_hit(repo) -> None:
+    head = "version https://git-lfs.github.com/spec/v1\n"
+    _git(repo, "checkout", "-q", "base")
+    _commit(repo, "lfs", {"big.bin": f"{head}{LFS_OID}\nsize 12\n"})
+    _git(repo, "checkout", "-q", "-B", "feature")
+    _commit(repo, "lfs v2", {"big.bin": f"{head}oid sha256:{'1' * 64}\nsize 13\n"})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1
+    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == ["big.bin:2: lfs"]
 
 
 def test_identity_is_checked_by_the_private_layer_only(repo) -> None:
@@ -344,3 +362,44 @@ def test_path_mode_no_private_skips_only_the_private_layer(repo, tmp_path) -> No
     assert res.returncode == 1
     assert res.stdout.splitlines()[-1] == "hits=1 private=skipped"
     assert ": home-path: " in res.stdout
+
+
+# --- M4 §6.8 re-run: what the first round of fixes still missed -----------------
+
+
+@pytest.mark.parametrize("encoding", ["latin-1", "utf-16"])
+def test_path_mode_reads_text_that_is_not_utf8(repo, tmp_path, encoding) -> None:
+    body = tmp_path / "body.md"
+    body.write_bytes(f"Caf\u00e9 for acmecorp at {HOME_PATH}\n".encode(encoding))
+    res = _scan(repo, str(body))
+    assert res.returncode == 1, res.stderr
+    assert sorted(ln.split(": ")[1] for ln in res.stdout.splitlines()[:-1]) == [
+        "home-path",
+        "private",
+    ]
+
+
+def test_an_added_binary_file_is_a_hit_unless_allowed(repo) -> None:
+    sha = _commit(repo, "feat: img", {"img.png": b"\x89PNG\r\n\x1a\n\x00\x00clean"})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1
+    (hit,) = _hits(res.stdout)
+    shown, rest = hit.split(" ", 1)
+    assert sha.startswith(shown) and rest == "img.png:name: binary"
+    assert _scan(repo, "--range", "base..HEAD", "--allow-binary").returncode == 0
+
+
+def test_deleting_a_binary_file_is_not_a_hit(repo) -> None:
+    _git(repo, "checkout", "-q", "base")
+    _commit(repo, "img", {"img.png": b"\x00\x01clean"})
+    _git(repo, "checkout", "-q", "-B", "feature")
+    _commit(repo, "drop img", {"img.png": None})
+    assert _scan(repo, "--range", "base..HEAD").returncode == 0
+
+
+def test_replace_refs_cannot_hide_content(repo) -> None:
+    _commit(repo, "feat: x", {"b.txt": "acmecorp\n"})
+    leaky = _git(repo, "rev-parse", "HEAD:b.txt")
+    clean = _git(repo, "hash-object", "-w", "--stdin", input_text="clean\n")
+    _git(repo, "replace", leaky, clean)
+    assert _scan(repo, "--range", "base..HEAD").returncode == 1

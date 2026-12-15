@@ -913,3 +913,47 @@ commit_text() { echo "$1" > scan.txt; git add scan.txt; mkcommit "${2:-feat: sca
     [ "$(forge_feature)" = "$(git rev-parse HEAD)" ]
     [ -z "$(git --git-dir="$FORGE" for-each-ref refs/tags)" ]
 }
+
+# ---------------------------------------------------------------------------
+# new: M4 §6.8 re-run — non-UTF-8 PR body, binaries, submodules
+# ---------------------------------------------------------------------------
+
+@test "new: --notes that is not UTF-8 (latin-1) → PR body still scanned, ABORT, no PR call (security re-review)" {
+    printf 'Caf\xe9 for acmecorp\n' > "$BATS_TEST_TMPDIR/notes.md"
+    ship --notes "$BATS_TEST_TMPDIR/notes.md"
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan of the PR body: 1 hit(s) — "*": private: <private>" ]]
+    assert_no_push
+    [ "$(gh_calls 'pr')" -eq 0 ]
+}
+
+@test "new: an added binary file → ABORT kind binary; SDM_ALLOW_BINARY=1 → pushed (security re-review)" {
+    printf '\x89PNG\r\n\x1a\n\x00\x00' > img.png; git add img.png; mkcommit "feat: image"
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan: 1 hit(s) — "*"img.png:name: binary" ]]
+    assert_no_push
+    SDM_ALLOW_BINARY=1 ship
+    [ "$status" -eq 0 ]
+    [[ "$stderr" == *"SDM_ALLOW_BINARY=1"* ]]
+    [ "$(forge_feature)" = "$(git rev-parse HEAD)" ]
+}
+
+@test "new: push.recurseSubmodules=on-demand → a submodule's unpushed commit is not pushed (security re-review)" {
+    export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_1=protocol.file.allow GIT_CONFIG_VALUE_1=always
+    local e="t""@t.invalid"   # why: built, so this file holds no literal e-mail (the push scan reads it)
+    export GIT_AUTHOR_NAME=T GIT_AUTHOR_EMAIL="$e" GIT_COMMITTER_NAME=T GIT_COMMITTER_EMAIL="$e"
+    local subforge="$BATS_TEST_TMPDIR/forge/test/sub.git" subwork="$BATS_TEST_TMPDIR/subwork"
+    git init -q --bare -b main "$subforge"
+    git init -q -b main "$subwork"
+    (cd "$subwork" && echo s > s.txt && git add s.txt && mkcommit "sub init" \
+        && git remote add origin https://github.com/test/sub.git && git push -q origin main)
+    git submodule add -q https://github.com/test/sub.git sub
+    # why: on-demand pushes HEAD in the submodule, so it publishes only from a same-named branch
+    (cd sub && git checkout -q -b feature && echo more > m.txt && git add m.txt && mkcommit "sub: unpushed")
+    git add sub .gitmodules; mkcommit "feat: bump sub"
+    git config push.recurseSubmodules on-demand
+    ship
+    [ "$status" -eq 0 ]
+    [ -z "$(git --git-dir="$subforge" for-each-ref refs/heads/feature)" ]
+}

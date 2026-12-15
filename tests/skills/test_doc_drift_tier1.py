@@ -124,3 +124,196 @@ def test_skip_analyzer_flags_a_reason_skipped_three_times(tmp_path: Path) -> Non
     assert report["total"] == 4
     assert {"count": 3, "reason": "flaky"} in report["by_reason"]
     assert report["systemic_issues"] == [{"count": 3, "reason": "flaky"}]
+
+
+# --- The shipped procedure, run as written (M5 §6.8) ------------------------------------
+# test_tier1.sh carries its own copy of the resolver and regex, so the procedure could rot
+# while the driver stayed green: the `grep -c … || echo 0` bug did. These tests cut the
+# ```bash blocks out of references/detection-procedure.md and run them on scratch repos.
+
+PROCEDURE = SKILL_DIR / "references" / "detection-procedure.md"
+CHECK_DEFS = SKILL_DIR / "CHECK-DEFINITIONS.md"
+BASH_BLOCK_RE = re.compile(r"```bash\n(.*?)```", re.DOTALL)
+
+
+def _step_blocks(step: int) -> list[str]:
+    assert PROCEDURE.is_file(), f"{PROCEDURE}: not promoted yet"
+    text = PROCEDURE.read_text(encoding="utf-8")
+    m = re.search(rf"^## Step {step}:.*?(?=^## Step |\Z)", text, re.M | re.S)
+    assert m, f"no Step {step} in the procedure"
+    return BASH_BLOCK_RE.findall(m.group(0))
+
+
+def _run_steps(repo: Path, *blocks: str) -> subprocess.CompletedProcess[str]:
+    script = "\n".join([*_step_blocks(1), *blocks])
+    return subprocess.run(
+        ["bash", "-c", script],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT_S,
+        check=False,
+        env={**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"},
+    )
+
+
+def _repo(tmp_path: Path, files: dict[str, str]) -> Path:
+    for rel, body in files.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(body, encoding="utf-8")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "chore: init")
+    return tmp_path
+
+
+def test_tier3b_warns_when_readme_has_no_install_section(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, {"README.md": "# demo\n\nNothing to see.\n"})
+    out = _run_steps(repo, *_step_blocks(4))
+    assert "integer expected" not in out.stderr, out.stderr
+    assert "Tier 3b: README.md missing recognisable installation section" in out.stdout
+    assert "Tier 3b: README.md missing install command snippet" in out.stdout
+
+
+def test_tier5_flags_an_index_with_no_entries(tmp_path: Path) -> None:
+    repo = _repo(
+        tmp_path,
+        {"docs/adr/0001-a.md": "# A\n", "docs/adr/INDEX.md": "# Index\n"},
+    )
+    out = _run_steps(repo, *_step_blocks(6))
+    assert "integer expected" not in out.stderr, out.stderr
+    assert "Tier 5: Unindexed Decision Records" in out.stdout
+
+
+def _tagged_repo(tmp_path: Path, changelog: str) -> Path:
+    repo = _repo(tmp_path, {"CHANGELOG.md": changelog})
+    _git(repo, "tag", "v0.1.0")
+    return repo
+
+
+def test_tier2_warns_when_changelog_has_no_unreleased_section(tmp_path: Path) -> None:
+    repo = _tagged_repo(tmp_path, "# Changelog\n\n## 0.1.0\n- first\n")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "feat: add a thing")
+    out = _run_steps(repo, *_step_blocks(3))
+    assert "integer expected" not in out.stderr, out.stderr
+    assert "[WARNING] Tier 2: CHANGELOG Behind" in out.stdout
+
+
+def test_tier2_sees_a_breaking_change_footer(tmp_path: Path) -> None:
+    repo = _tagged_repo(tmp_path, "# Changelog\n\n## Unreleased\n- a thing\n")
+    _git(
+        repo,
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "feat: drop the old flag\n\nBREAKING CHANGE: --old is gone",
+    )
+    out = _run_steps(repo, *_step_blocks(3))
+    assert "[CRITICAL] Tier 2: Breaking Change Not in CHANGELOG" in out.stdout
+
+
+def test_tier2_breaking_change_already_in_unreleased_is_not_flagged(
+    tmp_path: Path,
+) -> None:
+    repo = _tagged_repo(
+        tmp_path, "# Changelog\n\n## Unreleased\n### BREAKING\n- --old is gone\n"
+    )
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "feat!: drop the old flag")
+    out = _run_steps(repo, *_step_blocks(3))
+    assert "Breaking Change Not in CHANGELOG" not in out.stdout
+
+
+def test_tier1_scans_a_markdown_path_with_a_space(tmp_path: Path) -> None:
+    repo = _repo(
+        tmp_path,
+        {
+            "pyproject.toml": '[project]\nname = "demo"\nversion = "0.2.0"\n',
+            "README.md": "# demo\n\n0.2.0\n",
+            "my docs/GUIDE.md": "pip install demo==0.1.0\n",
+        },
+    )
+    out = _run_steps(repo, *_step_blocks(2))
+    assert "GUIDE.md" in out.stdout and "found 0.1.0" in out.stdout, out.stdout
+
+
+def test_tier1_driver_uses_the_procedure_regex() -> None:
+    def pattern(text: str) -> str:
+        m = re.search(r"VERSION_CONTEXT_PATTERN='([^']*)'", text)
+        assert m, "no VERSION_CONTEXT_PATTERN"
+        return m.group(1)
+
+    assert SCRIPT.is_file(), f"{SCRIPT}: not promoted yet"
+    assert pattern(SCRIPT.read_text(encoding="utf-8")) == pattern(
+        PROCEDURE.read_text(encoding="utf-8")
+    )
+
+
+def test_tier6_sources_only_the_claude_config_and_says_it_runs_it() -> None:
+    proc = PROCEDURE.read_text(encoding="utf-8")
+    assert "scripts/doc-counts.sh" not in proc
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    assert re.search(r"doc-counts\.sh.{0,200}(runs|executes|sources)", skill, re.S), (
+        "SKILL.md must say that Tier 6 runs the project's doc-counts.sh"
+    )
+
+
+def test_check_definitions_points_to_the_procedure_instead_of_repeating_bash() -> None:
+    assert CHECK_DEFS.is_file(), f"{CHECK_DEFS}: not promoted yet"
+    text = CHECK_DEFS.read_text(encoding="utf-8")
+    assert "```bash" not in text
+    assert not re.search(r"\b\d+ assertions\b", text), "count lives in SKILL.md only"
+
+
+# --- Skip analyser hardening ------------------------------------------------------------
+
+
+def _analyze_raw(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    assert ANALYZER.is_file(), f"{ANALYZER}: not promoted yet"
+    return subprocess.run(
+        ["bash", str(ANALYZER), *args],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT_S,
+        check=False,
+    )
+
+
+def test_skip_analyzer_json_survives_control_characters(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q")
+    _git(
+        tmp_path,
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "fix: x\n\nDoc-Check-Skip: bell\x07 and esc\x1b[31m red",
+    )
+    out = _analyze_raw(tmp_path, "--json", "--since", "10 years ago")
+    try:
+        report = json.loads(out.stdout)
+    except json.JSONDecodeError as exc:
+        raise AssertionError(f"--json output is not JSON: {exc}") from exc
+    assert report["total"] == 1
+
+
+def test_skip_analyzer_rejects_a_bad_since(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "chore: x")
+    for bad in ("not a date at all", "--foo", "v1.0.0..HEAD"):
+        out = _analyze_raw(tmp_path, "--json", "--since", bad)
+        assert out.returncode == 2, (bad, out.returncode, out.stdout)
+        assert "--since" in out.stderr, (bad, out.stderr)
+
+
+def test_skip_analyzer_reports_a_git_failure(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q")
+    (tmp_path / ".git" / "HEAD").write_text(
+        "ref: refs/heads/broken\n", encoding="utf-8"
+    )
+    (tmp_path / ".git" / "refs" / "heads").mkdir(parents=True, exist_ok=True)
+    (tmp_path / ".git" / "refs" / "heads" / "broken").write_text("0" * 40 + "\n")
+    out = _analyze_raw(tmp_path, "--json")
+    assert out.returncode == 1, out.stdout
+    assert out.stderr.strip(), "a git failure must say so on stderr"

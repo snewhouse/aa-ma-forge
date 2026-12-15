@@ -407,13 +407,13 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: HITL — Ste chose Patch all callers. PROBE M5 ok (both listed, own descriptions, control unparsed). doc-sync.md and doc-fix.md md5-matched and deleted. 4 local callers patched to /doc-sync --fix; the 3 M6 sources' patched md5s recorded in reference.md, M7 criterion amended to match them. /doc-fix grep empty (hooks/cache generated snapshots excluded).
 
 ### Sub-step 6.1: Prototype detect-checks + branch-info
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 6.0
 - Prototype-Required: YES
 - Acceptance Criteria:
   - PROTOTYPE line; plan amended before 5.2 if verdict-changes-plan is YES
-- Result Log:
+- Result Log: Mode: HITL — prototype f453c929 on prototype/commit-and-push-detect: both scripts meet the contract on all fixtures and edge cases; shellcheck clean. Overlap finding → Ste: SKILL.md runs the first detected kind only; verdict-changes-plan: NO.
 
 ### Sub-step 6.2: RED — bats, EXPECTED, ADOPTED
 - Status: PENDING

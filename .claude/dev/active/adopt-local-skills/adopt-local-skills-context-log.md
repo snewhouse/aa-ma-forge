@@ -161,3 +161,6 @@ Step 5.0 go-live done 2026-12-15. The installed skills point at ~/.local/share/c
 - §6.8: two rounds; round 1 CRITICAL `grep -c || echo 0` accepted and fixed, TODOS scope CRITICAL disputed (G5); all 17 WARNINGs across both rounds fixed test-first; INFOs recorded in impl-review.md.
 - Before approval, the --unpushed scan caught a literal fixture e-mail in a test commit; Ste approved a local rewrite (fixup + autosquash; mapping in provenance; backup branch kept). L-085 sharpened with the trigger and the check (Ste's yes).
 - Next: Milestone 6, Step 6.0 — Ste types /sole-dev-merge for this branch, then install.sh and the LIVE/PROBE checks for doc-drift-detection and doc-sync.
+
+## [2026-12-15] Step 6.1
+6.1 prototype verdict: detect-checks.sh keeps printing every kind in contract order; commit-and-push SKILL.md runs only the first kind's lines and lists the rest as information (Ste, 2026-12-15), because pre-commit commonly already wraps ruff and running every line duplicates work.

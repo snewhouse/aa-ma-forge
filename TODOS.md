@@ -11,6 +11,10 @@
 - `/sole-dev-merge` Stage D: only CRITICAL/HIGH block and restart a merge run.
 **Why:** triage session 2026-11-11, after the archive check showed no open AA-MA plan. The run-evals nested-worktree item was listed here in error: it was fixed on 2026-10-29 (0b80d72a, clean checkout outside the repo) and re-verified 2026-12-06 with a real `.worktrees/*/evals` case, which the stubbed run never saw. **Effort:** varies · **Priority:** P1
 
+### PR #113 review notes: `/double-check` and the private-terms helper (2026-12-15)
+**What:** two MEDIUMs in `claude-code/skills/double-check/SKILL.md`. Step 7.4 treats only `git diff --quiet` exit 1 as "changed", so exit 128 (the cited commit is missing) reads as unchanged; treat any non-zero exit as changed. Step 7.7 leaves an uncommitted `provenance.log` line, which blocks the milestone gate; say to commit it with the next `aa_ma_sync`. LOWs in `tests/skills/_private_terms.py`: `_scan` catches only `UnicodeDecodeError` (an unreadable file crashes instead of exit 2); `_HOME_RE` misses Windows `C:\Users\<u>` and matches `/Users/<x>` inside URLs; the terms-absent stderr line prints the terms path. Cosmetic: the ops-mode `/rigor` row is the only slash form in a `Skill(...)` table.
+**Why:** C1/C2 pre-merge review of PR #113 (adopt-local-skills M1); none blocks. **Effort:** S · **Priority:** P2
+
 ### `/sole-dev-merge` is GitHub-only: add GitLab (2026-12-14)
 **What:** the skill drives the merge with `gh` (PR create, checks, merge, branch delete) and has no `glab` path, so it cannot merge on GitLab repos. Detect the host from the push URL and use `glab mr create` / `glab ci status` / `glab mr merge`, keeping the same stages and findings file. For a GitLab origin with a GitHub mirror, merge on the origin host only.
 **Why:** adopt-local-skills (2026-12-14) found its hint dead-ends on GitLab repos, which Ste also uses. commit-and-push now only names the right tool per host. **Effort:** M · **Priority:** P2

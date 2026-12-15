@@ -111,7 +111,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 2: M1 live + session-handover + extract-lessons
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 1
 - Gate: SOFT
 - Audit-Profile: full
@@ -119,6 +119,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Mode: AFK
 - Complexity: 45%
 - Effort: 3.5 h
+- Impact-Explained: TODOS.md — sdm side effect: PR #113 MEDIUM/LOW review notes filed on the next branch (L-037)
 - Acceptance Criteria:
   - PROBE M1 readlink=ok listed=rigor,double-check descriptions=ok control=unparsed; install backup holds both former dirs
   - session-handover scan=0 hits; handoff mention is prose; default paths documented
@@ -130,12 +131,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - CRITICAL_PATH_REVIEW line for Milestone 2 in provenance
 
 ### Sub-step 2.0: M1 go-live (merge, pull, install.sh, PROBE)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - PROBE M1 line; install backup dir lists skills/rigor and skills/double-check
-- Result Log:
+- Result Log: Mode: HITL — Ste typed /sole-dev-merge. PR #113 merged (rebase, CI green), main 8d89fcfa, remote branch deleted. C1 0C/0H/2M/5L, C2 0C/0H/0M/3L; notes filed as one TODOS.md entry. install.sh rc=0; backup skills/ holds double-check and rigor; readlink ok for both. PROBE (corrected control, 02565e3a): both listed with own descriptions, zz-control shows its line-1 marker (unparsed). First probe with name: [zz control was inconclusive (control listed).
 
 ### Sub-step 2.1: RED — extend ADOPTED; lessons-resolution test
 - Status: PENDING

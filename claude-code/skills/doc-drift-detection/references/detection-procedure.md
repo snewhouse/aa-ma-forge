@@ -110,13 +110,8 @@ if [ -n "$CANONICAL_VERSION" ]; then
     VERSION_CONTEXT_PATTERN='(pip install [^[:space:]]+==[0-9]+\.[0-9]+\.[0-9]+|npm install [^[:space:]]+@[0-9]+\.[0-9]+\.[0-9]+|uv (pip install|add) [^[:space:]]+==[0-9]+\.[0-9]+\.[0-9]+|cargo install [^[:space:]]+ --version [0-9]+\.[0-9]+\.[0-9]+|pipx install [^[:space:]]+==[0-9]+\.[0-9]+\.[0-9]+|shields\.io/[^[:space:]]*version-[0-9]+\.[0-9]+\.[0-9]+|^[Vv]ersion[[:space:]]*[=:][[:space:]]*[0-9]+\.[0-9]+\.[0-9]+|^#+[[:space:]].*[[:space:]]v?[0-9]+\.[0-9]+\.[0-9]+[[:space:]]*$)'
 
     TIER1_FINDINGS=""
-    MD_FILES=$(find "$PROJECT_ROOT" -name "*.md" -type f 2>/dev/null \
-        | grep -v "/CHANGELOG.md$" \
-        | grep -v "/\.git/" \
-        | grep -v "/node_modules/" \
-        | grep -v "/\.claude/dev/")
-
-    for f in $MD_FILES; do
+    # NUL-separated, so a path with a space or a glob character is scanned, not split.
+    while IFS= read -r -d '' f; do
         # File-level suppression
         if grep -q 'doc-drift-ignore-file' "$f" 2>/dev/null; then
             continue
@@ -134,7 +129,8 @@ if [ -n "$CANONICAL_VERSION" ]; then
                 TIER1_FINDINGS="${TIER1_FINDINGS}    ${line_content}"$'\n'
             fi
         done < <(grep -n -E "$VERSION_CONTEXT_PATTERN" "$f" 2>/dev/null || true)
-    done
+    done < <(find "$PROJECT_ROOT" -type f -name "*.md" ! -name CHANGELOG.md \
+        ! -path "*/.git/*" ! -path "*/node_modules/*" ! -path "*/.claude/dev/*" -print0)
 
     if [ -n "$TIER1_FINDINGS" ]; then
         echo "[CRITICAL] Tier 1: Stale Version String (in versioning contexts)"
@@ -180,22 +176,28 @@ fi
 
 ```bash
 if [ -f "$PROJECT_ROOT/CHANGELOG.md" ] && [ -n "$LAST_TAG" ]; then
-    # Get feat/fix/breaking commits since last tag
-    NOTABLE_COMMITS=$(git log "$LAST_TAG"..HEAD --oneline 2>/dev/null | grep -E '^[a-f0-9]+ (feat|fix)(\(.*\))?:' || true)
-    BREAKING_COMMITS=$(git log "$LAST_TAG"..HEAD --oneline 2>/dev/null | grep -i 'BREAKING CHANGE' || true)
+    # feat/fix subjects since the last tag (a `!` before the colon marks a breaking one)
+    NOTABLE_COMMITS=$(git log "$LAST_TAG"..HEAD --format='%h %s' | grep -E '^[a-f0-9]+ (feat|fix)(\(.*\))?!?:' || true)
+    # Breaking changes: a `type!:` subject or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer
+    BREAKING_COMMITS=$(git log "$LAST_TAG"..HEAD --format='%H%n%B%n---END---' \
+        | awk '/^---END---$/{sha="";next} sha==""{sha=$0;next}
+               /^[a-z]+(\(.*\))?!:/ || /^BREAKING[ -]CHANGE:/ {print substr(sha,1,8)}' | sort -u || true)
 
-    # Check if CHANGELOG has an Unreleased section or entries for these
-    HAS_UNRELEASED=$(grep -c -i 'unreleased\|upcoming' "$PROJECT_ROOT/CHANGELOG.md" || echo 0)
+    # The Unreleased (or Upcoming) section: from its heading to the next ## heading
+    UNRELEASED=$(awk 'tolower($0) ~ /^##[[:space:]]+\[?(unreleased|upcoming)/{on=1;next} /^##[[:space:]]/{on=0} on' \
+        "$PROJECT_ROOT/CHANGELOG.md")
+    # why: grep -c prints 0 and exits 1 on no match; `|| echo 0` would print a second 0
+    HAS_UNRELEASED=$(grep -c -i -E '^##[[:space:]]+\[?(unreleased|upcoming)' "$PROJECT_ROOT/CHANGELOG.md" || true)
 
     if [ -n "$NOTABLE_COMMITS" ] && [ "$HAS_UNRELEASED" -eq 0 ]; then
         COMMIT_COUNT=$(echo "$NOTABLE_COMMITS" | wc -l)
         echo "[WARNING] Tier 2: CHANGELOG Behind"
-        echo "  Finding: $COMMIT_COUNT feat/fix commits since $LAST_TAG not in CHANGELOG.md"
+        echo "  Finding: $COMMIT_COUNT feat/fix commits since $LAST_TAG and no Unreleased section in CHANGELOG.md"
     fi
 
-    if [ -n "$BREAKING_COMMITS" ]; then
+    if [ -n "$BREAKING_COMMITS" ] && ! printf '%s\n' "$UNRELEASED" | grep -qi 'breaking'; then
         echo "[CRITICAL] Tier 2: Breaking Change Not in CHANGELOG"
-        echo "  Finding: BREAKING CHANGE commits exist since $LAST_TAG but CHANGELOG.md has no entry"
+        echo "  Finding: breaking commits since $LAST_TAG ($(echo $BREAKING_COMMITS)) but the Unreleased section names no breaking change"
     fi
 fi
 ```
@@ -231,8 +233,9 @@ Tier 1 catches *wrong* versions in install snippets. Tier 3b catches *missing* i
 ```bash
 README="$PROJECT_ROOT/README.md"
 if [ -f "$README" ] && ! grep -q 'doc-drift-ignore-file' "$README" 2>/dev/null; then
-    HAS_INSTALL_SECTION=$(grep -cE '^#+[[:space:]]+(Installation|Install|Getting Started|Quick Start)' "$README" 2>/dev/null || echo 0)
-    HAS_INSTALL_SNIPPET=$(grep -cE '(pip install|uv add|uv pip install|npm install|cargo install|pipx install)' "$README" 2>/dev/null || echo 0)
+    # why: grep -c prints 0 and exits 1 on no match; `|| echo 0` would print a second 0
+    HAS_INSTALL_SECTION=$(grep -cE '^#+[[:space:]]+(Installation|Install|Getting Started|Quick Start)' "$README" || true)
+    HAS_INSTALL_SNIPPET=$(grep -cE '(pip install|uv add|uv pip install|npm install|cargo install|pipx install)' "$README" || true)
 
     if [ "$HAS_INSTALL_SECTION" -eq 0 ]; then
         echo "[WARNING] Tier 3b: README.md missing recognisable installation section"
@@ -275,7 +278,8 @@ for dir in docs/adr docs/decisions docs/pdr; do
         FILE_COUNT=$(find "$PROJECT_ROOT/$dir" -maxdepth 1 -name "*.md" ! -name "INDEX.md" ! -name "README.md" | wc -l)
         INDEX_FILE="$PROJECT_ROOT/$dir/INDEX.md"
         if [ -f "$INDEX_FILE" ]; then
-            INDEX_ENTRIES=$(grep -cE '^\s*[-*]\s*\[' "$INDEX_FILE" 2>/dev/null || echo 0)
+            # why: grep -c prints 0 and exits 1 on no match; `|| echo 0` would print a second 0
+            INDEX_ENTRIES=$(grep -cE '^\s*[-*]\s*\[' "$INDEX_FILE" || true)
             if [ "$FILE_COUNT" -gt "$INDEX_ENTRIES" ]; then
                 echo "[INFO] Tier 5: Unindexed Decision Records"
                 echo "  $dir has $FILE_COUNT files but INDEX.md lists $INDEX_ENTRIES"
@@ -296,7 +300,7 @@ This check catches the common failure where a feature adds/removes items from a 
 
 **Per-project configuration (P2 — replaces previously hardcoded array):**
 
-Projects opt in by creating `.claude/doc-counts.sh` (or `scripts/doc-counts.sh`) defining `count_<name>` functions. Each function emits one line in the format `<expression>|<keyword1>|<keyword2>|...` where:
+Projects opt in by creating `.claude/doc-counts.sh` defining `count_<name>` functions. Each function emits one line in the format `<expression>|<keyword1>|<keyword2>|...` where:
 - `<expression>` is a shell command whose stdout is the current count (integer)
 - `<keyword1...N>` are the prose keywords whose adjacent numbers should match the count
 
@@ -311,24 +315,24 @@ count_endpoints() {
 }
 ```
 
-The skill discovers and runs every `count_*` function, then scans for stale references. If no config file exists, Tier 6 silently skips — no false positives for projects without countable collections.
+**This runs the project's code.** Tier 6 sources `.claude/doc-counts.sh` and runs every `count_*` function with the user's rights. Before the first run in a repository, show the user the file and ask; in a repository the user did not write (a clone, an inherited or client repo, a PR checkout), never source it without that yes. When it is absent, or the user says no, Tier 6 is skipped and the report names it as skipped.
 
 ```bash
 # Discover per-project count checks
+# Only after the user approved running it (see above); DOC_COUNTS_APPROVED=1 records that yes.
 COUNT_CONFIG=""
-for candidate in "$PROJECT_ROOT/.claude/doc-counts.sh" "$PROJECT_ROOT/scripts/doc-counts.sh"; do
-    [ -f "$candidate" ] && COUNT_CONFIG="$candidate" && break
-done
+[ -f "$PROJECT_ROOT/.claude/doc-counts.sh" ] && COUNT_CONFIG="$PROJECT_ROOT/.claude/doc-counts.sh"
+COUNT_CHECKS=()
 
 if [ -z "$COUNT_CONFIG" ]; then
-    # No config — skip Tier 6 (no error, just no checks)
-    :
+    echo "[INFO] Tier 6: skipped — no .claude/doc-counts.sh"
+elif [ "${DOC_COUNTS_APPROVED:-0}" != 1 ]; then
+    echo "[INFO] Tier 6: skipped — .claude/doc-counts.sh runs project code; not approved this run"
 else
     # Source the config and enumerate count_* functions
-    COUNT_FUNCS=$(bash -c "source '$COUNT_CONFIG' && declare -F | awk '{print \$3}' | grep '^count_'")
-    COUNT_CHECKS=()
+    COUNT_FUNCS=$(bash -c 'source "$1" && declare -F | awk "{print \$3}" | grep "^count_"' _ "$COUNT_CONFIG")
     for fn in $COUNT_FUNCS; do
-        spec=$(bash -c "source '$COUNT_CONFIG' && $fn")
+        spec=$(bash -c 'source "$1" && "$2"' _ "$COUNT_CONFIG" "$fn")
         [ -n "$spec" ] && COUNT_CHECKS+=("$spec")
     done
 fi
@@ -356,7 +360,7 @@ for check in "${COUNT_CHECKS[@]}"; do
         if [ -n "$COMBINED" ]; then
             STALE_COUNT=$(echo "$COMBINED" | wc -l)
             echo "[WARNING] Tier 6: Hardcoded Count Drift"
-            echo "  Source of truth: $CURRENT_COUNT (from Python runtime)"
+            echo "  Source of truth: $CURRENT_COUNT (from .claude/doc-counts.sh)"
             echo "  Stale references found: $STALE_COUNT"
             echo "$COMBINED" | head -10 | while read -r line; do
                 echo "  → $line"
@@ -378,7 +382,8 @@ ACTIVE_DIRS=$(ls -d .claude/dev/active/*/ 2>/dev/null || true)
 if [ -n "$ACTIVE_DIRS" ]; then
     # Find the last commit that touched ANY file in src/ or scripts/ (signal of code work)
     LAST_CODE_COMMIT=$(git log -1 --format=%H -- 'src/' 'scripts/' 2>/dev/null || echo "")
-    LAST_CODE_TIME=$(git log -1 --format=%ct -- 'src/' 'scripts/' 2>/dev/null || echo 0)
+    LAST_CODE_TIME=$(git log -1 --format=%ct -- 'src/' 'scripts/' 2>/dev/null || true)
+    LAST_CODE_TIME=${LAST_CODE_TIME:-0}   # no commit touched them: an empty string, not 0
 
     for dir in $ACTIVE_DIRS; do
         TASK_NAME=$(basename "$dir")
@@ -387,7 +392,8 @@ if [ -n "$ACTIVE_DIRS" ]; then
 
         if [ -n "$TASKS_FILE" ] && [ -n "$LAST_CODE_COMMIT" ]; then
             # When was tasks.md last touched by a commit?
-            LAST_TASKS_COMMIT_TIME=$(git log -1 --format=%ct -- "$TASKS_FILE" 2>/dev/null || echo 0)
+            LAST_TASKS_COMMIT_TIME=$(git log -1 --format=%ct -- "$TASKS_FILE" 2>/dev/null || true)
+            LAST_TASKS_COMMIT_TIME=${LAST_TASKS_COMMIT_TIME:-0}
 
             # Drift signal: code committed AFTER tasks.md last commit, by more than 1 hour
             if [ "$LAST_CODE_TIME" -gt 0 ] && [ "$LAST_TASKS_COMMIT_TIME" -gt 0 ]; then

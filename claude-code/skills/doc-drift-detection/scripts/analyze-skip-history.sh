@@ -17,13 +17,19 @@
 # Usage:
 #     analyze-skip-history.sh                       # last 90 days
 #     analyze-skip-history.sh --since '6 months ago'
-#     analyze-skip-history.sh --since 'v1.0.0..HEAD'   # range syntax also works
+#     analyze-skip-history.sh --since 2026-01-01
 #     analyze-skip-history.sh --json                # machine-readable output
 #
+# --since takes a date git understands, not a revision range.
+# Footer text comes from other people's commits: control characters are stripped
+# before it is printed or put into JSON.
+#
 # Exit codes:
-#     0  always (advisory tool, never fails the workflow)
+#     0  report printed (zero skips included; advisory, never a gate)
+#     1  git failed (its message is on stderr), or not in a git repository
+#     2  usage: unknown argument, or a missing or unparseable --since
 
-set -e
+set -eo pipefail
 shopt -s inherit_errexit
 
 SINCE="90 days ago"
@@ -34,29 +40,48 @@ JSON=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --since)  SINCE="$2"; shift 2 ;;
+        --since)
+            [ $# -ge 2 ] || { echo "analyze-skip-history: --since needs a date" >&2; exit 2; }
+            SINCE="$2"; shift 2 ;;
         --json)   JSON=1; shift ;;
         --help|-h)
             sed -n '3,/^$/p' "$0" | sed 's/^# \?//'
             exit 0 ;;
-        *) echo "Unknown arg: $1" >&2; exit 1 ;;
+        *) echo "analyze-skip-history: unknown argument: $1" >&2; exit 2 ;;
     esac
 done
 
 # why: only the exit status is wanted; the message below explains a non-repo
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    echo "Not in a git repository." >&2
-    exit 0
+    echo "analyze-skip-history: not in a git repository" >&2
+    exit 1
 fi
 
-# Extract all Doc-Check-Skip: footers from commits in the window
-# why: a repo with no commits has no log; that is zero skips, not an error
-SKIPS=$(git log --since="$SINCE" --format='%H%n%B%n---END---' 2>/dev/null \
-    | awk '
-        /^---END---$/ { sha=""; next }
-        sha == "" { sha=$0; next }
-        /^Doc-Check-Skip:/ { sub(/^Doc-Check-Skip:[[:space:]]*/, ""); print sha " " $0 }
-    ')
+# git reads any text as a date: garbage becomes "now", so a typo would silently widen or
+# empty the window. Refuse a range, a flag, or anything that does not parse into the past.
+case "$SINCE" in
+    -*|*..*) echo "analyze-skip-history: --since takes a date, not '$SINCE'" >&2; exit 2 ;;
+esac
+SINCE_TS=$(git rev-parse --since="$SINCE" | sed -n 's/^--max-age=//p')
+if [ -z "$SINCE_TS" ] || [ "$SINCE_TS" -ge "$(date +%s)" ]; then
+    echo "analyze-skip-history: --since '$SINCE' is not a date in the past" >&2
+    exit 2
+fi
+
+# Extract all Doc-Check-Skip: footers from commits in the window. An unborn branch has no
+# log: zero skips. Any other git failure is reported, never read as zero skips.
+SKIPS=""
+if git rev-parse -q --verify HEAD >/dev/null; then
+    if ! SKIPS=$(git log --since="$SINCE" --format='%H%n%B%n---END---' \
+        | awk '
+            /^---END---$/ { sha=""; next }
+            sha == "" { sha=$0; next }
+            /^Doc-Check-Skip:/ { sub(/^Doc-Check-Skip:[[:space:]]*/, ""); print sha " " $0 }
+        ' | LC_ALL=C tr -d '\000-\011\013-\037\177'); then
+        echo "analyze-skip-history: git log failed; no report" >&2
+        exit 1
+    fi
+fi
 
 # why: grep -c prints 0 and exits 1 on no match; "|| echo 0" would print a second 0.
 TOTAL=$(printf '%s\n' "$SKIPS" | grep -c . || true)

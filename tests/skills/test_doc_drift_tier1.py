@@ -253,7 +253,7 @@ def test_tier6_sources_only_the_claude_config_and_says_it_runs_it() -> None:
     proc = PROCEDURE.read_text(encoding="utf-8")
     assert "scripts/doc-counts.sh" not in proc
     skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    assert re.search(r"doc-counts\.sh.{0,200}(runs|executes|sources)", skill, re.S), (
+    assert re.search(r"doc-counts\.sh`[^\n]*runs the project's code", skill), (
         "SKILL.md must say that Tier 6 runs the project's doc-counts.sh"
     )
 

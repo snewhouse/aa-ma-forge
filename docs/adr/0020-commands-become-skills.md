@@ -56,6 +56,11 @@ uninstalled and reinstalled one converted command into a fake `HOME`, and an iso
   - `execute-aa-ma-full` and `archive-aa-ma`, which commit, tag and push with no per-step gate
     (added after the §6.8 security review).
 
+  **Amended 2026-12-15:** `sole-dev-merge` now sets `disable-model-invocation: false`, at the
+  maintainer's request, so the model can run it; three skills keep the flag. `sdm.sh` still
+  gates every outward step (private-terms scan, CI green, `--match-head-commit`), and the
+  description still says to run it only when the user asks to merge.
+
   The other moved skills stay model-invocable, so `/execute-aa-ma-full` can delegate to
   `Skill(execute-aa-ma-milestone)`. `tests/skills/test_model_invocation_list.py` pins the set.
   An isolated probe confirmed the mechanics: the model did not start a skill with the flag

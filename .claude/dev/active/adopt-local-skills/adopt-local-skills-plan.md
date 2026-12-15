@@ -486,6 +486,7 @@ Files:
 ```text
 Audit-Profile: full
 Critical-Path: doc-count-drift
+API-Break: codemem.draw.surface_allowlist.EXTERNAL — `doc-drift-detection` leaves the skill set because the skill now ships (ON_DISK); consumers are plugin_surface._classify and the hook-name union (lookups by name) and test_plugin_surface, which requires the removal
 Files:
   Create  claude-code/skills/doc-drift-detection/SKILL.md
   Create  claude-code/skills/doc-drift-detection/CHECK-DEFINITIONS.md

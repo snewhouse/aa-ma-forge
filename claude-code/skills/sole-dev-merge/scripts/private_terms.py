@@ -25,6 +25,9 @@ Two CLI modes; stdlib only, so ``sdm.sh`` can run it with ``python3 -I`` in any 
   in the path masked, then ``hits=N commits=M private=active|skipped``. A file-name hit
   has line ``name``; a message hit has path ``(message)``. ``--no-private`` skips the
   private layer (the caller says so); the public layer always runs.
+* ``private_terms.py --unpushed REMOTE [--no-private]`` does the same for every commit HEAD
+  reaches that no ref of REMOTE holds (``git rev-list HEAD --not --remotes=REMOTE``): what
+  a push can publish, even when the caller's base is a local branch.
 
 Exit 0 clean, 1 on any hit, 2 on a usage error, a missing path, a git failure or an
 unreadable terms list.
@@ -91,7 +94,9 @@ class Hit:
 
 
 def _terms_path() -> Path:
-    return Path(os.environ.get("AA_MA_PRIVATE_TERMS", DEFAULT_TERMS)).expanduser()
+    # why: `or` — an empty value means the default, as in sdm.sh's ${VAR:-default}; read as
+    # Path("") it would be "." and silently skip the private layer (security review, M4).
+    return Path(os.environ.get("AA_MA_PRIVATE_TERMS") or DEFAULT_TERMS).expanduser()
 
 
 def _load_terms() -> list[str] | None:
@@ -212,9 +217,9 @@ def _mask(text: str, terms: Iterable[str]) -> str:
     return text
 
 
-def scan_range(rng: str, terms: list[str] | None) -> tuple[list[str], int]:
-    """Return ``(hit lines, commit count)`` for every commit in ``rng`` (``BASE..HEAD``)."""
-    commits = _git("rev-list", "--reverse", rng, "--").split()
+def scan_range(revs: list[str], terms: list[str] | None) -> tuple[list[str], int]:
+    """Return ``(hit lines, commit count)`` for every commit ``git rev-list revs`` names."""
+    commits = _git("rev-list", "--reverse", *revs, "--").split()
     tl = terms or []
     out: list[str] = []
     for sha in commits:
@@ -248,18 +253,28 @@ def _valid_range(rng: str) -> bool:
     )
 
 
+def _revs(mode: str, arg: str) -> list[str] | None:
+    """rev-list arguments for ``--range BASE..HEAD`` or ``--unpushed REMOTE``; None if invalid."""
+    if mode == "--range":
+        return [arg] if _valid_range(arg) else None
+    # Everything HEAD reaches that no ref of REMOTE holds: exactly what a push can publish.
+    ok = re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", arg)
+    return ["HEAD", "--not", f"--remotes={arg}"] if ok else None
+
+
 def _main_range(argv: list[str]) -> int:
     no_private = "--no-private" in argv
     rest = [a for a in argv if a != "--no-private"]
-    if len(rest) != 2 or not _valid_range(rest[1]):
+    revs = _revs(rest[0], rest[1]) if len(rest) == 2 else None
+    if revs is None:
         print(
-            "private-terms: usage: private_terms.py --range BASE..HEAD [--no-private]",
+            "private-terms: usage: private_terms.py (--range BASE..HEAD | --unpushed REMOTE) [--no-private]",
             file=sys.stderr,
         )
         return 2
     try:
         terms = None if no_private else _load_terms()
-        hits, commits = scan_range(rest[1], terms)
+        hits, commits = scan_range(revs, terms)
     except (TermsUnreadable, GitFailed) as exc:
         msg = str(exc)
         print(
@@ -277,13 +292,13 @@ def _main_range(argv: list[str]) -> int:
 
 def main(argv: list[str]) -> int:
     """CLI: print hits and a ``hits=N`` summary; exit 1 when anything matched."""
-    if argv[:1] == ["--range"]:
+    if argv[:1] in (["--range"], ["--unpushed"]):
         return _main_range(argv)
     nick = "--nickname" in argv
     paths = [Path(a) for a in argv if a != "--nickname"]
     if not paths:
         print(
-            "usage: private_terms.py [--nickname] PATH... | --range BASE..HEAD",
+            "usage: private_terms.py [--nickname] PATH... | --range BASE..HEAD | --unpushed REMOTE",
             file=sys.stderr,
         )
         return 2

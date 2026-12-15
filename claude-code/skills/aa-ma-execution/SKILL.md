@@ -383,6 +383,8 @@ aa_ma_safe_append "$(git rev-parse --show-toplevel)" ".claude/dev/active/[task-n
 
 See [compaction-and-rollback.md](references/compaction-and-rollback.md#viii-context-compaction) — how to compact context mid-task, validate acceptance criteria and roll back a step.
 
+To park work for a later session (or because another session owns the repo), run `/session-handover write`; `/session-handover resume` re-runs the doc's evidence before trusting it.
+
 ## IX. Validation & Rollback
 
 See [compaction-and-rollback.md](references/compaction-and-rollback.md#ix-validation--rollback) — how to compact context mid-task, validate acceptance criteria and roll back a step.

@@ -134,3 +134,9 @@ _This log will be updated via context compaction as the task progresses._
 
 ## [2026-12-15] Step 4.4
 Decision (M4, 2026-12-15): ship scans HEAD --not --remotes=origin (private_terms.py --unpushed origin), not $BASE_REF..HEAD as the AC text says. A strict superset in intent: BASE_REF can fall back to local main, whose unpushed commits a push also publishes (security review). --range BASE..HEAD stays as specified. Also from that review: sdm passes the list it checked to the scanner and requires private=active|skipped in the summary; an empty AA_MA_PRIVATE_TERMS means the default; ship ABORTs when origin's push URL differs from its fetch URL (pushurl/pushInsteadOf), since the scan trusts origin/* refs. Reproduced each in a scratch repo before fixing.
+
+## [2026-12-15] M4 §6.8 review dispositions
+- Round 1 (5 agents): 2 CRITICAL / 13 WARNING / 14 INFO. Ste accepted both CRITICALs (binary/-diff files unread; stale or re-pointed origin refs) and chose to fix all four warning groups in M4. Re-run #2 found 1 CRITICAL (non-UTF-8 PR body skipped), accepted; Ste chose "binary = hit + SDM_ALLOW_BINARY=1 per run" for compressed files. Re-run #3: 0 CRITICAL, 1 WARNING (binary-ness from git's heuristic), fixed. Loop closed there: severity fell each round and every fix was reproduced, then tested RED-first.
+- Every finding was reproduced in a scratch repo before it was fixed. The scan found two literal fixture e-mails in this milestone's own test commits; the first was amended before any push.
+- Left open (P3 TODOS entry): clear-text home path/e-mail in the local ABORT line, Unicode NFC/casefold, SKILL.md at its 150-line budget, first-push performance.
+- Behaviour to know at go-live: a binary file (incl. latin-1 text) or LFS oid line on the branch ABORTs ship until SDM_ALLOW_BINARY=1; ship now calls `git ls-remote origin` (one network call) and refuses when origin is unreachable or has more than one URL.

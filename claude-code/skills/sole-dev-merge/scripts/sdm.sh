@@ -141,6 +141,33 @@ sdm_pr_lookup() {
     if [[ -n "$row" ]]; then IFS=$'\t' read -r num url xrepo href state oid <<<"$row"; fi
 }
 
+# The private-terms scan (adopt-local-skills M4): every commit `ship` is about to push — added
+# lines, file names, messages — through private_terms.py. Fails closed: anything but a clean
+# scan ABORTs before the push, because a pushed commit cannot be taken back (L-085).
+sdm_privacy_scan() {
+    local self py terms nop="" out rc=0 n
+    # why: 2>/dev/null — as in sdm_footer; the scanner sits beside the resolved script
+    self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
+    py="$(dirname "$self")/private_terms.py"
+    command -v python3 >/dev/null || die "ship: python3 not found — the private-terms scan cannot run; nothing pushed"
+    [[ -f "$py" ]] || die "ship: private-terms scanner missing ($py); nothing pushed"
+    if [[ "${SDM_PRIVATE_TERMS:-}" == none ]]; then
+        say "ship: SDM_PRIVATE_TERMS=none — private layer skipped; home-path and e-mail checks still run"
+        nop=1
+    else
+        terms="${AA_MA_PRIVATE_TERMS:-$HOME/.claude/private-terms.txt}"
+        terms="${terms/#\~/$HOME}"
+        [[ -f "$terms" ]] || die "ship: private-terms list not found ($terms); set SDM_PRIVATE_TERMS=none to skip the private layer for this run"
+    fi
+    out=$(python3 -I "$py" --range "$BASE_REF..HEAD" ${nop:+--no-private}) || rc=$?
+    n=${out##*hits=}; n=${n%% *}
+    case "$rc" in
+        0) n=${out##*commits=}; say "ship: private-terms scan clean (${n%% *} commits)" ;;
+        1) die "ship: private-terms scan: $n hit(s) — $(head -n 1 <<<"$out")" ;;
+        *) die "ship: private-terms scan failed (rc=$rc); nothing pushed" ;;
+    esac
+}
+
 cmd_ship() {
     local notes=""
     case "${1:-}" in
@@ -178,6 +205,7 @@ cmd_ship() {
     if [[ ! "$poll" =~ ^([0-9]+)[smhd]?$ ]] || ((10#${BASH_REMATCH[1]} == 0)); then
         say "ship: ignoring CI_POLL_TIMEOUT='$poll' (not a duration > 0, e.g. 900s) — using $POLL_DEFAULT"; poll=$POLL_DEFAULT
     fi
+    sdm_privacy_scan
     git push -q -u origin HEAD >&2 || die "ship: git push failed (rc=$?)"
     local head row num url xrepo href state oid reason=""
     head=$(git rev-parse HEAD)
@@ -349,6 +377,11 @@ cmd_help() {
 # ABORT: <cmd>: origin is not a github.com remote | ship/finish: origin's URL has no host
 # ABORT: <cmd>: cannot read owner/repo from origin | ship/finish: origin's path is not <owner>/<repo>
 # STATUS: AUTH_REQUIRED — run gh auth login | ship: gh is not logged in; nothing pushed
+# ABORT: ship: private-terms list not found (<path>); set SDM_PRIVATE_TERMS=none to skip the private layer for this run | ship: no terms list at $AA_MA_PRIVATE_TERMS (default ~/.claude/private-terms.txt); nothing pushed
+# ABORT: ship: private-terms scan: <n> hit(s) — <commit> <path>:<line>: <kind> | ship: a commit about to be pushed adds a private term, home path or e-mail (in a line, file name or message); nothing pushed, no PR call; rewrite the unpushed commits, then re-run
+# ABORT: ship: private-terms scan failed (rc=<n>); nothing pushed | ship: the scanner could not vouch for the range (git failure, unreadable list); fail closed
+# ABORT: ship: python3 not found — the private-terms scan cannot run; nothing pushed | ship: the scanner needs python3
+# ABORT: ship: private-terms scanner missing (<path>); nothing pushed | ship: private_terms.py is not beside sdm.sh
 # ABORT: ship: git push failed (rc=<n>) | ship: the push was rejected or failed; git's message is on stderr; no PR call
 # STATUS: PR_BODY_NOT_UPDATED — PR #<n> reason=<r> | ship: the open PR's body was not set; not-this-branch/no-pr-number/not-open (closed during the wait)/head-not-updated (GitHub still shows another head after the wait) stop ship, patch-failed/readback-differs go on (set the body by hand)
 # ABORT: ship: gh pr create failed | ship: no PR was created

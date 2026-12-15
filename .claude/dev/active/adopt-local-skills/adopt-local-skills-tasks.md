@@ -203,12 +203,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: HITL — Ste typed /sole-dev-merge. PR #114 merged (rebase, CI green; 2 review rounds), main d57a80aa. Before push: pre-merge C2 found a private term in a test fixture name; Ste approved a local filter-branch rewrite (tree identical, mapping in provenance, backup refs/original-adopt-m2); L-085 recorded. install.sh rc=0; session-handover backed up; readlink ok for both. PROBE (line-1 control): both listed with own descriptions, zz-control unparsed. ~/.claude/commands/extract-lessons.md md5 6608a1dd == tarball == reference, then deleted; ls fails. PR #114 notes filed in TODOS.md.
 
 ### Sub-step 3.1: RED — ADOPTED + SSoT test
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 3.0
 - Acceptance Criteria:
   - AssertionError failures only; committed alone
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED b824faf2 committed alone (G1 scan of staged tests: 0 hits, rc 0): ADOPTED += plan-authoring-standards, env-var-drift; new tests/skills/test_plan_authoring_ssot.py (index == skill PAS IDs, no L-keyed rows, PAS-10 = Vertical Slicing, no private L-IDs in skill); extract-lessons realpath-missing case (PR #114 MEDIUM). 15 failed, all AssertionError; 33 passed.
 
 ### Sub-step 3.2: Port both skills (G1, G4)
 - Status: PENDING

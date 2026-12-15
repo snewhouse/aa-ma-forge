@@ -336,12 +336,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: pre-merge manual scan hits=0 commits=24 rc=0 at c30e6aef; PR #116 merged by rebase as 38abaf81 (C1/C2 0 CRITICAL 0 HIGH, 2 MEDIUM 5 LOW filed in TODOS.md); plugin worktree moved to 38abaf81 and install.sh re-run; LIVE M4: installed sdm.sh help lists all 9 new ABORT lines
 
 ### Sub-step 5.1: RED — ADOPTED + tier1 wrapper + split test
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 5.0
 - Acceptance Criteria:
   - AssertionError failures only; committed alone
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED committed alone: ADOPTED +doc-drift-detection,doc-sync; new test_doc_drift_tier1.py (rc 0, stated assertion count == PASS lines, forge path cited) and test_doc_drift_split.py (18 original ##/### headings survive, references/ exists, no 'auto-loads every session'); doc-sync grep test. 34 failed / 30 passed, every failure an AssertionError (not promoted yet / split did not happen). Source driver runs 22 assertions (SKILL.md says 14).
 
 ### Sub-step 5.2: Port and split doc-drift-detection; shellcheck; paths; G2
 - Status: PENDING

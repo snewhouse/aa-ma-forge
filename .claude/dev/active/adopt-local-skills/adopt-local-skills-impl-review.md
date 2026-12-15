@@ -71,3 +71,29 @@ Generated: 2026-12-15 | Audit-Profile: full | Window: 8d89fcfa..f5303b70 | Budge
 
 ### User Override Decisions
 None (no CRITICAL).
+
+## Milestone 3: M2 live + plan-authoring-standards + env-var-drift
+Generated: 2026-12-15 | Audit-Profile: full | Window: d57a80aa..b8c30dbd | Budget: normal | Unpredicted files: extract-lessons/SKILL.md, docs/lessons.md, tests/skills/test_extract_lessons_resolution.py (all Impact-Explained)
+
+### Summary
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 6 | 5 | PASS_WITH_WARNINGS |
+| security-auditor | 0 | 1 | 6 | PASS_WITH_WARNINGS |
+| tdd-sequence-auditor | 0 | 0 | 0 | PASS (ran each commit: 15 → 4 → 1 → 0 failing) |
+| context7-evidence-auditor | 0 | 0 | 0 | PASS |
+| future-proofing-auditor | 0 | 4 | 4 | PASS_WITH_WARNINGS |
+| **Total** | **0** | **11** | **15** | **PASS_WITH_WARNINGS** |
+
+### Findings and disposition (RED 706a32a5, GREEN 6c0ba8a2)
+- PAS index titles drifted from the skill (PAS-07, PAS-10) and only PAS-10's title was tested (code-reviewer + future-proofing). **Fixed:** exact titles; test asserts index == skill headings.
+- "Eleven checks / PAS-01 to PAS-11 / Three checks / EVD-01 to EVD-03" hardcoded in the skills, verification-standards and foundations (future-proofing ×3). **Fixed:** cited as "a PAS/EVD ID"; test forbids the range and count phrasing.
+- env-var-drift snippet hangs on a FIFO and exhausts memory on a `/dev/zero` symlink; crashes on a directory named `*.py` (security WARNING + INFO). **Fixed:** regular non-symlink files only, size cap with a stderr line; tested with a FIFO, a /dev/zero symlink and a `dir.py`.
+- Snippet missed `from os import getenv/environ`, `setdefault`/`pop`; counted `environ["X"] = …` writes; skipped package dirs named `build`/`dist`; missed `.tox`/`site-packages` (code-reviewer ×2). **Fixed and tested.** Lowercase names are now matched too.
+- `docs/spec/aa-ma-specification.md:918` still cited L-054/058/059 as plan-authoring evidence (code-reviewer). **Fixed:** PAS-01/03/04 (Impact-Explained).
+- Dead `PAS_RE` in the SSoT test (code-reviewer). **Fixed:** removed.
+- PR #114's realpath fix rode on M3 (code-reviewer scope). **Accepted:** recorded in context-log and Impact-Explained.
+- INFO accepted: PAS index repeats titles by design (pinned); `/usr/bin` symlinks in the realpath test (CI Ubuntu); L-057 wording remains in history; `bk_<project>.md` is a generic backup-file convention, not an employer reference.
+
+### User Override Decisions
+None (no CRITICAL).

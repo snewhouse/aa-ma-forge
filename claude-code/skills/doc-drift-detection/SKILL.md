@@ -13,7 +13,8 @@ per-tier detection logic, the enforcement matrix, severities, the skip-override 
 the output format. Read it for a tier's exact rules or a caller's enforcement level.
 
 **Procedure:** `references/detection-procedure.md` holds Steps 1-8, one per tier, with the
-bash to run.
+bash to run. `scripts/analyze-skip-history.sh [--since <date>] [--json]` reports which checks
+were skipped with `skip-doc-check:` and flags a reason skipped 3+ times as systemic.
 
 **Regression test:** `claude-code/skills/doc-drift-detection/tests/test_tier1.sh`
 runs 22 assertions against `tests/fixtures/` (a planted-drift sample repo) and a scratch
@@ -33,7 +34,7 @@ Document the reason inline alongside the marker — these are opt-outs, not opt-
 
 ### Quick Mode (Tier 1-2 only, ~50 tokens overhead)
 
-Use for: a commit workflow's advisory check or pre-commit gate, and `/doc-sync --fix`.
+Use for: a commit workflow's advisory check or pre-commit gate, and `/doc-sync --quick`.
 
 Checks ONLY:
 1. **Version strings** — canonical version from `pyproject.toml` vs markdown files
@@ -87,8 +88,6 @@ Required fields: `severity` (CRITICAL/WARNING/INFO), `tier` (1-7 or "aa-ma"), `n
 
 ---
 
----
-
 ## Detection Procedure
 
 The caller names the mode. Run the steps in `references/detection-procedure.md` in order and
@@ -102,11 +101,15 @@ stop where the mode stops:
 | 4 | Tier 3 — README structure (modules, dependencies, install section) | | | ✓ |
 | 5 | Tier 4 — CLAUDE.md accuracy | | | ✓ |
 | 6 | Tier 5 — ADR/PDR index | | | ✓ |
-| 7 | Tier 6 — hardcoded count drift (opt-in `.claude/doc-counts.sh`) | | ✓ | ✓ |
+| 7 | Tier 6 — hardcoded count drift (opt-in `.claude/doc-counts.sh`; runs project code, ask first) | | ✓ | ✓ |
 | 8 | AA-MA sync (commit times, not mtimes) | | | ✓ |
 
-Tier 7 (environment-variable drift) belongs to `Skill(env-var-drift)`; full mode runs it when
-the project reads environment variables.
+Tier 7 (environment-variable drift) belongs to `Skill(env-var-drift)`, and this skill does not run
+it: `/doc-sync` does, in full mode, when the project reads environment variables.
+
+Tier 6 sources the project's `.claude/doc-counts.sh`, which runs the project's code with the
+user's rights. Show the file and ask before the first run in a repository; in one the user did
+not write (a clone, an inherited or client repo, a PR checkout), skip Tier 6 without that yes.
 
 Report `VERSION_SOURCE` with every Tier 1 finding, so a monorepo reader knows which file is
 authoritative. A step whose input is missing (no version source, no tag, no CHANGELOG.md)

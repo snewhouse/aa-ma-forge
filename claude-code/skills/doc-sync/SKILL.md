@@ -26,8 +26,11 @@ Default is detect and report. Nothing is edited, staged or committed without `--
 
 Invoke `Skill(doc-drift-detection)` with the mode from the table. When the project reads
 environment variables (Python `os.getenv`/`os.environ`) and full mode is on, also run
-`Skill(env-var-drift)` for Tier 7. Gather every finding, and every step the detector skipped
-with the input it lacked.
+`Skill(env-var-drift)` for Tier 7 (this skill owns that call; the detector does not make it).
+Tier 6 runs the project's `.claude/doc-counts.sh`: show it and ask before the first run in a
+repository, and in one the user did not write skip Tier 6 without that yes (set
+`DOC_COUNTS_APPROVED=1` only after it). Gather every finding, and every step the detector
+skipped with the input it lacked.
 
 ## Step 2: Report
 

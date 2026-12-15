@@ -31,16 +31,7 @@ This replaces the prior naive "grep all semver, exclude canonical" approach, whi
 Use the suppression markers for legitimate non-canonical references (e.g., a deliberate historical reference in a migration guide). Document the reason inline alongside the marker.
 
 **Detection (replaces prior naive grep):**
-```bash
-# Build a regex matching ONLY versioning contexts (POSIX extended)
-VERSION_CONTEXT_PATTERN='(pip install [^[:space:]]+==[0-9]+\.[0-9]+\.[0-9]+|npm install [^[:space:]]+@[0-9]+\.[0-9]+\.[0-9]+|uv (pip install|add) [^[:space:]]+==[0-9]+\.[0-9]+\.[0-9]+|cargo install [^[:space:]]+ --version [0-9]+\.[0-9]+\.[0-9]+|shields\.io/[^[:space:]]*version-[0-9]+\.[0-9]+\.[0-9]+|^[Vv]ersion[[:space:]]*[=:][[:space:]]*[0-9]+\.[0-9]+\.[0-9]+|^#+[[:space:]].*[[:space:]]v?[0-9]+\.[0-9]+\.[0-9]+[[:space:]]*$)'
-
-# For each md file (excluding CHANGELOG, .git, node_modules, AA-MA active dirs):
-#   1. Skip file entirely if it contains 'doc-drift-ignore-file'
-#   2. For each line matching VERSION_CONTEXT_PATTERN:
-#      a. Skip if line contains 'doc-drift-ignore-version'
-#      b. Extract semver; flag if it ≠ canonical
-```
+The bash is in `references/detection-procedure.md`, Step 2.
 
 **Severity:**
 - **CRITICAL** — stale version in a versioning context (auto-fixable)
@@ -68,14 +59,7 @@ Auto-detection — no configuration required for these six common patterns. Skip
 **What:** Missing CHANGELOG.md entries for `feat:`, `fix:`, or `BREAKING CHANGE:` commits since the last tag.
 
 **Detection:**
-```bash
-# Get commits since last tag
-LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
-if [ -n "$LAST_TAG" ]; then
-    # Count feat/fix/breaking commits not in CHANGELOG
-    git log "$LAST_TAG"..HEAD --oneline | grep -cE '^[a-f0-9]+ (feat|fix)(\(.*\))?:|BREAKING CHANGE'
-fi
-```
+The bash is in `references/detection-procedure.md`, Step 3.
 
 **Severity:** CRITICAL for BREAKING CHANGE commits missing from CHANGELOG. WARNING for feat/fix commits.
 
@@ -88,16 +72,7 @@ fi
 **What:** Structural drift in README.md — new modules / removed modules / new dependencies not reflected, AND structural completeness of versioning-related sections.
 
 **3a. Module & dependency drift:**
-```bash
-# New modules (directories with __init__.py added since last commit/tag)
-git diff --name-only --diff-filter=A HEAD~1 | grep '__init__.py'
-
-# New dependencies
-git diff HEAD~1 -- pyproject.toml | grep -E '^\+.*"[a-zA-Z]'
-
-# Removed modules
-git diff --name-only --diff-filter=D HEAD~1 | grep '__init__.py'
-```
+The bash is in `references/detection-procedure.md`, Step 4.
 
 **3b. README versioning completeness (NEW — complements Tier 1):**
 
@@ -109,19 +84,7 @@ Checks (against `README.md`):
 - If the install command pins a version, that pin matches the canonical version (covered by Tier 1)
 - If any badge encodes a version (`shields.io/.../version-X.Y.Z`), it matches canonical (covered by Tier 1)
 
-```bash
-README="$PROJECT_ROOT/README.md"
-if [ -f "$README" ]; then
-    HAS_INSTALL_SECTION=$(grep -cE '^#+[[:space:]]+(Installation|Install|Getting Started|Quick Start)' "$README" || echo 0)
-    HAS_INSTALL_SNIPPET=$(grep -cE '(pip install|uv add|uv pip install|npm install|cargo install|pipx install)' "$README" || echo 0)
-    if [ "$HAS_INSTALL_SECTION" -eq 0 ]; then
-        echo "[WARNING] Tier 3b: README.md missing installation section"
-    fi
-    if [ "$HAS_INSTALL_SNIPPET" -eq 0 ]; then
-        echo "[WARNING] Tier 3b: README.md missing install command snippet"
-    fi
-fi
-```
+The bash is in `references/detection-procedure.md`, Step 4.
 
 **Severity:** WARNING. Most require human judgment to document properly.
 
@@ -134,12 +97,7 @@ fi
 **What:** Architecture tables, project descriptions, or directory references in CLAUDE.md that diverge from actual project structure.
 
 **Detection:**
-```bash
-# Extract directory names from CLAUDE.md architecture section
-# Compare against actual src/*/ directories
-# Flag mismatches (dirs mentioned but missing, or dirs present but not mentioned)
-ls -d src/*/ 2>/dev/null | xargs -I{} basename {}
-```
+The bash is in `references/detection-procedure.md`, Step 5.
 
 **Severity:** INFO. Divergence is common during active development and only matters before releases.
 
@@ -152,18 +110,7 @@ ls -d src/*/ 2>/dev/null | xargs -I{} basename {}
 **What:** Decision records in `docs/adr/`, `docs/decisions/`, or `docs/pdr/` that are not listed in an INDEX.md or README.md in the same directory.
 
 **Detection:**
-```bash
-# Count .md files vs entries in INDEX.md (if exists)
-for dir in docs/adr docs/decisions docs/pdr; do
-    if [ -d "$dir" ]; then
-        FILE_COUNT=$(find "$dir" -maxdepth 1 -name "*.md" ! -name "INDEX.md" ! -name "README.md" | wc -l)
-        INDEX_ENTRIES=$(grep -c '\[' "$dir/INDEX.md" 2>/dev/null || echo 0)
-        if [ "$FILE_COUNT" -gt "$INDEX_ENTRIES" ]; then
-            echo "DRIFT: $dir has $FILE_COUNT files but INDEX.md lists $INDEX_ENTRIES"
-        fi
-    fi
-done
-```
+The bash is in `references/detection-procedure.md`, Step 6.
 
 **Severity:** INFO.
 
@@ -178,29 +125,7 @@ done
 **Why this exists:** When a feature adds/removes items from a counted collection (e.g., adding 2 citation tools changed tool count from 29→31), the executable assertions get updated but prose references across docstrings, README, docs/, prompts/, skills/, and CLAUDE.md are routinely missed. This was discovered when 25 stale "29 tools" references survived across 11 files after a tool addition.
 
 **Detection:**
-```bash
-# Define count sources and their grep contexts
-# Each entry: SOURCE_FILE FIELD_NAME KEYWORD_CONTEXT
-# Example: the AGENT_TOOLS list length should match all "N tools" references
-
-# Step 1: Get source-of-truth counts from code
-TOOL_COUNT=$(uv run --project . python -I -c "from myapp.agents.tools import AGENT_TOOLS; print(len(AGENT_TOOLS))" 2>/dev/null || echo "")
-
-# Step 2: Find all references to the OLD count near relevant keywords
-if [ -n "$TOOL_COUNT" ]; then
-    # Search for any number adjacent to "tool" that doesn't match the current count
-    grep -r -n --include="*.py" --include="*.md" -E "\b[0-9]+\b.{0,20}(tool|MCP tool)" . 2>/dev/null \
-        | grep -v ".git" | grep -v "node_modules" | grep -v "uv.lock" \
-        | grep -v -E "\b${TOOL_COUNT}\b" \
-        | grep -E "\b[0-9]{2,}\b" || true
-
-    # Also check reverse: "tool" followed by a number
-    grep -r -n --include="*.py" --include="*.md" -E "(tool|MCP).{0,20}\b[0-9]+\b" . 2>/dev/null \
-        | grep -v ".git" | grep -v "node_modules" | grep -v "uv.lock" \
-        | grep -v -E "\b${TOOL_COUNT}\b" \
-        | grep -E "\b[0-9]{2,}\b" || true
-fi
-```
+The bash is in `references/detection-procedure.md`, Step 7.
 
 **Severity:** WARNING. Stale counts in prose don't break functionality but create developer confusion and erode trust in documentation.
 
@@ -227,18 +152,7 @@ fi
 **What:** Active AA-MA tasks not updated after code changes, stale reference.md, provenance.log gaps.
 
 **Detection:**
-```bash
-# Check for active AA-MA tasks
-ACTIVE_DIRS=$(ls -d .claude/dev/active/*/ 2>/dev/null)
-if [ -n "$ACTIVE_DIRS" ]; then
-    for dir in $ACTIVE_DIRS; do
-        TASK_FILE=$(ls "$dir"*-tasks.md 2>/dev/null | head -1)
-        PROV_FILE=$(ls "$dir"*-provenance.log 2>/dev/null | head -1)
-        # Check if tasks.md was modified more recently than last git commit
-        # Check if provenance.log has entry for recent commits
-    done
-fi
-```
+The bash is in `references/detection-procedure.md`, Step 8.
 
 **Severity:** WARNING when advisory, CRITICAL when blocking (in a full pre-commit gate and release workflows).
 
@@ -332,7 +246,7 @@ Open improvements to `Skill(doc-drift-detection)`. Tracked here so each commit w
 | P6 | Performance | Incremental mode — `--incremental` flag scopes file scans to `git diff --name-only` for commit-workflow use | **DONE** (this revision) — modifier flag, orthogonal to mode |
 | P4 | Engineering | `--json` machine-readable output for CI consumption | **DONE** (this revision) — schema documented in SKILL.md Modes section |
 | P7 | Reliability | Replace mtime-based AA-MA staleness with `git log --name-only` content-based check | **DONE** (this revision) — compares commit times of `tasks.md` vs `src/scripts` paths, immune to checkout/stash |
-| P8 | Testing | Smoke-test fixture in `claude-code/skills/doc-drift-detection/tests/` — planted drift per tier, driver asserts each fires | **DONE** for Tier 1 + 3b and the resolver (22 assertions, run by `tests/skills/test_doc_drift_tier1.py`); extend per future tier |
+| P8 | Testing | Smoke-test fixture in `claude-code/skills/doc-drift-detection/tests/` — planted drift per tier, driver asserts each fires | **DONE** for Tier 1 + 3b and the resolver (`tests/test_tier1.sh`), plus the procedure's Tier 1, 2, 3b and 5 blocks run on scratch repos by `tests/skills/test_doc_drift_tier1.py`; extend per future tier |
 | P9 | Architecture | Generation-from-code pattern — closes the prose-drift gap to 100% for derivable facts | Out of scope: render derivable facts from code with a per-project generator (inline markers plus a shell script); this skill only detects the drift |
 | P10 | Telemetry | Skip-override analyzer — parses `Doc-Check-Skip:` footers from `git log`, flags reasons skipped 3+ times as systemic | **DONE** (this revision) — `scripts/analyze-skip-history.sh` with `--since` window + `--json` output |
 

@@ -31,7 +31,9 @@ shopt -s inherit_errexit
 FIXTURES_DIR="$(cd "$(dirname "$0")/fixtures" && pwd)"
 FAIL=0
 
-# Multi-source version resolver — extracted from SKILL.md Step 1
+# Multi-source version resolver — a copy of references/detection-procedure.md Step 1 (the
+# procedure's own blocks are run by tests/skills/test_doc_drift_tier1.py; this driver keeps
+# its fixtures fast and self-contained)
 resolve_version() {
     local root="$1"
     local cv="" vs=""
@@ -171,8 +173,9 @@ fi
 
 echo ""
 echo "=== Tier 3b: README structural completeness ==="
-HAS_INSTALL_SECTION=$(grep -cE '^#+[[:space:]]+(Installation|Install|Getting Started|Quick Start)' "$FIXTURES_DIR/README.md")
-HAS_INSTALL_SNIPPET=$(grep -cE '(pip install|uv add|uv pip install|npm install|cargo install|pipx install)' "$FIXTURES_DIR/README.md")
+# why: grep -c exits 1 on no match; under set -e that would end the script before the FAIL line
+HAS_INSTALL_SECTION=$(grep -cE '^#+[[:space:]]+(Installation|Install|Getting Started|Quick Start)' "$FIXTURES_DIR/README.md" || true)
+HAS_INSTALL_SNIPPET=$(grep -cE '(pip install|uv add|uv pip install|npm install|cargo install|pipx install)' "$FIXTURES_DIR/README.md" || true)  # why: as above, no match is a count of 0
 if [ "$HAS_INSTALL_SECTION" -gt 0 ]; then
     echo "  PASS: install section present"
 else

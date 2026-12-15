@@ -432,12 +432,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. commit-and-push built: scripts from prototype f453c929 (detect-checks.sh, branch-info.sh) + SKILL.md (merges commit-and-push, pre-commit-quick, pre-commit-full via --quick/--full; first-kind rule; stage by name; only push git push -u origin HEAD; footer helper skill-relative then ~/.claude with [[ -r ]], fail closed; no skip footers; names /git-status-smart). bats 14/14; invocation-list, frontmatter, prompt-size and commit-and-push pytest 258 passed; shellcheck clean. /git-status-smart dangles until 6.4.
 
 ### Sub-step 6.4: Port git-status-smart; slim please-proceed; fix aa-ma-execution:33
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 6.3
 - Acceptance Criteria:
   - grep and H2 criteria hold
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. git-status-smart ported (read-only, recommends /commit-and-push --quick|--full or /doc-sync; no src/ paths; refs ON_DISK). please-proceed slimmed 301→~60 lines: H2s exactly Execution loop + Completion protocol, links rules/aa-ma.md + coding-standards.md, no git add/push (commits via /commit-and-push), no truncated /execute-aa-ma- glob. aa-ma-execution:33 reads /please-proceed. tests/skills + frontmatter + prompt-size 886 passed.
 
 ### Sub-step 6.5: Restore refs, allowlist, ADR-0020, spec, counts, regen, review line, HARD gate
 - Status: PENDING

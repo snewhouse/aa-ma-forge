@@ -97,3 +97,35 @@ Generated: 2026-12-15 | Audit-Profile: full | Window: d57a80aa..b8c30dbd | Budge
 
 ### User Override Decisions
 None (no CRITICAL).
+
+## Milestone 4: M3 live + private-terms scan before every push
+Generated: 2026-12-15 | Audit-Profile: full | Window: 1795ef22..f728c8dd (round 1 reviewed ..c03c5c9c; re-runs ..e47dc153, ..0008a148) | Budget: normal | Unpredicted files: none
+
+### Summary (round 1, all 5 agents)
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 5 | 4 | PASS_WITH_WARNINGS |
+| security-auditor | 2 | 7 | 2 | BLOCKED |
+| tdd-sequence-auditor | 0 | 0 | 1 | PASS (every behaviour change had a tests-only RED first) |
+| context7-evidence-auditor | 0 | 0 | 0 | PASS (stdlib only, no new deps) |
+| future-proofing-auditor | 0 | 1 | 7 | PASS_WITH_WARNINGS |
+| **Total** | **2** | **13** | **14** | **BLOCKED → fixed** |
+
+Re-runs after the accepted CRITICALs were fixed: code-reviewer 0/4/6 (all 7 round-1 warnings confirmed fixed); security-auditor #2 1 CRITICAL / 2 WARNING / 2 INFO; security-auditor #3 0/1/0 (all round-2 fixes confirmed holding). The commit-time security-guidance plugin raised 7 MEDIUMs across the rounds; each was reproduced in a scratch repo and fixed test-first.
+
+### Findings and disposition
+- CRITICAL binary and `-diff` files unread (security #1). **Fixed:** `git show --text`, NULs dropped (RED 0eda189f, fix 6ca69a6d).
+- CRITICAL stale or re-pointed `origin/*` refs hid whole histories (security #1). **Fixed:** `--unpushed` excludes only what `git ls-remote origin` advertises; unreachable origin fails closed (same commits).
+- CRITICAL PR body that is not UTF-8 was skipped (security #2, plugin). **Fixed:** path mode decodes with replacement and drops NULs (RED 87bdb03b, fix 0008a148).
+- Plugin MEDIUMs, earlier: empty `AA_MA_PRIVATE_TERMS` fail-open and local-base scope (RED 15d4c607, fix 67b874d3); push URL ≠ fetch URL (RED 3006e868, fix 297305f0).
+- Security warnings Ste chose to fix in M4: more than one origin URL, empty terms list, PR body scan, branch name, author/committer identity, `--no-follow-tags`, LFS pointers, UTF-16 (6ca69a6d); compressed binaries as a `binary` hit with `SDM_ALLOW_BINARY=1` (Ste's choice), changed LFS pointers, `--no-replace-objects`, `--recurse-submodules=no` (a demonstrated leak) (0008a148); binary-ness decided from the blob, not git's 8000-byte heuristic or a repo `diff` attribute, and LFS oid variants (RED c66dcdff, fix f728c8dd).
+- Code-review warnings: self-path lookup duplicated → `sdm_self()`; shim re-exports trimmed to scan/main; GitFailed docstring; `sdm_scan_one` takes explicit arguments and returns 0 (SC2310, the repo's opt-in check); mode dispatch from one table; `scan_range` split into per-commit helpers (C901); unused test parameter. TODOS.md scope warning: **accepted**, Impact-Explained (sdm side effect, L-037).
+- Future-proofing: sha length duplicated in tests → prefix match; `"+++ b/"` named; one `_summary()`; regex why-comment. "`--unpushed` tested only via bats": **disputed**, pytest covers it.
+- Left open, one P3 TODOS entry: clear-text home path/e-mail in the local ABORT line, Unicode NFC/casefold, SKILL.md at its 150-line budget, first-push performance.
+- Found by the scan itself: a literal fixture e-mail in a RED commit (amended before any push) and a second one in the next RED batch (built at runtime before commit).
+
+### User Override Decisions
+- CRITICAL binary/-diff files: **accept** (Ste, 2026-12-15) → fixed.
+- CRITICAL stale origin refs: **accept** (Ste) → fixed.
+- CRITICAL non-UTF-8 PR body: **accept** (Ste) → fixed.
+- Warnings to fix in M4: all four groups selected (Ste). Compressed binaries: hit + per-run opt-out (Ste).

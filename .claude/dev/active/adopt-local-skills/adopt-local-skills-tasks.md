@@ -284,15 +284,15 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Dependencies: Sub-step 4.1
 - Acceptance Criteria:
   - range tests and existing helper tests pass
-- Result Log: Mode: AFK — auto-dispatched. 4bd: scanner moved (stdlib only, python3 3.12 -I runs it) + shim. Range tests 20/20, helper tests 15 unchanged (git diff origin/main empty), adopted-skills G1 pass: 69 passed. Regex fixes: e-mail lookbehind + (?!git@); home name needs an alnum. Live: --range origin/main..HEAD hits=0 commits=4; HEAD~60..HEAD 0.5 s, only hits = 4 literal fictitious home-path fixtures in test_private_terms_helper.py (true positives, already on base). ruff clean; suppressions T201 (CLI) and S603 carry why.
+- Result Log: Mode: AFK — auto-dispatched. e379a28e: scanner moved (stdlib only, python3 3.12 -I runs it) + shim. Range tests 20/20, helper tests 15 unchanged (git diff origin/main empty), adopted-skills G1 pass: 69 passed. Regex fixes: e-mail lookbehind + (?!git@); home name needs an alnum. Live: --range origin/main..HEAD hits=0 commits=4; HEAD~60..HEAD 0.5 s, only hits = 4 literal fictitious home-path fixtures in test_private_terms_helper.py (true positives, already on base). ruff clean; suppressions T201 (CLI) and S603 carry why.
 
 ### Sub-step 4.3: Wire into sdm.sh ship; docs
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 4.2
 - Acceptance Criteria:
   - ship.bats passes; shellcheck clean; help lists the ABORT lines
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. f3a4c5d3: sdm_privacy_scan() before git push in cmd_ship (python3 -I beside the resolved sdm.sh; fail closed on python3/scanner missing, list missing, rc≥2). ship.bats 76/76, sdm bats 173/173; shellcheck clean; help lists 5 new ABORT lines (list-not-found, hits, scan-failed, python3, scanner-missing). SKILL.md at 150/150 lines (test_within_line_budget): scan, SDM_PRIVATE_TERMS=none opt-out, rewrite remedy, never force-push; skill tie tests 257 passed. Also fixed the 4.2 Result Log sha typo.
 
 ### Sub-step 4.4: Suite, changelog, review line
 - Status: PENDING

@@ -111,7 +111,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 2: M1 live + session-handover + extract-lessons
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 1
 - Gate: SOFT
 - Audit-Profile: full

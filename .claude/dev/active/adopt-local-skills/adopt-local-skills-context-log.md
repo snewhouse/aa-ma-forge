@@ -101,3 +101,8 @@ _This log will be updated via context compaction as the task progresses._
 - Ste's concern: the converted skill no longer found the old `.claude/docs/lessons-*.md` layout (still used by one local repo, with `GA-`-style prefix IDs) and skipped project lessons when no file existed.
 - Ste chose "find all + ask": resolve `docs/lessons.md`, then `.claude/docs/lessons.md`, then a single `.claude/docs/lessons-*.md`; IDs keep the file's own prefix. Several `lessons-*.md` → ask which. No project file → ask: create `docs/lessons.md`, global only, or drop. Never skip silently.
 - Three resolution-test cases added (RED first): prefix, ambiguous, none.
+
+## [2026-12-15] Milestone 2 COMPLETE
+- Ste approved M2 (SOFT gate): 8/8 criteria, fences 1–4 PASS (tests 3915), §6.8 0 CRITICAL / 5 WARNING (all fixed test-first) / 13 INFO.
+- G3 amended mid-milestone at Ste's request: extract-lessons finds every project lessons layout and asks rather than skipping.
+- Next: Step 3.0, M2 go-live: Ste types /sole-dev-merge; then install.sh and the PROBE (corrected control). The local commands/extract-lessons.md is retired only after its PROBE passes (plan risk 2).

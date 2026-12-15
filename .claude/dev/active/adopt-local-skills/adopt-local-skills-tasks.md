@@ -243,7 +243,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 4: M3 live + private-terms scan before every push
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 3
 - Gate: SOFT
 - Audit-Profile: full
@@ -331,6 +331,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
+  - Before Ste types /sole-dev-merge: `python3 -I claude-code/skills/sole-dev-merge/scripts/private_terms.py --unpushed origin` on the branch reports hits=0 (the installed sdm.sh is pre-M4 until install.sh runs; Ste's decision 2026-12-15)
   - LIVE M4 line
 - Result Log:
 

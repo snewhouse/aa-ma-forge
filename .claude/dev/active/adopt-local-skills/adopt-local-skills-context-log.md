@@ -140,3 +140,8 @@ Decision (M4, 2026-12-15): ship scans HEAD --not --remotes=origin (private_terms
 - Every finding was reproduced in a scratch repo before it was fixed. The scan found two literal fixture e-mails in this milestone's own test commits; the first was amended before any push.
 - Left open (P3 TODOS entry): clear-text home path/e-mail in the local ABORT line, Unicode NFC/casefold, SKILL.md at its 150-line budget, first-push performance.
 - Behaviour to know at go-live: a binary file (incl. latin-1 text) or LFS oid line on the branch ABORTs ship until SDM_ALLOW_BINARY=1; ship now calls `git ls-remote origin` (one network call) and refuses when origin is unreachable or has more than one URL.
+
+## [2026-12-15] Milestone 4 COMPLETE
+- Ste approved M4 (SOFT gate): 8/8 criteria; fences 1–4 PASS (tests 3991, impact unexplained=0, diagram edges=1 phantom=0); §6.8 3 rounds — 3 CRITICAL accepted and fixed, final security re-run 0 CRITICAL. Double-check (quick): Partially verified, one Question (F1, below).
+- Decision (F1, go-live): the installed /sole-dev-merge is pre-M4 until install.sh runs after the merge, so the M4 merge itself is not guarded by the new scan. Ste chose: run the branch's scanner by hand (`--unpushed origin`) right before typing /sole-dev-merge, and merge only if clean. Added to Sub-step 5.0's acceptance criteria.
+- Next: Milestone 5 (Step 5.0 go-live, then the doc cluster) — Dependencies: Milestone 4.

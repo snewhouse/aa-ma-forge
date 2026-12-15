@@ -10,7 +10,8 @@ Scan the conversation for corrections, root causes, quirks and decisions; draft 
 only the ones the user approves. `$ARGUMENTS`, if given, narrows the scan to that topic.
 
 **Writes:** the project lessons file (if one exists) and the global `~/.claude/docs/lessons.md`.
-**Never:** creates a lessons file, or runs `git add`, commit or push. Changes stay unstaged for review.
+**Never:** drops a lesson silently, creates a lessons file without the user's yes, or runs `git add`,
+commit or push. Changes stay unstaged for review.
 
 Extraction is manual: no hook extracts lessons at session end.
 
@@ -20,28 +21,46 @@ Run this from the repo root. It prints one tab-separated line per file that exis
 
 ```bash
 # resolve: each target file, its heading form and its next ID. Run from the repo root.
-resolve() {  # $1 = a lessons file -> "<file>\theading=<form>\tnext=L-<id>"
-  local form max width
-  form=$(grep -m1 -oE '^#{2,3} L-' "$1")
-  max=$(grep -oE '^#{2,3} L-[0-9]+' "$1" | grep -oE '[0-9]+$' | sort -n | tail -n 1)
+resolve() {  # $1 = a lessons file -> "<file>\theading=<form>\tnext=<PREFIX>-<id>"
+  local first form prefix max width
+  first=$(grep -m1 -oE '^#{2,3} [A-Z][A-Z0-9]*-[0-9]+' "$1")
+  if [[ -n $first ]]; then form=${first%-*}-; prefix=${form#* }; prefix=${prefix%-}
+  else form=none; prefix=L; fi
+  max=$(grep -oE "^#{2,3} ${prefix}-[0-9]+" "$1" | grep -oE '[0-9]+$' | sort -n | tail -n 1)
   width=${#max}; (( width )) || width=3
-  printf '%s\theading=%s\tnext=L-%0*d\n' "$1" "${form:-none}" "$width" "$((10#${max:-0} + 1))"
+  printf '%s\theading=%s\tnext=%s-%0*d\n' "$1" "$form" "$prefix" "$width" "$((10#${max:-0} + 1))"
 }
-project=none
+project=""
 for f in docs/lessons.md .claude/docs/lessons.md; do
   if [[ -f $f ]]; then project=$f; break; fi
 done
-if [[ $project == none ]]; then echo "project: none (skip project lessons; never create a file)"
-else resolve "$project"; fi
+if [[ -z $project ]]; then
+  shopt -s nullglob; legacy=(.claude/docs/lessons-*.md); shopt -u nullglob
+  if (( ${#legacy[@]} == 1 )); then project=${legacy[0]}
+  elif (( ${#legacy[@]} > 1 )); then printf 'project: ambiguous\t%s\n' "${legacy[*]}"; project=-; fi
+fi
+case $project in
+  "") echo "project: none" ;;
+  -) ;;
+  *) resolve "$project" ;;
+esac
 global="$HOME/.claude/docs/lessons.md"
 if [[ -f $global ]]; then resolve "$global"; else echo "global: none ($global is missing)"; fi
 ```
 
 The rules it encodes:
-- **Project file:** `docs/lessons.md` if present, else `.claude/docs/lessons.md`, else none.
-- **Heading form follows the file:** `## L-` or `### L-`, whichever the file already uses.
-- **Next ID = the largest ID anywhere in the file + 1**, zero-padded to its width. Never the top
-  entry's ID + 1: entries are not always in ID order, and IDs can repeat.
+- **Project file:** `docs/lessons.md` if present, else `.claude/docs/lessons.md`, else a single
+  `.claude/docs/lessons-*.md` (an older layout).
+- **Heading form and ID prefix follow the file:** `## L-`, `### L-` or a project prefix such as
+  `### GA-`, whichever the file already uses.
+- **Next ID = the largest ID with that prefix anywhere in the file + 1**, zero-padded to its
+  width. Never the top entry's ID + 1: entries are not always in ID order, and IDs can repeat.
+
+When it prints no project file, ask before Step 2; never skip project lessons on your own:
+- `project: ambiguous` (several `lessons-*.md`): ask which file to use.
+- `project: none`: ask whether to create `docs/lessons.md` (forge form, first ID `L-001`), write
+  project lessons to the global file instead, or drop them. Lessons already drafted are never
+  discarded without that answer.
 
 Then read both files for deduplication: the topics already covered, and the newest entries'
 exact body labels.

@@ -153,6 +153,10 @@ sdm_privacy_scan() {
     py="$(dirname "$self")/private_terms.py"
     command -v python3 >/dev/null || die "ship: python3 not found — the private-terms scan cannot run; nothing pushed"
     [[ -f "$py" ]] || die "ship: private-terms scanner missing ($py); nothing pushed"
+    # why: origin/* refs come from the fetch URL; if the push goes elsewhere they say nothing about
+    # what it publishes. get-url applies insteadOf/pushInsteadOf; never print them (tokens).
+    [[ "$(git remote get-url origin)" == "$(git remote get-url --push origin)" ]] \
+        || die "ship: origin pushes to a different URL than it fetches from (pushurl or pushInsteadOf); the private-terms scan cannot tell what the push publishes; nothing pushed"
     if [[ "${SDM_PRIVATE_TERMS:-}" == none ]]; then
         say "ship: SDM_PRIVATE_TERMS=none — private layer skipped; home-path and e-mail checks still run"
         nop=1 layer=skipped
@@ -387,6 +391,7 @@ cmd_help() {
 # ABORT: ship: private-terms scan failed (rc=<n>); nothing pushed | ship: the scanner could not vouch for the commits not on origin (git failure, unreadable list, wrong layer state); fail closed
 # ABORT: ship: python3 not found — the private-terms scan cannot run; nothing pushed | ship: the scanner needs python3
 # ABORT: ship: private-terms scanner missing (<path>); nothing pushed | ship: private_terms.py is not beside sdm.sh
+# ABORT: ship: origin pushes to a different URL than it fetches from (pushurl or pushInsteadOf); the private-terms scan cannot tell what the push publishes; nothing pushed | ship: the scan trusts origin/* refs, which describe the fetch URL only
 # ABORT: ship: git push failed (rc=<n>) | ship: the push was rejected or failed; git's message is on stderr; no PR call
 # STATUS: PR_BODY_NOT_UPDATED — PR #<n> reason=<r> | ship: the open PR's body was not set; not-this-branch/no-pr-number/not-open (closed during the wait)/head-not-updated (GitHub still shows another head after the wait) stop ship, patch-failed/readback-differs go on (set the body by hand)
 # ABORT: ship: gh pr create failed | ship: no PR was created

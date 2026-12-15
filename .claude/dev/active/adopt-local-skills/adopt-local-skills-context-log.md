@@ -96,3 +96,8 @@ _This log will be updated via context compaction as the task progresses._
 ## [2026-12-15] Decision: PROBE control corrected (L-1315 repeat)
 - First M1 probe listed `zz-control` (`name: [zz`): Claude Code's frontmatter reader is lenient, so a malformed value still loads. L-1315 already said so (2026-10-09 refinement); the plan copied its older wording.
 - PROBE now: control has a line-1 HTML comment before the frontmatter; pass = each skill shows its own description and the control shows `zz-control-marker`, not its frontmatter description. Provenance line gains `descriptions=` and `control=<unparsed|parsed>`.
+
+## [2026-12-15] Decision: extract-lessons must not lose project lessons (G3 amended)
+- Ste's concern: the converted skill no longer found the old `.claude/docs/lessons-*.md` layout (still used by one local repo, with `GA-`-style prefix IDs) and skipped project lessons when no file existed.
+- Ste chose "find all + ask": resolve `docs/lessons.md`, then `.claude/docs/lessons.md`, then a single `.claude/docs/lessons-*.md`; IDs keep the file's own prefix. Several `lessons-*.md` → ask which. No project file → ask: create `docs/lessons.md`, global only, or drop. Never skip silently.
+- Three resolution-test cases added (RED first): prefix, ambiguous, none.

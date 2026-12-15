@@ -352,12 +352,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. G7: 8/8 source md5 match. Ported to claude-code/skills/doc-drift-detection; SKILL.md 516->145 lines, Steps 1-8 moved to references/detection-procedure.md (417 lines, Contents TOC); 18/18 original headings survive (split test). Driver: 22 assertions, rc 0; SKILL.md now says 22 (was 14) and cites the forge path (SKILL.md:16, tests/test_tier1.sh:22). shellcheck (plain and repo-strict) rc 0: SC2038 find -exec, SC2155 split local, SC2015 if/else, SC2311 inherit_errexit; WHY001 why-comments added. analyze-skip-history.sh: zero-skip TOTAL fix and JSON escaping (RED b7c330f6 now green). G1 scan hits=0 private=active. G2 conversions: /doc-fix -> /doc-sync --fix (SKILL.md:36,81,132,143; CHECK-DEFINITIONS.md:49,257,270,316; references/detection-procedure.md:143,165); /commit-and-push,/pre-commit-full -> 'commit workflow' prose (SKILL.md:9,36,44; CHECK-DEFINITIONS.md:266-267,291); /git-status-smart -> 'repository status check' (SKILL.md:51; CHECK-DEFINITIONS.md:265); /release-prep* -> 'the project's release script' (SKILL.md:9,51; CHECK-DEFINITIONS.md:268,292); Skill(doc-auto-render) -> prose (CHECK-DEFINITIONS.md:336); env-drift script -> Skill(env-var-drift) (SKILL.md:108; CHECK-DEFINITIONS.md:249-257); Q15: Tier 2 report-only, no CHANGELOG stubs (CHECK-DEFINITIONS.md:66,82). 'auto-loads every session' count 0. pre-commit on all skill files incl. fixtures: clean. Dangling: only skill:doc-drift-detection -> command:doc-sync, which step 5.3 creates; pins haiku-eval and settings unchanged.
 
 ### Sub-step 5.3: Build doc-sync from doc-sync + doc-fix
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 5.2
 - Acceptance Criteria:
   - ADOPTED passes; grep criterion holds
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. G7: doc-sync.md 141206ba, doc-fix.md d93cd1f7 match. New claude-code/skills/doc-sync/SKILL.md (merged doc-sync + doc-fix): default detect-and-report; --fix applies Tier 1 (Edit per line) and Tier 7 (via Skill(env-var-drift)) after approval; Tier 2 CHANGELOG never stubbed (Q15); staging only by name after a yes, never commit or push; --aa-ma uses Steps 1 and 8 (source said 1 and 7). grep -cE 'git log --(format|pretty)=%s|git add (-A|\.)' = 0. G1 hits=0 private=active. ADOPTED 8/8 pass (318 passed in adoption/size/frontmatter/invocation tests). Dangling back to the pinned {haiku-eval, settings}; orphans unchanged (4). /doc-fix, /pre-commit-full and /release-prep mentions became prose.
 
 ### Sub-step 5.4: Allowlist, xref docstring, counts, regen, suite, review line
 - Status: PENDING

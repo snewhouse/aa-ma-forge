@@ -20,14 +20,25 @@ Extraction is manual: no hook extracts lessons at session end.
 Run this from the repo root. It prints one tab-separated line per file that exists.
 
 ```bash
-# resolve: each target file, its heading form and its next ID. Run from the repo root.
+# resolve: each target file, its heading form and its next ID.
+# why: outside a git repo there is no toplevel, so resolve from the current directory.
+cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 1
+default_width=3  # the forge form starts at L-001
 resolve() {  # $1 = a lessons file -> "<file>\theading=<form>\tnext=<PREFIX>-<id>"
-  local first form prefix max width
-  first=$(grep -m1 -oE '^#{2,3} [A-Z][A-Z0-9]*-[0-9]+' "$1")
-  if [[ -n $first ]]; then form=${first%-*}-; prefix=${form#* }; prefix=${prefix%-}
-  else form=none; prefix=L; fi
-  max=$(grep -oE "^#{2,3} ${prefix}-[0-9]+" "$1" | grep -oE '[0-9]+$' | sort -n | tail -n 1)
-  width=${#max}; (( width )) || width=3
+  local ids prefix first form max width
+  # Lesson-shaped headings outside code fences: a fenced example is not an entry.
+  ids=$(awk '/^[`][`][`]/ { fenced = !fenced; next } !fenced' "$1" \
+        | grep -oE '^#{2,3} [A-Z][A-Z0-9]*-[0-9]+')
+  # L- wins when present, so "## UTF-8" or "## ADR-0001" cannot set the prefix;
+  # otherwise the most common prefix (a project file such as GA-).
+  if grep -qE '^#{2,3} L-' <<<"$ids"; then prefix=L
+  else prefix=$(sed -E 's/^#+ //; s/-[0-9]+$//' <<<"$ids" | sort | uniq -c | sort -rn | awk 'NR == 1 { print $2 }')
+  fi
+  if [[ -n $prefix ]]; then
+    first=$(grep -m1 -E "^#{2,3} ${prefix}-" <<<"$ids"); form=${first%-*}-
+    max=$(grep -E "^#{2,3} ${prefix}-" <<<"$ids" | grep -oE '[0-9]+$' | sort -n | tail -n 1)
+  else form=none; prefix=L; max=""; fi
+  width=${#max}; (( width )) || width=$default_width
   printf '%s\theading=%s\tnext=%s-%0*d\n' "$1" "$form" "$prefix" "$width" "$((10#${max:-0} + 1))"
 }
 project=""
@@ -37,7 +48,9 @@ done
 if [[ -z $project ]]; then
   shopt -s nullglob; legacy=(.claude/docs/lessons-*.md); shopt -u nullglob
   if (( ${#legacy[@]} == 1 )); then project=${legacy[0]}
-  elif (( ${#legacy[@]} > 1 )); then printf 'project: ambiguous\t%s\n' "${legacy[*]}"; project=-; fi
+  elif (( ${#legacy[@]} > 1 )); then
+    (IFS=$'\t'; printf 'project: ambiguous\t%s\n' "${legacy[*]}"); project=-
+  fi
 fi
 case $project in
   "") echo "project: none" ;;
@@ -55,6 +68,8 @@ The rules it encodes:
   `### GA-`, whichever the file already uses.
 - **Next ID = the largest ID with that prefix anywhere in the file + 1**, zero-padded to its
   width. Never the top entry's ID + 1: entries are not always in ID order, and IDs can repeat.
+- Headings inside code fences are examples, not entries, and are not counted. `heading=none`
+  (a file with no entries yet) means the forge form, `## L-001 (YYYY-MM-DD) — title`.
 
 When it prints no project file, ask before Step 2; never skip project lessons on your own:
 - `project: ambiguous` (several `lessons-*.md`): ask which file to use.
@@ -84,13 +99,13 @@ entry instead (name the trigger and the check).
 Copy the heading form and the body labels the file's newest entries use. The two common shapes:
 
 ```markdown
-## L-085 (YYYY-MM-DD) — title in plain words
+## L-NNN (YYYY-MM-DD) — title in plain words
 **Pattern:** what went wrong, concretely (files, commands, errors).
 **Rule:** one plain rule ("when X, do Y"), with its reason.
 ```
 
 ```markdown
-### L-1362: title in plain words
+### L-NNNN: title in plain words
 **Anti-pattern:** what went wrong, concretely.
 **Rule:** one plain rule ("when X, do Y"), with its reason.
 ```

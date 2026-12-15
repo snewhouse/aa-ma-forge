@@ -131,3 +131,19 @@ def test_empty_lessons_file_falls_back_to_the_forge_form(tmp_path: Path) -> None
     _write(tmp_path / "p/docs/lessons.md", "# Lessons\n")
     rows = _resolve(tmp_path / "p", tmp_path / "h")
     assert rows[0][1:] == ["heading=none", "next=L-001"]
+
+
+def test_tilde_fences_are_ignored_too(tmp_path: Path) -> None:
+    text = "# Lessons\n\n~~~md\n## L-900 example\n~~~\n\n## L-002 (2026-01-01) — t\n"
+    _write(tmp_path / "p/docs/lessons.md", text)
+    rows = _resolve(tmp_path / "p", tmp_path / "h")
+    assert rows[0][1:] == ["heading=## L-", "next=L-003"]
+
+
+def test_project_file_that_is_the_global_file_is_listed_once(tmp_path: Path) -> None:
+    _write(tmp_path / "h/.claude/docs/lessons.md", GLOBAL)
+    rows = _resolve(tmp_path / "h", tmp_path / "h")
+    assert rows == [
+        [".claude/docs/lessons.md", "heading=### L-", "next=L-1354"],
+        ["global: same file as the project file"],
+    ]

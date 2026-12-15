@@ -389,7 +389,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - PROTOTYPE line for this milestone heading with verdict and verdict-changes-plan
   - detect-checks.sh order and exit codes (0/2/3); branch-info.sh reports default=<yes|no> and host=<github|gitlab|unknown>; commit on main allowed, push to main asks once with a host hint; tests/commands/commit-and-push-detect-checks.bats covers 4 fixtures, none, no-remote-HEAD, GitHub/GitLab/unknown/dual-push remotes, commit on main, footer helper absent
   - commit-and-push: disable-model-invocation true; no add -A/.; push only `git push -u origin HEAD`; footer helper skill-relative then ~/.claude, [[ -r ]], fail closed; no extra footers; names /git-status-smart
-  - EXPECTED has 5 names; docstring "five"; ADR-0020 amended in place
+  - EXPECTED has 4 names; docstring "Four" (sole-dev-merge left the set in PR #118, 2026-12-15); ADR-0020 amended in place
   - git-status-smart: no src/ package paths; every ref ON_DISK
   - please-proceed: H2s exactly Execution loop and Completion protocol; <= 150 lines; no git add/push; aa-ma-execution:33 reads /please-proceed
   - review/document-release allowlisted only if referenced; allowlist test passes

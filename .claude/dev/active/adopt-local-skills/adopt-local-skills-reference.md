@@ -6,7 +6,7 @@ _Immutable facts. Load first. Last Updated: 2026-12-14._
 - Repo: aa-ma-forge (PUBLIC on GitHub). Base commit `f2763d12`; main was pushed 2026-12-14, so main == origin/main.
 - Live install target: `~/.local/share/codemem-plugin-wt` (a detached worktree, ADR-0025). `scripts/install.sh` advances it to **local** main and links from it. A branch is never live.
 - `install.sh` backs up a real dir at `~/.claude/skills/<name>` to `~/.claude/backups/aa-ma-forge-<ts>/` (`cp -a`), then replaces it with a symlink (install.sh:179-190, 226-253, 300-306). It never touches regular files in `~/.claude/commands/`.
-- `/sole-dev-merge`: `disable-model-invocation: true`, so Ste types it. It merges via a GitHub PR, fast-forwards local main, and **deletes the branch** (sdm.sh:294-296). It needs a clean tree (sdm.sh:87).
+- `/sole-dev-merge`: `disable-model-invocation: false` since PR #118 (2026-12-15): the model may run it when Ste asks to merge; before that Ste typed it. It merges via a GitHub PR, fast-forwards local main, and **deletes the branch** (sdm.sh:294-296). It needs a clean tree (sdm.sh:87).
 - Skills: 40 dirs in `claude-code/skills/` (plus `FORKS.json`); 13 slash entry points. Next ADR number: 0030.
 - `CLAUDE.md` is gitignored (`.gitignore:2`). Edit it locally; it is never a Contract row.
 
@@ -50,7 +50,7 @@ Progression of skills / slash entry points: 40/13 → M1 42/15 → M2 44/17 → 
 
 ## Tests that gate this work
 - Frontmatter/size: `tests/test_frontmatter_at_top.py` (NAME_RE kebab; name == dir; description in third person, ≤ 1024 chars, no "you"); `tests/test_prompt_size.py` (SKILL.md ≤ 500 lines; references/*.md > 100 lines need a TOC).
-- Invocation flag: `tests/skills/test_model_invocation_list.py` (EXPECTED = {sole-dev-merge, aa-ma-share, execute-aa-ma-full, archive-aa-ma}; the value must be absent or `true`, never `false`).
+- Invocation flag: `tests/skills/test_model_invocation_list.py` (EXPECTED = {aa-ma-share, execute-aa-ma-full, archive-aa-ma} since PR #118; the value may be absent, `true` or `false`; sole-dev-merge sets `false` explicitly).
 - Surface: `tests/codemem/test_plugin_surface.py`:
   - `test_orphans_are_the_named_set_and_no_errors`: orphans pinned to {aa-ma-search, aa-ma-execution, complexity-router, debugging-strategies};
   - `test_every_allowlisted_external_is_still_referenced` (:118);

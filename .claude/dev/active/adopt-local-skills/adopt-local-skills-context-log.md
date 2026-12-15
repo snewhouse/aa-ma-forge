@@ -148,3 +148,9 @@ Decision (M4, 2026-12-15): ship scans HEAD --not --remotes=origin (private_terms
 
 ## [2026-12-15] Step 5.0
 Step 5.0 go-live done 2026-12-15. The installed skills point at ~/.local/share/codemem-plugin-wt, not this checkout, so go-live meant moving that worktree to main (Ste approved), then install.sh. The PR #116 push itself already ran the new scan, because inside the forge sdm.sh runs the branch's own copy.
+
+## [2026-12-15] Milestone 5 §6.8 — dispositions (Ste)
+- Round 1: code-reviewer 2C/7W/5I, security-auditor 0C/4W/5I, tdd-sequence PASS (0C/0W/2I), context7 0/0/0, future-proofing 0C/1W/7I.
+- CRITICAL `grep -c … || echo 0` (reproduced: X="0\n0", the test errors, Tier 2 "CHANGELOG Behind", Tier 3b install checks and Tier 5 empty INDEX never fire): **Accepted** — fix test-first, running the shipped procedure blocks against fixtures.
+- CRITICAL TODOS.md outside the Contract Files: **Disputed** — G5 sdm side effect plus Ste's own request, explained by an Impact-Explained line; fence 4 unexplained=0.
+- WARNINGs: Ste chose to fix all four groups in M5: (1) Tier 6 sources repo code: say so, drop `scripts/doc-counts.sh`, ask before sourcing; (2) analyser hardening: control chars in JSON, `--since` validation, git errors not hidden, header claims; (3) Tier 1 paths with spaces; (4) consistency: Quick-mode `/doc-sync --fix`, one owner for Tier 7, CHECK-DEFINITIONS points to the procedure instead of repeating bash, P8 count, test_tier1.sh comment and silent FAIL branch, BREAKING CHANGE footers.

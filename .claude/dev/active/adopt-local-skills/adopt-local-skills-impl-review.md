@@ -145,3 +145,14 @@ User Override Decisions:
 - C1 `grep -c … || echo 0` makes three tiers' warnings dead code (detection-procedure.md:188,234,235,278; CHECK-DEFINITIONS.md:115,116,160) — accept.
 - C2 TODOS.md not in Contract Files — dispute (G5; Impact-Explained line; fence 4 unexplained=0).
 - WARNINGs: all fixed in M5 by Ste's choice (Tier 6 sourcing, analyser hardening, spaces in paths, consistency group).
+
+## Milestone 5 — round 2 (fix window 86107f2e..07c6e0c7)
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 4 | 2 | PASS_WITH_WARNINGS |
+| security-auditor | 0 | 1 | 4 | PASS_WITH_WARNINGS |
+
+- Round-1 items: all CLOSED (both agents).
+- New WARNINGs, all fixed test-first (RED 3e0c8173, fix 5faa8700): tag name starting with `-` reached `git log` as an option (file write; pre-existing in the source); Tier 2 matched `type!:` on body lines; a body line `---END---` misnamed the commit; "non-breaking" in Unreleased hid a break; test docstring stale. CHANGELOG notes the Tier 6 `scripts/doc-counts.sh` removal (code-reviewer INFO).
+- INFO left as is: C1 (U+0080-009F) control chars pass the analyser strip (cosmetic); DOC_COUNTS_APPROVED is an env var (approval by convention, per-repo ask in prose); Tier 1 echoes matched markdown lines unstripped (pre-existing); `git rev-parse` failure exits with git's code, not 2.

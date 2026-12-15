@@ -19,6 +19,10 @@ setup() {
     FORGE="$BATS_TEST_TMPDIR/forge/test/repo.git"
     BODY_STORE="$CLI_LOG.body"
     PR_URL_EXPECTED="https://github.com/test/repo/pull/${STUB_PR_NUM}"
+    # why: the scan reads this list, never the operator's real one; the term is fictitious
+    export AA_MA_PRIVATE_TERMS="$BATS_TEST_TMPDIR/private-terms.txt"
+    unset SDM_PRIVATE_TERMS
+    printf 'acmecorp\n' > "$AA_MA_PRIVATE_TERMS"
 }
 
 ship() { run --separate-stderr "$SDM" ship "$@"; }
@@ -715,4 +719,66 @@ NOTES
     [[ "$output" != *CI_FAILED* ]]
     [ "${lines[-1]}" = "CI_STATE=timeout" ]
     [[ "$stderr" == *"ship: a check is still pending after the watch"* ]]
+}
+
+# ---------------------------------------------------------------------------
+# new: private-terms scan before the push (adopt-local-skills M4). Home paths are built at
+# runtime: this file is itself pushed through the scan.
+# ---------------------------------------------------------------------------
+
+commit_text() { echo "$1" > scan.txt; git add scan.txt; mkcommit "${2:-feat: scan fixture}"; }
+
+@test "new: private term on the branch → ABORT names the hit (masked), nothing pushed, no gh pr call" {
+    commit_text "built for AcmeCorp"
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan: 1 hit(s) — "*"scan.txt:1: private" ]]
+    [[ "${output,,}" != *acmecorp* && "${stderr,,}" != *acmecorp* ]]
+    assert_no_push
+    [ "$(gh_calls 'pr')" -eq 0 ]
+}
+
+@test "new: terms list missing → ABORT naming the path and SDM_PRIVATE_TERMS=none, nothing pushed" {
+    export AA_MA_PRIVATE_TERMS="$BATS_TEST_TMPDIR/absent.txt"
+    ship
+    [ "$status" -eq 1 ]
+    [ "${lines[0]}" = "ABORT: ship: private-terms list not found ($AA_MA_PRIVATE_TERMS); set SDM_PRIVATE_TERMS=none to skip the private layer for this run" ]
+    assert_no_push
+    [ "$(gh_calls 'pr')" -eq 0 ]
+}
+
+@test "new: SDM_PRIVATE_TERMS=none → private layer skipped with a stderr line, push goes ahead" {
+    export AA_MA_PRIVATE_TERMS="$BATS_TEST_TMPDIR/absent.txt" SDM_PRIVATE_TERMS=none
+    commit_text "built for acmecorp"
+    ship
+    [ "$status" -eq 0 ]
+    [[ "$stderr" == *"private layer skipped"* ]]
+    [ "$(forge_feature)" = "$(git rev-parse HEAD)" ]
+}
+
+@test "new: SDM_PRIVATE_TERMS=none still runs the home-path check → ABORT, nothing pushed" {
+    export SDM_PRIVATE_TERMS=none
+    commit_text "see /ho""me/alice/notes"
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan: 1 hit(s) — "*": home-path" ]]
+    assert_no_push
+}
+
+@test "new: clean branch → one 'scan clean' stderr line, pushed" {
+    five_commit_branch
+    ship
+    [ "$status" -eq 0 ]
+    [ "$(grep -c 'private-terms scan clean' <<<"$stderr")" -eq 1 ]
+    [[ "$stderr" == *"ship: private-terms scan clean (5 commits)"* ]]
+    [ "$(forge_feature)" = "$(git rev-parse HEAD)" ]
+}
+
+@test "new: scanner fails (unreadable list) → ABORT, fail closed, nothing pushed" {
+    printf '\xff\xfeacme\n' > "$AA_MA_PRIVATE_TERMS"
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan failed (rc=2)"* ]]
+    assert_no_push
+    [ "$(gh_calls 'pr')" -eq 0 ]
 }

@@ -120,6 +120,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 45%
 - Effort: 3.5 h
 - Impact-Explained: TODOS.md — sdm side effect: PR #113 MEDIUM/LOW review notes filed on the next branch (L-037)
+- Impact-Explained: docs/adr/0030-promote-local-skills.md — rows 3 and 4 (session-handover, extract-lessons) were written in M0; ADR status moves to Accepted at M6
 - Acceptance Criteria:
   - PROBE M1 readlink=ok listed=rigor,double-check descriptions=ok control=unparsed; install backup holds both former dirs
   - session-handover scan=0 hits; handoff mention is prose; default paths documented
@@ -163,12 +164,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. extract-lessons skill written (114 lines, 'Use when', G3 resolve block, 0 lessons-pending.json refs, G1 hits=0). Resolution test 4/4 and ADOPTED 20/20 pass. Inbound: aa-ma-execution -> /session-handover and ops-mode -> /extract-lessons, both ON_DISK; orphan pin test passes. Hook rcs logged (gate 0, show-pending 0). Golden fails until 2.4 regen (expected).
 
 ### Sub-step 2.4: Counts, regen, suite, review line
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.3
 - Acceptance Criteria:
   - count and regen criteria hold; CRITICAL_PATH_REVIEW written
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. Counts 44/17 at every site (SECURITY list regenerated from disk, foundations heading + 2 slash rows + 2 skill rows, README +2/+2, CHANGELOG Unreleased entry incl. the G3 amendment, CLAUDE.md local). regen rc=0: golden +2 ON_DISK edges (aa-ma-execution->session-handover, ops-mode->extract-lessons), plugin-surface.md updated, other docs stamp-only; draw --check OK. Full suite (GIT_CONFIG_GLOBAL=/dev/null) 3911 passed, 2 skipped, 0 failed. Critical-path doc-count review line written to provenance. ADR-0030 unchanged (Impact-Explained).
 
 ---
 

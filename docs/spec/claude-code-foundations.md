@@ -91,8 +91,10 @@ Each is a skill under `claude-code/skills/<name>/` (ADR-0020), counted in Skills
 | `/sole-dev-merge` | GitHub PR merge via `sdm.sh check` / `ship` / `finish`: in-scope fixes and pre-commit, code + security review under the stop rule, PR create/update, CI watch, check-run-gated merge, worktree-safe cleanup. See ADR-0024 |
 | `/rigor` | House rules for careful execution: no assumptions, a baseline first, empirical checks, TDD, lessons applied, AA-MA kept in sync |
 | `/double-check` | Evidence-led Socratic review before claiming done; writes a timestamped report under `.claude/reports/double-check/` |
+| `/session-handover` | Write, resume or archive a handover doc so work continues in a fresh session; evidence is re-run on resume |
+| `/extract-lessons` | Draft lessons from the session and, once approved, write them in the target file's own format with the next free ID |
 
-### Skills (42)
+### Skills (44)
 
 | Skill | Purpose |
 |-------|---------|
@@ -127,6 +129,8 @@ Each is a skill under `claude-code/skills/<name>/` (ADR-0020), counted in Skills
 | `bash-defensive-patterns` | Defensive Bash: strict mode, error traps, safe temp files, input validation, idempotency (derived from wshobson/agents @ 5d65aa1, MIT — ADR-0019) |
 | `rigor` | House rules for careful execution, typed as `/rigor [task]`: understand before acting, do the work empirically, break nothing (promoted from the maintainer's own skills — ADR-0030) |
 | `double-check` | Evidence-led Socratic review before a task is declared complete, at quick/standard/deep depth, with a timestamped markdown report (concept adapted, no text copied — ADR-0030) |
+| `session-handover` | Write, resume or archive a handover doc (gitignored `.claude/handovers/` by default); resume re-runs its evidence before trusting it (promoted — ADR-0030) |
+| `extract-lessons` | Draft lessons from the conversation and write the approved ones to the project and global lessons files, following each file's format and next free ID (promoted — ADR-0030) |
 
 ### Agents (13)
 

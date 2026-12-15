@@ -78,7 +78,7 @@ The maintainer's most-used workflows live only in `~/.claude/` as local skills a
 
 **Negative:**
 - After promotion, `scripts/uninstall.sh` removes these skills. Their pre-move state is restored from `~/.claude/backups/adopt-local-skills-<ts>.tgz` or install.sh's backup dir.
-- `commit-and-push` adds a fifth `disable-model-invocation` skill (amends ADR-0020).
+- `commit-and-push` adds a fourth `disable-model-invocation` skill (amends ADR-0020; `sole-dev-merge` left the set on 2026-12-15).
 
 **Neutral:**
 - The G1 private layer runs only where the untracked terms list exists. In CI it skips and logs one line, while the public regexes still run.

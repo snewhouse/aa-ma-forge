@@ -6,7 +6,7 @@ description: Detects documentation drift across version strings, CHANGELOG, READ
 # Documentation Drift Detection
 
 The one source of the documentation drift checks. `/doc-sync` runs it (and applies fixes with
-`/doc-sync --fix`); commit workflows and the project's release script can run it as a gate.
+`/doc-sync --fix`); `/commit-and-push --full` and the project's release script can run it as a gate.
 
 **Check definitions and enforcement rules:** `CHECK-DEFINITIONS.md` in this skill holds the
 per-tier detection logic, the enforcement matrix, severities, the skip-override protocol and
@@ -34,7 +34,7 @@ Document the reason inline alongside the marker — these are opt-outs, not opt-
 
 ### Quick Mode (Tier 1-2 only, ~50 tokens overhead)
 
-Use for: a commit workflow's advisory check or pre-commit gate, and `/doc-sync --quick`.
+Use for: the `/commit-and-push --full` gate and `/doc-sync --quick`.
 
 Checks ONLY:
 1. **Version strings** — canonical version from `pyproject.toml` vs markdown files
@@ -42,14 +42,14 @@ Checks ONLY:
 
 ### Standard Mode (Tier 1-2 + Tier 6, ~100 tokens overhead)
 
-Use for: a commit workflow when feat/fix commits are staged.
+Use for: a manual check before committing feat/fix changes.
 
 Adds:
 3. **Hardcoded count drift** — stale numeric counts in docstrings, docs, prompts
 
 ### Full Mode (All tiers, ~250 tokens overhead)
 
-Use for: `/doc-sync`, the project's release script, and a repository status check.
+Use for: `/doc-sync` and the project's release script. `/git-status-smart` only points to `/doc-sync`.
 
 Checks ALL:
 1. Version strings (Tier 1)

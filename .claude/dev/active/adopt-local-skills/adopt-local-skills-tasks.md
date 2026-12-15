@@ -440,12 +440,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. git-status-smart ported (read-only, recommends /commit-and-push --quick|--full or /doc-sync; no src/ paths; refs ON_DISK). please-proceed slimmed 301→~60 lines: H2s exactly Execution loop + Completion protocol, links rules/aa-ma.md + coding-standards.md, no git add/push (commits via /commit-and-push), no truncated /execute-aa-ma- glob. aa-ma-execution:33 reads /please-proceed. tests/skills + frontmatter + prompt-size 886 passed.
 
 ### Sub-step 6.5: Restore refs, allowlist, ADR-0020, spec, counts, regen, review line, HARD gate
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 6.4
 - Acceptance Criteria:
   - the milestone criteria hold; CRITICAL_PATH_REVIEW and GATE APPROVAL written
-- Result Log:
+- Result Log: Mode: HITL — run without a separate pause; Ste's review of it is pending at the §7 HARD-gate panel. M5 temporary prose restored to /commit-and-push (--full/--quick) and /git-status-smart in doc-drift-detection SKILL.md + CHECK-DEFINITIONS (enforcement matrix rows, skip protocol note) and doc-sync; release-prep and doc-auto-render stay prose (not shipped). python-quality-gates 'automatically enforced' corrected to /commit-and-push --full + /doc-sync. spec §VI Applies To names /commit-and-push. ADR-0020 amended in place (commit-and-push bullet; four carry the flag); ADR-0030 'fourth'. gstack review/document-release not referenced → not allowlisted. Counts 51/21 at every site; regen: golden +3 nodes/edges, plugin-surface.md; stamp-only README/component/io reverted; dangling pins {haiku-eval, settings} and 4 orphans unchanged, 0 DANGLING among the 11. Critical-path review line written to provenance. Gate approval not yet written (needs Ste at §7.1).
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: doc-sync
-description: Runs the documentation drift checks of doc-drift-detection and reports stale version strings, CHANGELOG gaps, README and CLAUDE.md drift, unindexed ADRs, hardcoded counts and AA-MA sync; with --fix it applies the fixable items after the user approves each one. Use when docs may be out of date, before a release, after a milestone, or when a commit workflow's doc check warns or blocks.
+description: Runs the documentation drift checks of doc-drift-detection and reports stale version strings, CHANGELOG gaps, README and CLAUDE.md drift, unindexed ADRs, hardcoded counts and AA-MA sync; with --fix it applies the fixable items after the user approves each one. Use when docs may be out of date, before a release, after a milestone, or when /commit-and-push --full's doc check warns or blocks.
 argument-hint: "[--quick] [--fix] [--aa-ma]"
 ---
 
@@ -110,11 +110,11 @@ DOC SYNC --fix COMPLETE
 
 On yes, stage exactly the files this run modified, by name: `git add -- README.md .env.example`.
 Never stage the whole tree, never commit, never push: the commit belongs to the caller's
-commit workflow.
+`/commit-and-push`.
 
 ## When to use
 
 - Before a release, so the release gate finds nothing.
 - After a milestone or sprint, to catch drift that piled up.
-- After a commit workflow's doc check warns or blocks: `/doc-sync --fix`, then retry the commit.
+- After `/commit-and-push --full`'s doc check warns or blocks: `/doc-sync --fix`, then retry the commit.
 - `--quick` for a fast version and CHANGELOG look; `--aa-ma` when only plan sync is in question.

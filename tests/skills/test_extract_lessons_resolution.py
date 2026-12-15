@@ -27,13 +27,13 @@ GLOBAL = (
 )
 
 
-def _resolve(project: Path, home: Path) -> list[list[str]]:
+def _resolve(project: Path, home: Path, cwd: Path | None = None) -> list[list[str]]:
     assert SKILL.is_file(), "extract-lessons: not promoted yet"
     match = BLOCK_RE.search(SKILL.read_text(encoding="utf-8"))
     assert match, "extract-lessons: no fenced `# resolve` bash block"
     out = subprocess.run(
         ["bash", "-c", match.group(1)],
-        cwd=project,
+        cwd=cwd or project,
         env={"HOME": str(home), "PATH": "/usr/bin:/bin"},
         capture_output=True,
         text=True,
@@ -88,10 +88,46 @@ def test_several_legacy_lessons_files_are_reported_ambiguous(tmp_path: Path) -> 
     _write(tmp_path / "p/.claude/docs/lessons-a.md", FORGE)
     _write(tmp_path / "p/.claude/docs/lessons-b.md", FORGE)
     rows = _resolve(tmp_path / "p", tmp_path / "h")
-    assert rows[0][0] == "project: ambiguous"
+    assert rows[0] == [
+        "project: ambiguous",
+        ".claude/docs/lessons-a.md",
+        ".claude/docs/lessons-b.md",
+    ]
 
 
 def test_no_project_file_is_reported_not_skipped(tmp_path: Path) -> None:
     (tmp_path / "p").mkdir()
     rows = _resolve(tmp_path / "p", tmp_path / "h")
     assert rows[0] == ["project: none"]
+
+
+def test_non_lesson_headings_do_not_set_the_prefix(tmp_path: Path) -> None:
+    text = (
+        "# Lessons\n\n## UTF-8 notes\n\n## ADR-0001 link\n\n## L-010 (2026-01-01) — t\n"
+    )
+    _write(tmp_path / "p/docs/lessons.md", text)
+    rows = _resolve(tmp_path / "p", tmp_path / "h")
+    assert rows[0][1:] == ["heading=## L-", "next=L-011"]
+
+
+def test_headings_inside_code_fences_are_ignored(tmp_path: Path) -> None:
+    text = (
+        "# Lessons\n\n```markdown\n## L-500 example\n```\n\n## L-003 (2026-01-01) — t\n"
+    )
+    _write(tmp_path / "p/docs/lessons.md", text)
+    rows = _resolve(tmp_path / "p", tmp_path / "h")
+    assert rows[0][1:] == ["heading=## L-", "next=L-004"]
+
+
+def test_runs_from_a_subdirectory_of_the_repo(tmp_path: Path) -> None:
+    _write(tmp_path / "p/docs/lessons.md", FORGE)
+    (tmp_path / "p/src/pkg").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(tmp_path / "p")], check=True)
+    rows = _resolve(tmp_path / "p", tmp_path / "h", cwd=tmp_path / "p/src/pkg")
+    assert rows[0] == ["docs/lessons.md", "heading=## L-", "next=L-085"]
+
+
+def test_empty_lessons_file_falls_back_to_the_forge_form(tmp_path: Path) -> None:
+    _write(tmp_path / "p/docs/lessons.md", "# Lessons\n")
+    rows = _resolve(tmp_path / "p", tmp_path / "h")
+    assert rows[0][1:] == ["heading=none", "next=L-001"]

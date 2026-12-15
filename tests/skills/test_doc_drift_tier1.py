@@ -317,3 +317,65 @@ def test_skip_analyzer_reports_a_git_failure(tmp_path: Path) -> None:
     out = _analyze_raw(tmp_path, "--json")
     assert out.returncode == 1, out.stdout
     assert out.stderr.strip(), "a git failure must say so on stderr"
+
+
+# --- §6.8 round 2: Tier 2 matching and the tag name ---------------------------------------
+
+
+def test_tier2_ignores_a_bang_colon_line_in_a_commit_body(tmp_path: Path) -> None:
+    repo = _tagged_repo(tmp_path, "# Changelog\n\n## Unreleased\n- a thing\n")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "docs: a\n\nwarn!: careful here")
+    out = _run_steps(repo, *_step_blocks(3))
+    assert "Breaking Change Not in CHANGELOG" not in out.stdout, out.stdout
+
+
+def test_tier2_names_the_real_commit_when_a_body_mimics_a_delimiter(
+    tmp_path: Path,
+) -> None:
+    repo = _tagged_repo(tmp_path, "# Changelog\n\n## Unreleased\n- a thing\n")
+    _git(
+        repo,
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "feat: x\n\n---END---\nnotasha\n\nBREAKING CHANGE: gone",
+    )
+    sha = subprocess.run(
+        ["git", "rev-parse", "--short=8", "HEAD"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    out = _run_steps(repo, *_step_blocks(3))
+    assert "Breaking Change Not in CHANGELOG" in out.stdout, out.stdout
+    assert sha in out.stdout and "notasha" not in out.stdout, out.stdout
+
+
+def test_tier2_non_breaking_prose_does_not_document_a_break(tmp_path: Path) -> None:
+    repo = _tagged_repo(
+        tmp_path, "# Changelog\n\n## Unreleased\n- non-breaking tweak\n"
+    )
+    _git(
+        repo, "commit", "-q", "--allow-empty", "-m", "feat: x\n\nBREAKING CHANGE: gone"
+    )
+    out = _run_steps(repo, *_step_blocks(3))
+    assert "Breaking Change Not in CHANGELOG" in out.stdout, out.stdout
+
+
+def test_a_tag_name_that_looks_like_an_option_is_refused(tmp_path: Path) -> None:
+    repo = _repo(tmp_path / "r", {"CHANGELOG.md": "# Changelog\n"})
+    target = tmp_path / "written-by-a-tag"
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    _git(repo, "update-ref", f"refs/tags/--output={target}", head)
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "feat: after the tag")
+    out = _run_steps(repo, *_step_blocks(3), *_step_blocks(4)[:1])
+    assert not list(tmp_path.glob("written-by-a-tag*")), "git read the tag as an option"
+    assert "starts with '-'" in out.stdout + out.stderr, out.stdout + out.stderr

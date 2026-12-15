@@ -782,3 +782,24 @@ commit_text() { echo "$1" > scan.txt; git add scan.txt; mkcommit "${2:-feat: sca
     assert_no_push
     [ "$(gh_calls 'pr')" -eq 0 ]
 }
+
+@test "new: AA_MA_PRIVATE_TERMS empty → the default list is used, not skipped (security review)" {
+    export HOME="$BATS_TEST_TMPDIR/home" AA_MA_PRIVATE_TERMS=""
+    mkdir -p "$HOME/.claude"; printf 'acmecorp\n' > "$HOME/.claude/private-terms.txt"
+    commit_text "built for acmecorp"
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan: 1 hit(s) — "* ]]
+    assert_no_push
+}
+
+@test "new: base falls back to local main → its unpushed commits are scanned too (security review)" {
+    commit_text "built for acmecorp"
+    git branch -f main HEAD                    # main now holds a commit origin never saw
+    commit_text "clean" "feat: clean follow-up"
+    git update-ref -d refs/remotes/origin/main # BASE_REF falls back to local main
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan: 1 hit(s) — "*"scan.txt:1: private" ]]
+    assert_no_push
+}

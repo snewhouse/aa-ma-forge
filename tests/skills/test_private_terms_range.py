@@ -196,3 +196,41 @@ def test_unreadable_terms_list_is_exit_2(repo, tmp_path, monkeypatch) -> None:
     res = _scan(repo, "--range", "base..HEAD")
     assert res.returncode == 2
     assert "private-terms:" in res.stderr and "unreadable" in res.stderr
+
+
+# --- M4 security review: scan exactly what a push publishes; no fail-open -------
+
+
+def test_empty_terms_env_means_the_default_list(repo, tmp_path, monkeypatch) -> None:
+    home = tmp_path / "home"
+    (home / ".claude").mkdir(parents=True)
+    (home / ".claude/private-terms.txt").write_text("acmecorp\n", encoding="utf-8")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("AA_MA_PRIVATE_TERMS", "")
+    _commit(repo, "feat: x", {"b.txt": "acmecorp\n"})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1, res.stderr
+    assert res.stdout.splitlines()[-1] == "hits=1 commits=1 private=active"
+
+
+def test_unpushed_reads_every_commit_no_remote_ref_holds(repo) -> None:
+    sha = _commit(repo, "feat: x", {"b.txt": "acmecorp again\n"})
+    _git(repo, "update-ref", "refs/remotes/origin/base", "base")
+    res = _scan(repo, "--unpushed", "origin")
+    assert res.returncode == 1
+    assert _hits(res.stdout) == [f"{sha[:12]} b.txt:1: private"]  # base's line unread
+    _git(repo, "update-ref", "-d", "refs/remotes/origin/base")
+    res = _scan(
+        repo, "--unpushed", "origin"
+    )  # nothing published: base's commit counts too
+    assert res.returncode == 1
+    assert res.stdout.splitlines()[-1] == "hits=2 commits=2 private=active"
+
+
+@pytest.mark.parametrize(
+    "args", [["--unpushed"], ["--unpushed", "-x"], ["--unpushed", "a b"]]
+)
+def test_bad_unpushed_remote_is_exit_2(repo, args) -> None:
+    res = _scan(repo, *args)
+    assert res.returncode == 2
+    assert "private-terms: usage:" in res.stderr

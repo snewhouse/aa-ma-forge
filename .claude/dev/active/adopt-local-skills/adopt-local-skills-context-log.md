@@ -155,3 +155,9 @@ Step 5.0 go-live done 2026-12-15. The installed skills point at ~/.local/share/c
 - CRITICAL TODOS.md outside the Contract Files: **Disputed** — G5 sdm side effect plus Ste's own request, explained by an Impact-Explained line; fence 4 unexplained=0.
 - WARNINGs: Ste chose to fix all four groups in M5: (1) Tier 6 sources repo code: say so, drop `scripts/doc-counts.sh`, ask before sourcing; (2) analyser hardening: control chars in JSON, `--since` validation, git errors not hidden, header claims; (3) Tier 1 paths with spaces; (4) consistency: Quick-mode `/doc-sync --fix`, one owner for Tier 7, CHECK-DEFINITIONS points to the procedure instead of repeating bash, P8 count, test_tier1.sh comment and silent FAIL branch, BREAKING CHANGE footers.
 - Round 2 (2026-12-15): 0 CRITICAL. 5 new WARNINGs (tag-name option injection, three Tier 2 matching bugs my rewrite introduced, a stale docstring) fixed test-first in 3e0c8173/5faa8700 without a third review round: the fix is covered by 4 new tests that reproduce each finding; the 4 INFOs are recorded in impl-review.md and left as is.
+
+## [2026-12-15] Milestone 5 COMPLETE
+- Approved by Ste (SOFT gate, 9/9 criteria). Fences at the final HEAD: diagram edges=1 phantom=0; tests passed=4058; impact changed=19 unexplained=0 (API-Break declared for surface_allowlist.EXTERNAL).
+- §6.8: two rounds; round 1 CRITICAL `grep -c || echo 0` accepted and fixed, TODOS scope CRITICAL disputed (G5); all 17 WARNINGs across both rounds fixed test-first; INFOs recorded in impl-review.md.
+- Before approval, the --unpushed scan caught a literal fixture e-mail in a test commit; Ste approved a local rewrite (fixup + autosquash; mapping in provenance; backup branch kept). L-085 sharpened with the trigger and the check (Ste's yes).
+- Next: Milestone 6, Step 6.0 — Ste types /sole-dev-merge for this branch, then install.sh and the LIVE/PROBE checks for doc-drift-detection and doc-sync.

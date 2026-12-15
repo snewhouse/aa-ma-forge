@@ -8,7 +8,7 @@ description: "Verifies an AA-MA plan from 6 adversarial angles (facts, assumptio
 Verify AA-MA plans against external reality using 6 structured verification angles before plans reach execution.
 
 <EXTREMELY-IMPORTANT>
-This skill exists because plans that look internally consistent can contain factual errors, unverified assumptions, and implementation barriers that only surface after 3+ rounds of manual double-checking (L-054, L-058, L-059, L-067, L-069). Every angle catches a categorically different class of error. Do NOT skip angles or reduce scope.
+This skill exists because plans that look internally consistent can contain factual errors, unverified assumptions, and implementation barriers that only surface after 3+ rounds of manual double-checking (PAS-01, PAS-03, PAS-04 in `Skill(plan-authoring-standards)`; L-067, L-069). Every angle catches a categorically different class of error. Do NOT skip angles or reduce scope.
 </EXTREMELY-IMPORTANT>
 
 ## When to Use

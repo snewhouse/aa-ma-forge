@@ -5,7 +5,7 @@
 
 #### Angle 1: Ground-Truth Audit
 
-**What it catches:** Plan claims that contradict actual code, APIs, specs, configs (L-054, L-069)
+**What it catches:** Plan claims that contradict actual code, APIs, specs, configs (PAS-01, L-069)
 
 **Agent dispatch:**
 ```
@@ -45,7 +45,7 @@ Agent tool:
 
 #### Angle 2: Assumption Extraction & Challenge
 
-**What it catches:** Unstated assumptions that could be wrong (L-054, L-055)
+**What it catches:** Unstated assumptions that could be wrong (PAS-01, PAS-02)
 
 **Agent dispatch:**
 ```
@@ -145,7 +145,7 @@ Agent tool:
 
 #### Angle 4: Acceptance Criteria Falsifiability
 
-**What it catches:** Vague/untestable criteria that anything can "pass" (L-059)
+**What it catches:** Vague/untestable criteria that anything can "pass" (PAS-04)
 
 **Agent dispatch:**
 ```

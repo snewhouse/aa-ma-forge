@@ -33,7 +33,7 @@ issue — they are co-canonical.
 **Relationship to `Skill(plan-verification)` Angle 4 (falsifiability):**
 plan-verification audits **Acceptance Criteria phrases** in `plan.md` against
 its own banned-phrase list (e.g. `"handles edge cases gracefully"`,
-`"works as expected"` — see L-059 in `plan-authoring-standards.md`). This
+`"works as expected"` — see PAS-04 in `Skill(plan-authoring-standards)`). This
 skill audits **`/goal` condition words** against `BANNED_VAGUE_TERMS`
 (`done`, `working`, `correct`, `good`, `ready`). The two lists are
 **complementary, not redundant** — different artefact types, different

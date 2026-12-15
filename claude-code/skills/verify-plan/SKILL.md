@@ -141,7 +141,7 @@ SKILL alongside the formula.
 (`<task>-plan.md`, `<task>-reference.md`), the iterate loop will race on
 writes. Run `--iterate` in a worktree (`git worktree add .worktrees/iterate-N
 <branch>`) when sibling sessions may be active. Per
-`plan-authoring-standards.md` L-066, one `--iterate` session at a time per
+PAS-11 in `Skill(plan-authoring-standards)`, one `--iterate` session at a time per
 plan.
 
 **Why iterate at all?** Single-pass `/verify-plan` produces a report and

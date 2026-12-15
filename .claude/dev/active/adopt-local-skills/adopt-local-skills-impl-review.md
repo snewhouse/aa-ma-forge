@@ -44,3 +44,30 @@ Unpredicted files handed to code-reviewer: none.
 
 ### User Override Decisions
 None: no CRITICAL findings.
+
+## Milestone 2: M1 live + session-handover + extract-lessons
+Generated: 2026-12-15 | Audit-Profile: full | Window: 8d89fcfa..f5303b70 | Budget: normal | Unpredicted files: none
+
+### Summary
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 4 | 6 | PASS_WITH_WARNINGS |
+| security-auditor | 0 | 1 | 3 | PASS_WITH_WARNINGS |
+| tdd-sequence-auditor | 0 | 0 | 0 | PASS |
+| context7-evidence-auditor | 0 | 0 | 0 | PASS |
+| future-proofing-auditor | 0 | 0 | 4 | PASS |
+| **Total** | **0** | **5** | **13** | **PASS_WITH_WARNINGS** |
+
+### Findings and disposition
+- code-reviewer W1 — a non-lesson heading (`## UTF-8`, `## ADR-0001`) set the ID prefix (extract-lessons resolve). **Fixed:** L- wins when present, else the most common prefix. RED 3eb705d8, GREEN 62e9266e.
+- code-reviewer W2 — fenced example headings counted towards the next ID. **Fixed:** headings inside ``` fences are skipped. Same commits.
+- code-reviewer W3 — run from a subdirectory, the block found no project file. **Fixed:** it `cd`s to the git toplevel (`# why:` on the stderr suppression). Same commits.
+- code-reviewer W4 — bare default width 3. **Fixed:** `default_width=3  # the forge form starts at L-001`.
+- code-reviewer I — ambiguous files joined by spaces (**fixed:** tabs, now tested); `heading=none` undocumented (**fixed:** documented, empty-file case tested); test gaps (**fixed:** 4 cases added, 11 total); scope: TODOS.md explained by Impact-Explained (no action).
+- security-auditor W — `/session-handover resume` re-ran evidence commands from a handover that may come from someone else's repo. **Fixed:** commands run as written only for untracked handovers or ones under `~/.claude/`; a tracked handover's commands are shown and asked about first. Prose instruction, no test.
+- security-auditor I — tracked handovers could carry home paths or client details. **Fixed:** write step strips home paths and private details before a tracked write. Other INFO (lessons content from an untrusted repo reaching the global file; tab/newline file names): accepted, mitigated by per-draft approval / operator-owned file names.
+- future-proofing I — `L-085` / `L-1362` format examples would look like real IDs. **Fixed:** `L-NNN` / `L-NNNN`. Other INFO (tested counts; `#{2,3}` repeated within one block; fixture IDs): no action.
+- tdd-sequence: PASS — RED 6e5b7950 < GREEN 4b5d57d9; RED f077524a < GREEN 34619c42; review cycle RED 3eb705d8 < GREEN 62e9266e. context7: no dependency changes.
+
+### User Override Decisions
+None (no CRITICAL).

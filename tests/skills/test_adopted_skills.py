@@ -15,7 +15,7 @@ from codemem.draw.plugin_surface import RefClass, extract
 from ._helpers import REPO_ROOT, SKILLS_DIR, split_frontmatter
 from ._private_terms import scan
 
-ADOPTED = ["rigor", "double-check"]
+ADOPTED = ["rigor", "double-check", "session-handover", "extract-lessons"]
 
 
 @pytest.fixture(scope="module")

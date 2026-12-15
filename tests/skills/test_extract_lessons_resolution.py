@@ -3,8 +3,9 @@
 The test runs the fenced block the skill ships, not a copy of it, so the documented
 behaviour and the tested behaviour cannot drift apart:
 
-- the project file is ``docs/lessons.md`` if present, else ``.claude/docs/lessons.md``;
-- the heading form follows the target file (forge ``## L-``, global ``### L-``);
+- the project file is ``docs/lessons.md``, else ``.claude/docs/lessons.md``, else a single
+  ``.claude/docs/lessons-*.md``; several are "ambiguous" and none is "none" (both: ask);
+- the heading form and ID prefix follow the target file (``## L-``, ``### L-``, ``### GA-``);
 - the next ID is the maximum over the whole file plus one, never the top entry's plus one.
 """
 
@@ -70,3 +71,27 @@ def test_global_format_takes_max_plus_one_over_duplicates(tmp_path: Path) -> Non
     _write(tmp_path / "h/.claude/docs/lessons.md", GLOBAL)
     rows = _resolve(tmp_path / "p", tmp_path / "h")
     assert rows[-1][1:] == ["heading=### L-", "next=L-1354"]
+
+
+def test_single_legacy_lessons_file_keeps_its_own_prefix(tmp_path: Path) -> None:
+    legacy = "# Lessons\n\n### GA-012: newest\n\n### GA-003: older\n"
+    _write(tmp_path / "p/.claude/docs/lessons-legacy.md", legacy)
+    rows = _resolve(tmp_path / "p", tmp_path / "h")
+    assert rows[0] == [
+        ".claude/docs/lessons-legacy.md",
+        "heading=### GA-",
+        "next=GA-013",
+    ]
+
+
+def test_several_legacy_lessons_files_are_reported_ambiguous(tmp_path: Path) -> None:
+    _write(tmp_path / "p/.claude/docs/lessons-a.md", FORGE)
+    _write(tmp_path / "p/.claude/docs/lessons-b.md", FORGE)
+    rows = _resolve(tmp_path / "p", tmp_path / "h")
+    assert rows[0][0] == "project: ambiguous"
+
+
+def test_no_project_file_is_reported_not_skipped(tmp_path: Path) -> None:
+    (tmp_path / "p").mkdir()
+    rows = _resolve(tmp_path / "p", tmp_path / "h")
+    assert rows[0] == ["project: none"]

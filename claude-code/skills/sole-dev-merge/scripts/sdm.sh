@@ -144,8 +144,10 @@ sdm_pr_lookup() {
 # The private-terms scan (adopt-local-skills M4): every commit `ship` is about to push — added
 # lines, file names, messages — through private_terms.py. Fails closed: anything but a clean
 # scan ABORTs before the push, because a pushed commit cannot be taken back (L-085).
+# Scope is `HEAD --not --remotes=origin`, not $BASE_REF..HEAD: BASE_REF can fall back to a local
+# branch whose own unpushed commits the push would publish too (security review).
 sdm_privacy_scan() {
-    local self py terms nop="" out rc=0 n
+    local self py terms="" nop="" layer=active out rc=0 n
     # why: 2>/dev/null — as in sdm_footer; the scanner sits beside the resolved script
     self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
     py="$(dirname "$self")/private_terms.py"
@@ -153,14 +155,17 @@ sdm_privacy_scan() {
     [[ -f "$py" ]] || die "ship: private-terms scanner missing ($py); nothing pushed"
     if [[ "${SDM_PRIVATE_TERMS:-}" == none ]]; then
         say "ship: SDM_PRIVATE_TERMS=none — private layer skipped; home-path and e-mail checks still run"
-        nop=1
+        nop=1 layer=skipped
     else
         terms="${AA_MA_PRIVATE_TERMS:-$HOME/.claude/private-terms.txt}"
         terms="${terms/#\~/$HOME}"
         [[ -f "$terms" ]] || die "ship: private-terms list not found ($terms); set SDM_PRIVATE_TERMS=none to skip the private layer for this run"
     fi
-    out=$(python3 -I "$py" --range "$BASE_REF..HEAD" ${nop:+--no-private}) || rc=$?
+    # why: the scanner gets the list sdm checked, so the two cannot resolve different paths
+    out=$(AA_MA_PRIVATE_TERMS="$terms" python3 -I "$py" --unpushed origin ${nop:+--no-private}) || rc=$?
     n=${out##*hits=}; n=${n%% *}
+    # why: a summary without the expected layer state is a scan that did not do its job
+    [[ "$rc" -gt 1 || "$(tail -n 1 <<<"$out")" == *" private=$layer" ]] || rc=3
     case "$rc" in
         0) n=${out##*commits=}; say "ship: private-terms scan clean (${n%% *} commits)" ;;
         1) die "ship: private-terms scan: $n hit(s) — $(head -n 1 <<<"$out")" ;;
@@ -379,7 +384,7 @@ cmd_help() {
 # STATUS: AUTH_REQUIRED — run gh auth login | ship: gh is not logged in; nothing pushed
 # ABORT: ship: private-terms list not found (<path>); set SDM_PRIVATE_TERMS=none to skip the private layer for this run | ship: no terms list at $AA_MA_PRIVATE_TERMS (default ~/.claude/private-terms.txt); nothing pushed
 # ABORT: ship: private-terms scan: <n> hit(s) — <commit> <path>:<line>: <kind> | ship: a commit about to be pushed adds a private term, home path or e-mail (in a line, file name or message); nothing pushed, no PR call; rewrite the unpushed commits, then re-run
-# ABORT: ship: private-terms scan failed (rc=<n>); nothing pushed | ship: the scanner could not vouch for the range (git failure, unreadable list); fail closed
+# ABORT: ship: private-terms scan failed (rc=<n>); nothing pushed | ship: the scanner could not vouch for the commits not on origin (git failure, unreadable list, wrong layer state); fail closed
 # ABORT: ship: python3 not found — the private-terms scan cannot run; nothing pushed | ship: the scanner needs python3
 # ABORT: ship: private-terms scanner missing (<path>); nothing pushed | ship: private_terms.py is not beside sdm.sh
 # ABORT: ship: git push failed (rc=<n>) | ship: the push was rejected or failed; git's message is on stderr; no PR call

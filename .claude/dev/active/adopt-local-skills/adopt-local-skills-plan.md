@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Promote the most-used local skills and commands into the forge in five leaf-first clusters (M1–M5), one milestone branch each. Each cluster ships through `/sole-dev-merge`, and the next milestone's first step makes it live and retires its local copies. M0 takes a whole-directory backup and a baseline first; M6 makes M5 live and cuts a minor release. Done means 40 → 51 forge skills, every promoted name ON_DISK, the orphan and dangling pins unchanged, the suite no worse than the baseline, a live link plus a load probe per skill, and 14 local sources retired against a count-verified tarball.
+Promote the most-used local skills and commands into the forge in five leaf-first clusters (M1–M3, M5, M6), plus a push-time privacy scan (M4), one milestone branch each. Each cluster ships through `/sole-dev-merge`, and the next milestone's first step makes it live and retires its local copies. M0 takes a whole-directory backup and a baseline first; M7 makes M6 live and cuts a minor release. Done means 40 → 51 forge skills, every promoted name ON_DISK, the orphan and dangling pins unchanged, the suite no worse than the baseline, a live link plus a load probe per skill, and 14 local sources retired against a count-verified tarball.
 
 ## Target Audience
 
@@ -376,15 +376,15 @@ Retire (outside repo, Step 3.0): ~/.claude/commands/extract-lessons.md
 
 ---
 
-### Milestone 3b: M3 live + private-terms scan before every push
+### Milestone 4: M3 live + private-terms scan before every push
 
 - **Goal:** M3 goes live. `/sole-dev-merge ship` scans everything it is about to push for private terms, home paths and e-mails, and refuses to push on any hit, so a slip cannot reach the public remote (added 2026-12-15 at Ste's request, after the M2 fixture leak; L-085).
-- **Effort:** 3 h · **Complexity:** 60% · **Mode:** AFK (3b.0 HITL) · **Gate:** SOFT
+- **Effort:** 3 h · **Complexity:** 60% · **Mode:** AFK (4.0 HITL) · **Gate:** SOFT
 - **Baseline:** N/A — local code; the remote is never called by the tests
 - **Critical-Path:** hook-modification
 
 **Acceptance Criteria:**
-- [ ] Step 3b.0: M3 goes live and `PROBE M3 … listed=plan-authoring-standards,env-var-drift` is recorded.
+- [ ] Step 4.0: M3 goes live and `PROBE M3 … listed=plan-authoring-standards,env-var-drift` is recorded.
 - [ ] The scanner moves to `claude-code/skills/sole-dev-merge/scripts/private_terms.py` (stdlib only); `tests/skills/_private_terms.py` re-exports it, so every existing helper test passes unchanged.
 - [ ] `private_terms.py --range <base>..<head>` scans, for every commit in the range: each added line (`+` lines of `git log -p`, never `+++` headers), each file name the commits touch, and each commit message. Lines already on `<base>` are never read. Exit 0 clean, 1 hits, 2 usage or git failure. Each hit prints `<commit-short> <path>:<line>: <kind>` with private terms shown as `<private>`.
 - [ ] False positives that must not fire: `git@<host>` SSH remotes, and the `/home/<user>/` and `/home/.../` placeholders.
@@ -395,7 +395,7 @@ Retire (outside repo, Step 3.0): ~/.claude/commands/extract-lessons.md
   - clean: one stderr line `ship: private-terms scan clean (<N> commits)`.
 - [ ] `sdm.sh help` lists the two new ABORT lines; the skill's SKILL.md documents the scan, the opt-out and the rewrite-before-push remedy.
 - [ ] Tests: `tests/skills/test_private_terms_range.py` (pytest, temp git repos) covers a term in an intermediate commit removed later, a term in a file name, a term in a commit message, a pre-existing line on base (not flagged), the two false positives, and exit codes; `tests/commands/sdm/ship.bats` gains cases for hit → ABORT with no push, missing list → ABORT, `SDM_PRIVATE_TERMS=none` → push, clean → push.
-- [ ] A `CRITICAL_PATH_REVIEW — Milestone 3b … — hook-modification: <files>` line is in provenance; the full suite and `bats --recursive tests/commands/sdm` pass.
+- [ ] A `CRITICAL_PATH_REVIEW — Milestone 4 … — hook-modification: <files>` line is in provenance; the full suite and `bats --recursive tests/commands/sdm` pass.
 
 **Required Artefacts:** the moved scanner with `--range`, the sdm.sh change, its docs, the tests.
 
@@ -424,32 +424,32 @@ Files:
   Test    tests/commands/sdm/ship.bats
 ```
 
-#### Step 3b.0: M3 go-live (HITL)
+#### Step 4.0: M3 go-live (HITL)
 - **Effort:** 0.4 h · **Complexity:** 25% · **Acceptance:** the PROBE M3 line is present. · **Artefacts:** provenance
 
-#### Step 3b.1: RED — range scan and ship cases
+#### Step 4.1: RED — range scan and ship cases
 - **Effort:** 0.8 h · **Complexity:** 50% · **Acceptance:** AssertionError / bats failures only; committed alone. · **Artefacts:** tests
 
-#### Step 3b.2: Move the scanner and add `--range`
+#### Step 4.2: Move the scanner and add `--range`
 - **Effort:** 0.8 h · **Complexity:** 55% · **Acceptance:** range tests and existing helper tests pass. · **Artefacts:** private_terms.py, shim
 
-#### Step 3b.3: Wire it into `sdm.sh ship`; docs
+#### Step 4.3: Wire it into `sdm.sh ship`; docs
 - **Effort:** 0.6 h · **Complexity:** 55% · **Acceptance:** ship.bats passes; shellcheck clean; help lists the ABORT lines. · **Artefacts:** sdm.sh, SKILL.md
 
-#### Step 3b.4: Suite, changelog, review line
+#### Step 4.4: Suite, changelog, review line
 - **Effort:** 0.4 h · **Complexity:** 30% · **Acceptance:** full suite + sdm bats pass; CRITICAL_PATH_REVIEW written. · **Artefacts:** CHANGELOG, provenance
 
 ---
 
-### Milestone 4: M3b live + doc cluster (doc-drift-detection + doc-sync)
+### Milestone 5: M4 live + doc cluster (doc-drift-detection + doc-sync)
 
-- **Goal:** M3b goes live (amended 2026-12-15). doc-drift-detection ships: split under the cap, shellcheck-clean, run by pytest, and off the EXTERNAL allowlist. The merged `doc-sync --fix` ships.
+- **Goal:** M4 goes live (amended 2026-12-15). doc-drift-detection ships: split under the cap, shellcheck-clean, run by pytest, and off the EXTERNAL allowlist. The merged `doc-sync --fix` ships.
 - **Effort:** 5.5 h · **Complexity:** 65% · **Mode:** AFK (4.0 HITL) · **Gate:** SOFT
 - **Baseline:** N/A — pure local code, no API exercised
 - **Critical-Path:** doc-count-drift
 
 **Acceptance Criteria:**
-- [ ] Step 4.0: M3 goes live with `PROBE M3 … listed=plan-authoring-standards,env-var-drift`.
+- [ ] Step 5.0: M4 goes live with a `LIVE M4 …` provenance line: the installed `sdm.sh help` lists the private-terms ABORT lines.
 - [ ] `doc-drift-detection/SKILL.md` meets all of:
   - ≤ 500 lines;
   - tier procedures live in `references/`, and each file over 100 lines has a TOC (`test_references_over_threshold_have_a_toc`);
@@ -461,7 +461,7 @@ Files:
 - [ ] `tests/skills/test_doc_drift_tier1.py` runs `bash …/tests/test_tier1.sh` and asserts rc 0. It is collected by the default `uv run pytest` and by CI's `uv run pytest tests`.
 - [ ] G2 for the whole skill dir, scripts, tests and fixtures included:
   - `doc-fix` becomes `Skill(doc-sync)` with `--fix`;
-  - `commit-and-push`, `pre-commit-full` and `git-status-smart` become prose (restored in M5), each recorded by file:line in the Result Log;
+  - `commit-and-push`, `pre-commit-full` and `git-status-smart` become prose (restored in M6), each recorded by file:line in the Result Log;
   - release-prep* becomes "the project's release script";
   - `doc-auto-render` becomes prose;
   - the env-drift script becomes `Skill(env-var-drift)`.
@@ -469,7 +469,7 @@ Files:
 - [ ] doc-sync defaults to detect and report, and applies fixes with `--fix`. `grep -cE "git log --(format|pretty)=%s|git add (-A|\\.)" claude-code/skills/doc-sync/SKILL.md` = 0.
 - [ ] `doc-drift-detection` is removed from `surface_allowlist.py` EXTERNAL `skill`. `test_every_allowlisted_external_is_still_referenced` passes, and the `tests/assets/test_understand_codebase_xrefs.py:10` docstring no longer says "not shipped".
 - [ ] Counts are 48 / 18; regen with a clean diff; ADOPTED has 8 entries; the full suite is no worse than BASELINE.
-- [ ] A `CRITICAL_PATH_REVIEW — Milestone 4 … — doc-count-drift: <each count site and its new value>` line is in provenance.
+- [ ] A `CRITICAL_PATH_REVIEW — Milestone 5 … — doc-count-drift: <each count site and its new value>` line is in provenance.
 
 **Required Artefacts:** 2 skill dirs, 2 tests, the allowlist edit, the xref docstring, ADR rows.
 
@@ -510,38 +510,38 @@ Files:
   Test    tests/skills/test_doc_drift_split.py
 ```
 
-#### Step 4.0: M3b go-live (HITL)
-- **Effort:** 0.4 h · **Complexity:** 25% · **Acceptance:** `readlink -f ~/.claude/skills/sole-dev-merge` resolves into the plugin worktree, and the installed `sdm.sh help` lists the private-terms ABORT lines; recorded as `LIVE M3b …` in provenance. · **Artefacts:** provenance
+#### Step 5.0: M4 go-live (HITL)
+- **Effort:** 0.4 h · **Complexity:** 25% · **Acceptance:** `readlink -f ~/.claude/skills/sole-dev-merge` resolves into the plugin worktree, and the installed `sdm.sh help` lists the private-terms ABORT lines; recorded as `LIVE M4 …` in provenance. · **Artefacts:** provenance
 
-#### Step 4.1: RED — ADOPTED + tier1 wrapper + split test
+#### Step 5.1: RED — ADOPTED + tier1 wrapper + split test
 - **Effort:** 0.5 h · **Complexity:** 35% · **Acceptance:** AssertionError failures only; committed alone. · **Artefacts:** tests
 
-#### Step 4.2: Port and split doc-drift-detection; fix shellcheck, paths and counts; resolve G2
+#### Step 5.2: Port and split doc-drift-detection; fix shellcheck, paths and counts; resolve G2
 - **Effort:** 2 h · **Complexity:** 65% · **Acceptance:** ≤ 500 lines; tier1, split and shellcheck pass; zero new dangling. · **Artefacts:** skill dir
 
-#### Step 4.3: Build doc-sync from doc-sync + doc-fix
+#### Step 5.3: Build doc-sync from doc-sync + doc-fix
 - **Effort:** 1 h · **Complexity:** 55% · **Acceptance:** ADOPTED passes; the grep criterion holds. · **Artefacts:** skill dir
 
-#### Step 4.4: Allowlist, xref docstring, counts, regen, suite
+#### Step 5.4: Allowlist, xref docstring, counts, regen, suite
 - **Effort:** 0.8 h · **Complexity:** 45% · **Acceptance:** as the milestone criteria. · **Artefacts:** allowlist, golden
 
 ---
 
-### Milestone 5: M4 live + commit cluster (commit-and-push, git-status-smart, please-proceed)
+### Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed)
 
-- **Goal:** M4 goes live and the 2 doc commands are retired. The three workflow skills ship to forge policy, and M4's temporary prose becomes real references again.
+- **Goal:** M5 goes live and the 2 doc commands are retired. The three workflow skills ship to forge policy, and M5's temporary prose becomes real references again.
 - **Effort:** 7 h (prototype included) · **Complexity:** 70% · **Mode:** HITL · **Gate:** HARD
 - **Baseline:** N/A — pure local code, no API exercised
 - **Critical-Path:** doc-count-drift
 - **Prototype-Required:** YES
 
 **Acceptance Criteria:**
-- [ ] Step 5.0 makes M4 live and retires the doc commands:
-  - `PROBE M4 … listed=doc-drift-detection,doc-sync` is recorded;
+- [ ] Step 6.0 makes M5 live and retires the doc commands:
+  - `PROBE M5 … listed=doc-drift-detection,doc-sync` is recorded;
   - `~/.claude/commands/{doc-sync,doc-fix}.md` are deleted after md5 = tarball;
   - the local callers (`commands/{release-prep,release-prep-fast,commit-local}.md` and `skills/doc-auto-render/SKILL.md`) are patched from `/doc-fix` to `/doc-sync --fix`;
   - `grep -rl '/doc-fix' ~/.claude/{commands,skills,rules,hooks} --exclude-dir=backups` is empty.
-- [ ] A provenance line `[ts] PROTOTYPE — Milestone 5: M4 live + commit cluster (commit-and-push, git-status-smart, please-proceed) — <verdict> — verdict-changes-plan: YES|NO` exists. The prototype branch `prototype/commit-and-push-detect` exercises detection and branch/host reporting on 4 fixture repos: Makefile, pre-commit, uv/pyproject, package.json.
+- [ ] A provenance line `[ts] PROTOTYPE — Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed) — <verdict> — verdict-changes-plan: YES|NO` exists. The prototype branch `prototype/commit-and-push-detect` exercises detection and branch/host reporting on 4 fixture repos: Makefile, pre-commit, uv/pyproject, package.json.
 - [ ] `commit-and-push/scripts/detect-checks.sh [--quick|--full] [repo-dir]` meets all of:
   - prints `<kind>\t<command>` lines in the order Makefile → `.pre-commit-config.yaml` → pyproject/uv → package.json;
   - exits 0 when a check is found, 2 on a usage error, 3 when none is found;
@@ -565,10 +565,10 @@ Files:
   - no truncated `/execute-aa-ma-` glob;
   - `aa-ma-execution/SKILL.md:33` reads `/please-proceed`.
 - [ ] gstack `review` and `document-release` are added to `surface_allowlist.py` EXTERNAL only if shipped text names them. `test_every_allowlisted_external_is_still_referenced` passes either way.
-- [ ] Every M4 temporary-prose hit in the M4 Result Log is a real reference again, as is `python-quality-gates/SKILL.md:26-38`, whose "automatically enforced" claim is corrected. `docs/spec/aa-ma-specification.md:485` names the shipped skills.
+- [ ] Every M5 temporary-prose hit in the M5 Result Log is a real reference again, as is `python-quality-gates/SKILL.md:26-38`, whose "automatically enforced" claim is corrected. `docs/spec/aa-ma-specification.md:485` names the shipped skills.
 - [ ] Counts are 51 / 21; regen with a clean diff; ADOPTED has all 11; the golden has zero DANGLING among the 11, and the orphan and dangling pins are unchanged; the full suite and bats are no worse than BASELINE.
-- [ ] A `CRITICAL_PATH_REVIEW — Milestone 5 … — doc-count-drift: <each count site and its new value>` line is in provenance.
-- [ ] A HARD GATE APPROVAL for Milestone 5 is in context-log before COMPLETE.
+- [ ] A `CRITICAL_PATH_REVIEW — Milestone 6 … — doc-count-drift: <each count site and its new value>` line is in provenance.
+- [ ] A HARD GATE APPROVAL for Milestone 6 is in context-log before COMPLETE.
 
 **Required Artefacts:** 3 skill dirs (commit-and-push with scripts/), the bats file, prototype branch and verdict, the ADR-0020 amendment, allowlist, spec and README edits.
 
@@ -617,40 +617,40 @@ Files:
 # CLI: detect-checks.sh [--quick|--full] [repo-dir]   stdout "<kind>\t<command>" lines; exit 0 found / 2 usage / 3 none
 # file: claude-code/skills/commit-and-push/scripts/branch-info.sh
 # CLI: branch-info.sh [repo-dir]   stdout "default=<yes|no>\thost=<github|gitlab|unknown>[,…]"; exit 0 / 2 usage. Never refuses.
-Retire (outside repo, Step 5.0): ~/.claude/commands/{doc-sync,doc-fix}.md
+Retire (outside repo, Step 6.0): ~/.claude/commands/{doc-sync,doc-fix}.md
 ```
 
-#### Step 5.0: M4 go-live, retire doc commands, patch local callers (HITL)
+#### Step 6.0: M5 go-live, retire doc commands, patch local callers (HITL)
 - **Effort:** 0.6 h · **Complexity:** 35% · **Acceptance:** PROBE present; the grep is empty. · **Artefacts:** provenance
 
-#### Step 5.1: Prototype detect-checks + branch-info on prototype/ branch (HITL)
+#### Step 6.1: Prototype detect-checks + branch-info on prototype/ branch (HITL)
 - **Effort:** 2 h · **Complexity:** 60% · **Acceptance:** PROTOTYPE line present; if verdict-changes-plan is YES, the plan is amended before 5.2. · **Artefacts:** prototype branch
 
-#### Step 5.2: RED — bats, EXPECTED, ADOPTED
+#### Step 6.2: RED — bats, EXPECTED, ADOPTED
 - **Effort:** 0.8 h · **Complexity:** 45% · **Acceptance:** fails for the missing scripts and skills; committed alone. · **Artefacts:** tests
 
-#### Step 5.3: Build commit-and-push (scripts + SKILL.md)
+#### Step 6.3: Build commit-and-push (scripts + SKILL.md)
 - **Effort:** 1.5 h · **Complexity:** 75% · **Acceptance:** bats, frontmatter and invocation-list tests pass; shellcheck clean. · **Artefacts:** skill dir
 
-#### Step 5.4: Port git-status-smart and slim please-proceed; fix aa-ma-execution:33
+#### Step 6.4: Port git-status-smart and slim please-proceed; fix aa-ma-execution:33
 - **Effort:** 1.2 h · **Complexity:** 50% · **Acceptance:** the grep and H2 criteria hold. · **Artefacts:** skill dirs
 
-#### Step 5.5: Restore references, allowlist, ADR-0020, spec, counts, regen, HARD gate
+#### Step 6.5: Restore references, allowlist, ADR-0020, spec, counts, regen, HARD gate
 - **Effort:** 0.9 h · **Complexity:** 45% · **Acceptance:** as the milestone criteria; GATE APPROVAL present. · **Artefacts:** docs, golden, context-log
 
 ---
 
-### Milestone 6: M5 live + minor release
+### Milestone 7: M6 live + minor release
 
-- **Goal:** M5 goes live, the last 5 commands are retired, and v0.21.0 is cut.
+- **Goal:** M6 goes live, the last 5 commands are retired, and v0.21.0 is cut.
 - **Effort:** 1.2 h · **Complexity:** 30% · **Mode:** HITL · **Gate:** HARD
 - **Baseline:** N/A — pure local code, no API exercised
 - **Critical-Path:** version-pipeline
 - **TDD-Waiver:** tooling-config  <!-- CHANGELOG/README/VERSION/pyproject edits are written by release.sh itself, not hand-authored -->
 
 **Acceptance Criteria:**
-- [ ] Step 6.0 makes M5 live and retires the commit commands:
-  - `PROBE M5 … listed=commit-and-push,git-status-smart,please-proceed` is recorded;
+- [ ] Step 7.0 makes M6 live and retires the commit commands:
+  - `PROBE M6 … listed=commit-and-push,git-status-smart,please-proceed` is recorded;
   - `~/.claude/commands/{commit-and-push,pre-commit-full,pre-commit-quick,please_proceed,git-status-smart}.md` are deleted after md5 = tarball;
   - local callers are patched: `/pre-commit-full` → `/commit-and-push --full`, `/pre-commit-quick` → `/commit-and-push --quick`, `/please_proceed` → `/please-proceed`;
   - `grep -rlE '/(pre-commit-full|pre-commit-quick|please_proceed)\b' ~/.claude/{commands,skills,rules,hooks,docs} --exclude-dir=backups` is empty.
@@ -667,7 +667,7 @@ Retire (outside repo, Step 5.0): ~/.claude/commands/{doc-sync,doc-fix}.md
 
 **Risks:**
 1. Stale main: release.sh refuses unless HEAD == origin/main (release.sh:40-43).
-2. Missing notes: each of M1–M5 adds its Unreleased entry, and the dry run shows them.
+2. Missing notes: each of M1–M6 adds its Unreleased entry, and the dry run shows them.
 3. Pushing without approval: an explicit ask before the real run.
 
 #### Contract
@@ -680,16 +680,16 @@ Files:
   Modify  pyproject.toml      # by cz via release.sh; never hand-edited
   Modify  VERSION             # by cz (version_files); never hand-edited
 # CLI: scripts/release.sh minor --headline "<text>" [--dry-run]
-Retire (outside repo, Step 6.0): ~/.claude/commands/{commit-and-push,pre-commit-full,pre-commit-quick,please_proceed,git-status-smart}.md
+Retire (outside repo, Step 7.0): ~/.claude/commands/{commit-and-push,pre-commit-full,pre-commit-quick,please_proceed,git-status-smart}.md
 ```
 
-#### Step 6.0: M5 go-live, retire commands, patch local callers (HITL)
+#### Step 7.0: M6 go-live, retire commands, patch local callers (HITL)
 - **Effort:** 0.6 h · **Complexity:** 35% · **Acceptance:** PROBE present; the grep is empty. · **Artefacts:** provenance
 
-#### Step 6.1: Merge the m6 branch (HITL)
+#### Step 7.1: Merge the m6 branch (HITL)
 - **Effort:** 0.2 h · **Complexity:** 15% · **Acceptance:** Ste types `/sole-dev-merge`; the 6.0 evidence is on origin/main; local main == origin/main. · **Artefacts:** provenance (recorded in the 6.2 plan-signed commit)
 
-#### Step 6.2: Release dry run, review, real run (HITL)
+#### Step 7.2: Release dry run, review, real run (HITL)
 - **Effort:** 0.6 h · **Complexity:** 30% · **Acceptance:** as the milestone criteria. · **Artefacts:** tag, release
 
 ## Dependencies & Assumptions
@@ -703,25 +703,25 @@ Retire (outside repo, Step 6.0): ~/.claude/commands/{commit-and-push,pre-commit-
 | `~/.local/share/codemem-plugin-wt` | Required | install target (ADR-0025); advanced only by install.sh |
 | `claude` CLI (`~/.local/bin/claude`) | Dev-only | PROBE; Ste runs it with a `!` line |
 | `/sole-dev-merge` | Required | the only route to main; Ste types it per milestone |
-| gstack `review`, `document-release` | Optional | declared-external only if referenced (M5) |
+| gstack `review`, `document-release` | Optional | declared-external only if referenced (M6) |
 
 ### Assumptions
 
 1. The usage counts are a proxy (transcripts since 2026-06-01). Ste chose each item explicitly, so the scope does not depend on them.
 2. A skill shadows a same-name personal command; per the docs this is unverified for `~/.claude/commands`. Each command file is retired right after its skill's PROBE passes, so the overlap window is one step.
 3. Origins: 10 Promotions + 1 Adaptation, based on no upstream copy across plugins, `_archive`, `.agents`, gstack and GSD (the ADR-0019 evidence standard). If an upstream turns up, the row becomes a Fork with a FORKS.json entry and LICENSE.
-4. Retired names are invoked outside `~/.claude/commands` only where Step 5.0/6.0 greps find them; the forge's own hit, `aa-ma-specification.md:485`, is in M5. `session-briefing.sh:38` `run /extract-lessons` still resolves, to the skill.
+4. Retired names are invoked outside `~/.claude/commands` only where Step 6.0/7.0 greps find them; the forge's own hit, `aa-ma-specification.md:485`, is in M6. `session-briefing.sh:38` `run /extract-lessons` still resolves, to the skill.
 
 ## 12. Engineering Standards Declaration
 
 | Theme | Applies | Rationale |
 |---|---|---|
-| 1 Verification & Truth | yes | Each promotion is proven live by readlink plus an isolated load probe; M5 prototypes its new detection and branch/host logic. |
+| 1 Verification & Truth | yes | Each promotion is proven live by readlink plus an isolated load probe; M6 prototypes its new detection and branch/host logic. |
 | 2 Development Principles | yes | Every milestone commits its RED test alone first (L-082). DRY drives the plan-authoring SSoT and the doc-sync and commit-and-push merges. |
 | 3 Reasoning & Planning | yes | The scope came from a 17-question evidence-led grill and a 6-angle verification; subagent dispatches are logged. |
 | 4 Safety & Continuity | yes | A whole-directory backup (global lesson L-1300), go-live before retirement with md5 checks, a public-safe G1 check, and lessons L-002/L-082/L-083/L-084 shape the gates. |
 | 5 Execution Checklist | yes | doc-count-drift, version-pipeline and Prototype-Required evidence are HARD checks. |
-| 6 Sync & Commit Discipline | yes | Per-sub-step Result Logs, signed commits, one branch per milestone, M5 and M6 HARD gates. |
+| 6 Sync & Commit Discipline | yes | Per-sub-step Result Logs, signed commits, one branch per milestone, M6 and M7 HARD gates. |
 
 ## 13. Architecture View
 
@@ -773,7 +773,7 @@ sequenceDiagram
   G->>M: Ste types sole-dev-merge
   M->>W: next milestone step 0 runs install.sh
   W->>L: readlink and probe pass, then retire local copy
-  M->>M: M6 only, release.sh minor behind HARD gate
+  M->>M: M7 only, release.sh minor behind HARD gate
 ```
 
 ### Milestone graph
@@ -784,15 +784,17 @@ flowchart LR
   M1("Milestone 1: rigor + double-check")
   M2("Milestone 2: M1 live + session-handover + extract-lessons")
   M3("Milestone 3: M2 live + plan-authoring-standards + env-var-drift")
-  M4("Milestone 4: M3 live + doc cluster (doc-drift-detection + doc-sync)")
-  M5("Milestone 5: M4 live + commit cluster (commit-and-push, git-status-smart, please-proceed)")
-  M6("Milestone 6: M5 live + minor release")
+  M4("Milestone 4: M3 live + private-terms scan before every push")
+  M5("Milestone 5: M4 live + doc cluster (doc-drift-detection + doc-sync)")
+  M6("Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed)")
+  M7("Milestone 7: M6 live + minor release")
   M0 --> M1
   M1 --> M2
   M2 --> M3
   M3 --> M4
   M4 --> M5
   M5 --> M6
+  M6 --> M7
 ```
 
 ## Next Action
@@ -804,5 +806,5 @@ flowchart LR
 
 - **tasks.md:** one `## Milestone N` per milestone, `### Sub-step N.M` per step (N.0 = go-live of the previous cluster), Status PENDING.
 - **reference.md:** Sources (14 rows with md5), Count sites, PROBE procedure, test names, G1–G7, branch names.
-- **context-log.md:** grill decisions, approach A, themes, prototype M5, the verification rev-3 changes.
+- **context-log.md:** grill decisions, approach A, themes, prototype M6, the verification rev-3 changes.
 - **provenance.log:** initialization, ENG_STANDARDS_DECLARED, the plan-marker slug.

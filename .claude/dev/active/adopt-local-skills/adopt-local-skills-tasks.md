@@ -73,7 +73,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Impact-Explained: tests/codemem/test_plugin_surface.py — a Test row: run, not edited; the golden it reads was regenerated
 - Impact-Explained: tests/test_doc_counts.py — a Test row: run, not edited; the count sites it reads were updated
 - Impact-Explained: TODOS.md — the PR #112 entry was added at 9c587e6e and removed in Step 1.3 once fixed, so the net diff is empty
-- Impact-Explained: docs/adr/0030-promote-local-skills.md — no change needed in M1; the ADR is Accepted at release (M6)
+- Impact-Explained: docs/adr/0030-promote-local-skills.md — no change needed in M1; the ADR is Accepted at release (M7)
 
 ### Sub-step 1.0: Merge M0; create the m1 branch
 - Status: COMPLETE
@@ -120,7 +120,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 45%
 - Effort: 3.5 h
 - Impact-Explained: TODOS.md — sdm side effect: PR #113 MEDIUM/LOW review notes filed on the next branch (L-037)
-- Impact-Explained: docs/adr/0030-promote-local-skills.md — rows 3 and 4 (session-handover, extract-lessons) were written in M0; ADR status moves to Accepted at M6
+- Impact-Explained: docs/adr/0030-promote-local-skills.md — rows 3 and 4 (session-handover, extract-lessons) were written in M0; ADR status moves to Accepted at M7
 - Acceptance Criteria:
   - PROBE M1 readlink=ok listed=rigor,double-check descriptions=ok control=unparsed; install backup holds both former dirs
   - session-handover scan=0 hits; handoff mention is prose; default paths documented
@@ -189,7 +189,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Impact-Explained: claude-code/skills/session-handover/SKILL.md — co-change partner of extract-lessons (both added in M2); the -ef fix is local to extract-lessons' resolve block, and session-handover has no counterpart code, so it needs no change
 - Impact-Explained: docs/spec/aa-ma-specification.md — M3 review: its plan-verification note still cited L-054/058/059 as plan-authoring evidence; now PAS-01/03/04 (spec is copied to ~/.claude/docs by install.sh)
 - Impact-Explained: tests/skills/test_env_var_drift_snippet.py — M3 review regression test for the env-var-drift snippet (read forms, writes, hostile files)
-- Impact-Explained: docs/adr/0030-promote-local-skills.md — rows 5 and 6 (plan-authoring-standards, env-var-drift) were written in M0; ADR status moves to Accepted at M6
+- Impact-Explained: docs/adr/0030-promote-local-skills.md — rows 5 and 6 (plan-authoring-standards, env-var-drift) were written in M0; ADR status moves to Accepted at M7
 - Acceptance Criteria:
   - PROBE M2 listed=session-handover,extract-lessons; commands/extract-lessons.md deleted after md5 match
   - plan-authoring-standards uses PAS-01..11; old L-IDs grep = 0; scan=0 hits
@@ -242,7 +242,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 
 ---
 
-## Milestone 3b: M3 live + private-terms scan before every push
+## Milestone 4: M3 live + private-terms scan before every push
 - Status: PENDING
 - Dependencies: Milestone 3
 - Gate: SOFT
@@ -259,9 +259,9 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - sdm.sh ship scans BASE_REF..HEAD before git push: hit -> ABORT, no push; list missing -> ABORT naming SDM_PRIVATE_TERMS=none; none -> private layer skipped with a stderr line; clean -> one stderr line
   - sdm.sh help lists the new ABORT lines; SKILL.md documents scan, opt-out and remedy
   - test_private_terms_range.py and ship.bats cases pass; full suite and sdm bats pass
-  - CRITICAL_PATH_REVIEW line for Milestone 3b in provenance
+  - CRITICAL_PATH_REVIEW line for Milestone 4 in provenance
 
-### Sub-step 3b.0: M3 go-live
+### Sub-step 4.0: M3 go-live
 - Status: PENDING
 - Mode: HITL
 - Dependencies: None
@@ -269,43 +269,43 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - PROBE M3 line
 - Result Log:
 
-### Sub-step 3b.1: RED — range scan and ship cases
+### Sub-step 4.1: RED — range scan and ship cases
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 3b.0
+- Dependencies: Sub-step 4.0
 - Acceptance Criteria:
   - AssertionError / bats failures only; committed alone
 - Result Log:
 
-### Sub-step 3b.2: Move the scanner and add --range
+### Sub-step 4.2: Move the scanner and add --range
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 3b.1
+- Dependencies: Sub-step 4.1
 - Acceptance Criteria:
   - range tests and existing helper tests pass
 - Result Log:
 
-### Sub-step 3b.3: Wire into sdm.sh ship; docs
+### Sub-step 4.3: Wire into sdm.sh ship; docs
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 3b.2
+- Dependencies: Sub-step 4.2
 - Acceptance Criteria:
   - ship.bats passes; shellcheck clean; help lists the ABORT lines
 - Result Log:
 
-### Sub-step 3b.4: Suite, changelog, review line
+### Sub-step 4.4: Suite, changelog, review line
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 3b.3
+- Dependencies: Sub-step 4.3
 - Acceptance Criteria:
   - full suite + sdm bats pass; CRITICAL_PATH_REVIEW written
 - Result Log:
 
 ---
 
-## Milestone 4: M3b live + doc cluster (doc-drift-detection + doc-sync)
+## Milestone 5: M4 live + doc cluster (doc-drift-detection + doc-sync)
 - Status: PENDING
-- Dependencies: Milestone 3b
+- Dependencies: Milestone 4
 - Gate: SOFT
 - Audit-Profile: full
 - Critical-Path: doc-count-drift
@@ -313,7 +313,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 65%
 - Effort: 5.5 h
 - Acceptance Criteria:
-  - LIVE M3b: installed sdm.sh help lists the private-terms ABORT lines
+  - LIVE M4: installed sdm.sh help lists the private-terms ABORT lines
   - doc-drift-detection SKILL.md <= 500 lines; references >100 lines have a TOC; test_doc_drift_split.py passes; assertion count and paths fixed; 'auto-loads every session' count = 0
   - shellcheck on the skill's *.sh exits 0 (SC2038/SC2155/SC2015 fixed in code)
   - test_doc_drift_tier1.py asserts rc 0
@@ -321,53 +321,53 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - doc-sync: --fix mode; grep for CHANGELOG-stub and add -A/. patterns = 0
   - doc-drift-detection removed from EXTERNAL; allowlist test passes; xref docstring updated
   - counts 48/18; regen clean; ADOPTED 8; suite no worse than BASELINE
-  - CRITICAL_PATH_REVIEW line for Milestone 4 in provenance
+  - CRITICAL_PATH_REVIEW line for Milestone 5 in provenance
 
-### Sub-step 4.0: M3b go-live
+### Sub-step 5.0: M4 go-live
 - Status: PENDING
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
-  - LIVE M3b line
+  - LIVE M4 line
 - Result Log:
 
-### Sub-step 4.1: RED — ADOPTED + tier1 wrapper + split test
+### Sub-step 5.1: RED — ADOPTED + tier1 wrapper + split test
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 4.0
+- Dependencies: Sub-step 5.0
 - Acceptance Criteria:
   - AssertionError failures only; committed alone
 - Result Log:
 
-### Sub-step 4.2: Port and split doc-drift-detection; shellcheck; paths; G2
+### Sub-step 5.2: Port and split doc-drift-detection; shellcheck; paths; G2
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 4.1
+- Dependencies: Sub-step 5.1
 - Acceptance Criteria:
   - <= 500 lines; tier1, split and shellcheck pass; zero new dangling; pre-commit run --files on fixtures clean
 - Result Log:
 
-### Sub-step 4.3: Build doc-sync from doc-sync + doc-fix
+### Sub-step 5.3: Build doc-sync from doc-sync + doc-fix
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 4.2
+- Dependencies: Sub-step 5.2
 - Acceptance Criteria:
   - ADOPTED passes; grep criterion holds
 - Result Log:
 
-### Sub-step 4.4: Allowlist, xref docstring, counts, regen, suite, review line
+### Sub-step 5.4: Allowlist, xref docstring, counts, regen, suite, review line
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 4.3
+- Dependencies: Sub-step 5.3
 - Acceptance Criteria:
   - the milestone criteria hold; CRITICAL_PATH_REVIEW written
 - Result Log:
 
 ---
 
-## Milestone 5: M4 live + commit cluster (commit-and-push, git-status-smart, please-proceed)
+## Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed)
 - Status: PENDING
-- Dependencies: Milestone 4
+- Dependencies: Milestone 5
 - Gate: HARD
 - Audit-Profile: full
 - Critical-Path: doc-count-drift
@@ -376,7 +376,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 70%
 - Effort: 7 h
 - Acceptance Criteria:
-  - PROBE M4 listed=doc-drift-detection,doc-sync; doc-sync.md and doc-fix.md deleted after md5 match; local callers patched; grep for /doc-fix empty
+  - PROBE M5 listed=doc-drift-detection,doc-sync; doc-sync.md and doc-fix.md deleted after md5 match; local callers patched; grep for /doc-fix empty
   - PROTOTYPE line for this milestone heading with verdict and verdict-changes-plan
   - detect-checks.sh order and exit codes (0/2/3); branch-info.sh reports default=<yes|no> and host=<github|gitlab|unknown>; commit on main allowed, push to main asks once with a host hint; tests/commands/commit-and-push-detect-checks.bats covers 4 fixtures, none, no-remote-HEAD, GitHub/GitLab/unknown/dual-push remotes, commit on main, footer helper absent
   - commit-and-push: disable-model-invocation true; no add -A/.; push only `git push -u origin HEAD`; footer helper skill-relative then ~/.claude, [[ -r ]], fail closed; no extra footers; names /git-status-smart
@@ -384,65 +384,65 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - git-status-smart: no src/ package paths; every ref ON_DISK
   - please-proceed: H2s exactly Execution loop and Completion protocol; <= 150 lines; no git add/push; aa-ma-execution:33 reads /please-proceed
   - review/document-release allowlisted only if referenced; allowlist test passes
-  - M4 temporary prose restored; python-quality-gates:26-38 corrected; aa-ma-specification.md:485 updated
+  - M5 temporary prose restored; python-quality-gates:26-38 corrected; aa-ma-specification.md:485 updated
   - counts 51/21; regen clean; ADOPTED 11; zero DANGLING among the 11; pins unchanged; suite and bats no worse than BASELINE
-  - CRITICAL_PATH_REVIEW line for Milestone 5 in provenance
+  - CRITICAL_PATH_REVIEW line for Milestone 6 in provenance
   - HARD GATE APPROVAL in context-log
 
-### Sub-step 5.0: M4 go-live; retire doc commands; patch local callers
+### Sub-step 6.0: M5 go-live; retire doc commands; patch local callers
 - Status: PENDING
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
-  - PROBE M4 line; grep for /doc-fix over ~/.claude/{commands,skills,rules,hooks} (excluding backups) empty
+  - PROBE M5 line; grep for /doc-fix over ~/.claude/{commands,skills,rules,hooks} (excluding backups) empty
 - Result Log:
 
-### Sub-step 5.1: Prototype detect-checks + branch-info
+### Sub-step 6.1: Prototype detect-checks + branch-info
 - Status: PENDING
 - Mode: HITL
-- Dependencies: Sub-step 5.0
+- Dependencies: Sub-step 6.0
 - Prototype-Required: YES
 - Acceptance Criteria:
   - PROTOTYPE line; plan amended before 5.2 if verdict-changes-plan is YES
 - Result Log:
 
-### Sub-step 5.2: RED — bats, EXPECTED, ADOPTED
+### Sub-step 6.2: RED — bats, EXPECTED, ADOPTED
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 5.1
+- Dependencies: Sub-step 6.1
 - Acceptance Criteria:
   - fails for the missing scripts and skills; committed alone
 - Result Log:
 
-### Sub-step 5.3: Build commit-and-push (scripts + SKILL.md)
+### Sub-step 6.3: Build commit-and-push (scripts + SKILL.md)
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 5.2
+- Dependencies: Sub-step 6.2
 - Acceptance Criteria:
   - bats, frontmatter and invocation-list tests pass; shellcheck clean
 - Result Log:
 
-### Sub-step 5.4: Port git-status-smart; slim please-proceed; fix aa-ma-execution:33
+### Sub-step 6.4: Port git-status-smart; slim please-proceed; fix aa-ma-execution:33
 - Status: PENDING
 - Mode: AFK
-- Dependencies: Sub-step 5.3
+- Dependencies: Sub-step 6.3
 - Acceptance Criteria:
   - grep and H2 criteria hold
 - Result Log:
 
-### Sub-step 5.5: Restore refs, allowlist, ADR-0020, spec, counts, regen, review line, HARD gate
+### Sub-step 6.5: Restore refs, allowlist, ADR-0020, spec, counts, regen, review line, HARD gate
 - Status: PENDING
 - Mode: HITL
-- Dependencies: Sub-step 5.4
+- Dependencies: Sub-step 6.4
 - Acceptance Criteria:
   - the milestone criteria hold; CRITICAL_PATH_REVIEW and GATE APPROVAL written
 - Result Log:
 
 ---
 
-## Milestone 6: M5 live + minor release
+## Milestone 7: M6 live + minor release
 - Status: PENDING
-- Dependencies: Milestone 5
+- Dependencies: Milestone 6
 - Gate: HARD
 - Audit-Profile: infra
 - Critical-Path: version-pipeline
@@ -451,32 +451,32 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 30%
 - Effort: 1.2 h
 - Acceptance Criteria:
-  - PROBE M5 listed=commit-and-push,git-status-smart,please-proceed; 5 command files deleted after md5 match; local callers patched; grep for /pre-commit-full, /pre-commit-quick and /please_proceed empty
+  - PROBE M6 listed=commit-and-push,git-status-smart,please-proceed; 5 command files deleted after md5 match; local callers patched; grep for /pre-commit-full, /pre-commit-quick and /please_proceed empty
   - on main == origin/main, the full suite and bats pass
   - RELEASE DRY-RUN REVIEWED — approved by Ste in context-log before the real run
   - git cat-file -t v0.21.0 = tag; gh release view v0.21.0 rc 0; ## Unreleased has no bullets
   - CRITICAL_PATH_REVIEW and GATE APPROVAL entries written
 
-### Sub-step 6.0: M5 go-live; retire commit commands; patch local callers
+### Sub-step 7.0: M6 go-live; retire commit commands; patch local callers
 - Status: PENDING
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
-  - PROBE M5 line; grep empty
+  - PROBE M6 line; grep empty
 - Result Log:
 
-### Sub-step 6.1: Merge the m6 branch
+### Sub-step 7.1: Merge the m6 branch
 - Status: PENDING
 - Mode: HITL
-- Dependencies: Sub-step 6.0
+- Dependencies: Sub-step 7.0
 - Acceptance Criteria:
   - Ste types /sole-dev-merge; local main == origin/main with the 6.0 evidence
 - Result Log:
 
-### Sub-step 6.2: Release dry run, review, real run
+### Sub-step 7.2: Release dry run, review, real run
 - Status: PENDING
 - Mode: HITL
-- Dependencies: Sub-step 6.1
+- Dependencies: Sub-step 7.1
 - Acceptance Criteria:
   - the milestone criteria hold
 - Result Log:

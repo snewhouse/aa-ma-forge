@@ -1,0 +1,53 @@
+---
+name: env-var-drift
+description: Prevent environment-variable drift between Python code and .env.example. Code (os.getenv and os.environ reads) is the source of truth; detects phantom vars and undocumented vars. Python only. Use when adding, removing, or auditing environment variables, or editing .env.example.
+---
+
+# Environment Variable Drift Prevention
+
+Three enforceable checks, EVD-01 to EVD-03. Cite them by EVD ID in review findings.
+
+## Rules
+
+**EVD-01 — Code is truth, and all of it counts.**
+1. The canonical list of env vars is every `os.getenv()` / `os.environ` read in the source,
+   across all modules: not just the config module, not `.env.example`, not docs, not memory.
+   A scan of one module undercounts and makes real vars look phantom.
+
+**EVD-02 — `.env.example` is verified against the code.**
+2. Never add a var to `.env.example` that no code reads. Phantom vars give integrators false
+   confidence.
+3. Never add an `os.getenv("NEW_VAR")` without adding `NEW_VAR` to `.env.example` in the same
+   commit.
+4. If the project ships an env-drift check script (for example under `scripts/`), run it after
+   any change that touches env vars, and use its fix mode if it has one.
+5. Treat `.env.example` as code-derived documentation: generated or validated automatically
+   (a CI check), never hand-curated. Hand-curation guarantees drift.
+
+**EVD-03 — External integrators get a contract, not `.env.example`.**
+6. When another system consumes the pipeline, ship a contract doc listing each var's exact
+   name, type, default, valid values and source `file:line`, generated from the code.
+
+## Detection without a project script
+
+Run from the repo root. It prints every var the code reads; compare it with `.env.example`.
+
+```python
+import pathlib
+import re
+
+READ = re.compile(
+    r"""os\.(?:getenv|environ\.get)\(\s*["']([A-Z][A-Z0-9_]*)["']"""
+    r"""|os\.environ\[\s*["']([A-Z][A-Z0-9_]*)["']\s*\]"""
+)
+SKIP = {".git", ".venv", "venv", "node_modules", "__pycache__", "build", "dist"}
+found = set()
+for path in pathlib.Path(".").rglob("*.py"):
+    if SKIP.isdisjoint(path.parts):
+        for a, b in READ.findall(path.read_text(encoding="utf-8", errors="replace")):
+            found.add(a or b)
+print("\n".join(sorted(found)))
+```
+
+It finds string-literal names only. A name built at runtime, or a read through a wrapper,
+needs a manual check.

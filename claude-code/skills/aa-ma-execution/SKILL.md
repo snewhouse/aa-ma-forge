@@ -30,7 +30,7 @@ ls -lt .claude/dev/active/ 2>/dev/null | head -10
 
 **If output shows directories**: AA-MA tasks exist → USE THIS SKILL
 
-**If output is empty**: No AA-MA tasks → Use ad-hoc workflows (e.g., `/please_proceed`)
+**If output is empty**: No AA-MA tasks → Use ad-hoc workflows (e.g., `/please-proceed`)
 
 ### User Intent Signals
 

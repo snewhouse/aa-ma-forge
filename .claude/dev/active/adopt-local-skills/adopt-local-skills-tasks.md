@@ -124,7 +124,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - PROBE M1 readlink=ok listed=rigor,double-check descriptions=ok control=unparsed; install backup holds both former dirs
   - session-handover scan=0 hits; handoff mention is prose; default paths documented
   - extract-lessons: "Use when"; G3 resolution order and format-follows-file; next ID max+1; no lessons-pending.json
-  - test_extract_lessons_resolution.py passes its 4 cases
+  - test_extract_lessons_resolution.py passes its 7 cases (incl. lessons-*.md prefix, ambiguous, none)
   - provenance records gate rc=0 and show-pending (no staging file) rc=0
   - inbound refs: aa-ma-execution names /session-handover, ops-mode names /extract-lessons; orphan pin unchanged
   - counts 44/17; regen clean; ADOPTED 4; suite no worse than BASELINE

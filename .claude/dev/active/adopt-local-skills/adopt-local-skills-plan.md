@@ -46,10 +46,11 @@ Slash entry points go from 13 to 21 (8 added).
   - **No private term may appear in any tracked file, AA-MA artifacts included.**
 - **G2 — Zero dangling, zero new orphans.** Shipped text, including `scripts/`, `tests/` and fixtures, invokes only ON_DISK or DECLARED_EXTERNAL names. A local-only name becomes prose (the ADR-0019 python-quality-gates precedent). Each promoted skill gets a real inbound reference, so `test_orphans_are_the_named_set_and_no_errors` stays pinned to its 4 names.
 - **G3 — Lessons convention (Q8).**
-  - The project file is `docs/lessons.md` if present, else `.claude/docs/lessons.md`. This deviates from the global self-improvement-loop rule's `.claude/docs/lessons.md`, by Ste's choice (context-log).
+  - The project file is `docs/lessons.md` if present, else `.claude/docs/lessons.md`, else a single `.claude/docs/lessons-*.md` (the older layout). This deviates from the global self-improvement-loop rule's `.claude/docs/lessons.md`, by Ste's choice (context-log).
+  - No lesson is dropped silently (amended 2026-12-15): with several `lessons-*.md` files the skill asks which; with no project file it asks whether to create `docs/lessons.md`, write to the global file only, or drop the lesson.
   - The global file is `~/.claude/docs/lessons.md`.
   - A new entry uses the heading format the target file already uses: forge `## L-NNN (date) — title` with Pattern/Rule; global `### L-NNNN: title` under the matching `## <Category>` section, with Rule.
-  - The next ID is max(existing IDs) + 1 over the whole file, never the top entry's ID + 1.
+  - The next ID is max(existing IDs) + 1 over the whole file, never the top entry's ID + 1, and keeps the file's own prefix (`L-`, or a project prefix such as `GA-`).
 - **G4 — Lesson-ID provenance.** Private global lesson IDs become skill-local IDs (PAS-01..10, EVD-01..03), and every forge citation of those IDs is remapped.
 - **G5 — Branch and merge discipline.**
   - One branch per milestone: `feat/adopt-local-skills-m<N>`. `/sole-dev-merge` deletes the branch on merge (sdm.sh:294-296).
@@ -235,7 +236,7 @@ Files:
   - it resolves the project file in G3 order;
   - it writes the target file's format and takes the next ID as max + 1;
   - `grep -c 'lessons-pending.json' claude-code/skills/extract-lessons/SKILL.md` = 0.
-- [ ] `tests/skills/test_extract_lessons_resolution.py` passes. It runs the fenced `resolve` block from SKILL.md against fixtures and checks four cases:
+- [ ] `tests/skills/test_extract_lessons_resolution.py` passes. It runs the fenced `resolve` block from SKILL.md against fixtures and checks seven cases (three added 2026-12-15: a single `lessons-*.md` with its own prefix → `GA-` max + 1; two `lessons-*.md` → `project: ambiguous`; no project file → `project: none`). The first four:
   - both files present → `docs/lessons.md`;
   - only `.claude/docs/lessons.md` → that file;
   - a forge-format fixture → `## L-` heading;

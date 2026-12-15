@@ -252,6 +252,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 60%
 - Effort: 3 h
 - Impact-Explained: TODOS.md — sdm side effect: PR #115 MEDIUM/LOW review notes filed on the next branch (L-037)
+- Impact-Explained: TODOS.md — M4 §6.8: residual private-terms scan gaps filed as one P3 entry (Ste chose which warnings to fix in M4)
 - Impact-Explained: docs/architecture/io.md — generated: regen-generated.sh adds the new private_terms.py node (fs/subprocess I/O); committed with the change (L-084), stamp-only regen files left out
 - Acceptance Criteria:
   - PROBE M3 listed=plan-authoring-standards,env-var-drift

@@ -174,7 +174,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 3: M2 live + plan-authoring-standards + env-var-drift
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 2
 - Gate: SOFT
 - Audit-Profile: full
@@ -182,6 +182,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Mode: AFK
 - Complexity: 55%
 - Effort: 3.5 h
+- Impact-Explained: TODOS.md — sdm side effect: PR #114 MEDIUM/LOW review notes filed on the next branch (L-037)
 - Acceptance Criteria:
   - PROBE M2 listed=session-handover,extract-lessons; commands/extract-lessons.md deleted after md5 match
   - plan-authoring-standards uses PAS-01..10; old L-IDs grep = 0; scan=0 hits
@@ -193,12 +194,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - CRITICAL_PATH_REVIEW line for Milestone 3 in provenance
 
 ### Sub-step 3.0: M2 go-live; retire extract-lessons.md
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - PROBE M2 line; ls of the command file fails
-- Result Log:
+- Result Log: Mode: HITL — Ste typed /sole-dev-merge. PR #114 merged (rebase, CI green; 2 review rounds), main d57a80aa. Before push: pre-merge C2 found a private term in a test fixture name; Ste approved a local filter-branch rewrite (tree identical, mapping in provenance, backup refs/original-adopt-m2); L-085 recorded. install.sh rc=0; session-handover backed up; readlink ok for both. PROBE (line-1 control): both listed with own descriptions, zz-control unparsed. ~/.claude/commands/extract-lessons.md md5 6608a1dd == tarball == reference, then deleted; ls fails. PR #114 notes filed in TODOS.md.
 
 ### Sub-step 3.1: RED — ADOPTED + SSoT test
 - Status: PENDING

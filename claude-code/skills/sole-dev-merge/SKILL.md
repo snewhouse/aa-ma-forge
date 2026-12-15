@@ -90,14 +90,18 @@ Notes file rules (it becomes the PR body's "Reviewer notes"):
 sdm.sh ship --notes <dir>/notes.md
 ```
 
-`ship` pushes the branch, then creates the PR or updates the open PR's body, then waits
-for CI. When an AA-MA plan is active, prefix `AA_MA_PLAN_DIR=.claude/dev/active/<task>` to
-add a "Plan context" line to the body. It prints `PR_NUM=<n>`, `PR_URL=<url>` and finally
+`ship` scans every commit it would push for private terms, home paths and e-mails (a hit or a
+failed scan ABORTs; nothing pushed), pushes the branch, creates the PR or updates its body,
+and waits for CI. With an active AA-MA plan, prefix `AA_MA_PLAN_DIR=.claude/dev/active/<task>`
+for a "Plan context" line. It prints `PR_NUM=<n>`, `PR_URL=<url>` and finally
 `CI_STATE=green|failed|timeout`.
 - `green` → step 4.
 - `failed` → report the `diagnostic:` line. Fix the failure on the branch test-first, then
   start again at step 1. A re-run of `ship` updates the same PR's body.
 - `timeout` → CI is still running. Run step 4 later; `finish` gates on CI itself.
+- `ABORT: ship: private-terms scan: <n> hit(s) — …` → rewrite the unpushed commits without the
+  hit, then step 1. A hit already on the remote branch is public: tell the user; never force-push.
+- `ABORT: ship: private-terms list not found (<path>)…` → ask the user: `SDM_PRIVATE_TERMS=none` skips it once.
 
 ## Step 4 — finish
 

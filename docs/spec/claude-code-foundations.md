@@ -93,8 +93,9 @@ Each is a skill under `claude-code/skills/<name>/` (ADR-0020), counted in Skills
 | `/double-check` | Evidence-led Socratic review before claiming done; writes a timestamped report under `.claude/reports/double-check/` |
 | `/session-handover` | Write, resume or archive a handover doc so work continues in a fresh session; evidence is re-run on resume |
 | `/extract-lessons` | Draft lessons from the session and, once approved, write them in the target file's own format with the next free ID |
+| `/doc-sync` | Report documentation drift through `Skill(doc-drift-detection)`; `--fix` repairs version strings and `.env.example` after approval, never stubs the CHANGELOG |
 
-### Skills (46)
+### Skills (48)
 
 | Skill | Purpose |
 |-------|---------|
@@ -133,6 +134,8 @@ Each is a skill under `claude-code/skills/<name>/` (ADR-0020), counted in Skills
 | `extract-lessons` | Draft lessons from the conversation and write the approved ones to the project and global lessons files, following each file's format and next free ID (promoted — ADR-0030) |
 | `plan-authoring-standards` | Checks for authoring and reviewing AA-MA plans, each cited by PAS ID; the one source `plan-verification` indexes (promoted — ADR-0030) |
 | `env-var-drift` | Keeps `.env.example` in step with the env vars Python code reads, each check cited by EVD ID (promoted — ADR-0030) |
+| `doc-drift-detection` | Detects documentation drift (version strings, CHANGELOG, README, CLAUDE.md, ADR index, hardcoded counts, AA-MA sync) in quick/standard/full modes; detection only, with a tested tier-1 driver (promoted — ADR-0030) |
+| `doc-sync` | `/doc-sync [--quick] [--fix] [--aa-ma]`: one drift report; `--fix` applies the mechanical fixes after approval and stages only what it changed (promoted — ADR-0030) |
 
 ### Agents (13)
 

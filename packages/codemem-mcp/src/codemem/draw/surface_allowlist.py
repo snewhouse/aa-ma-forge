@@ -19,7 +19,6 @@ EXTERNAL: dict[str, frozenset[str]] = {
             "browse",
             "code-intelligence",
             "code-intelligence-index",
-            "doc-drift-detection",
             "first-principles-framework",
             "gsd-intel",
             "gsd-map-codebase",

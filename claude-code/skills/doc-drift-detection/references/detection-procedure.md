@@ -304,7 +304,7 @@ Example `.claude/doc-counts.sh`:
 ```bash
 #!/usr/bin/env bash
 count_tools() {
-    echo "$(python -c 'from myapp.agents.tools import AGENT_TOOLS; print(len(AGENT_TOOLS))')|tool|MCP tool|agent tool"
+    echo "$(uv run --project "${PROJECT_ROOT:-.}" python -I -c 'from myapp.agents.tools import AGENT_TOOLS; print(len(AGENT_TOOLS))')|tool|MCP tool|agent tool"
 }
 count_endpoints() {
     echo "$(grep -c '^@app\\.' src/api/routes.py)|endpoint|API endpoint"

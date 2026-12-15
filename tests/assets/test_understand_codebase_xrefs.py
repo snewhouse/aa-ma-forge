@@ -7,8 +7,8 @@ Pins the dependency boundary:
     the skill directory (so a move/refactor that breaks them fails loudly).
 
 The skill *also* names tools aa-ma-forge does **not** ship (``/index``, ``gsd-map-codebase``,
-``/codebase-deep-dive``, ``code-intelligence``, ``doc-drift-detection``,
-``improve-codebase-architecture``) — those are documented **soft-deps**; the skill degrades
+``/codebase-deep-dive``, ``code-intelligence``, ``improve-codebase-architecture``) — those
+are documented **soft-deps**; the skill degrades
 gracefully when they're absent (see docs/adr/0006-understand-codebase-adoption.md), so they
 are intentionally NOT asserted here.
 """

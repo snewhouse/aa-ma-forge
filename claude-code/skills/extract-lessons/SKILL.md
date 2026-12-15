@@ -17,7 +17,8 @@ Extraction is manual: no hook extracts lessons at session end.
 
 ## Step 1 — Resolve the files, their format and the next IDs
 
-Run this from the repo root. It prints one tab-separated line per file that exists.
+Run it from anywhere in the repo (it moves to the git toplevel). It prints one tab-separated line
+per file, or a status line when a file is missing, ambiguous or shared.
 
 ```bash
 # resolve: each target file, its heading form and its next ID.
@@ -27,7 +28,7 @@ default_width=3  # the forge form starts at L-001
 resolve() {  # $1 = a lessons file -> "<file>\theading=<form>\tnext=<PREFIX>-<id>"
   local ids prefix first form max width
   # Lesson-shaped headings outside code fences: a fenced example is not an entry.
-  ids=$(awk '/^[`][`][`]/ { fenced = !fenced; next } !fenced' "$1" \
+  ids=$(awk '/^([`][`][`]|~~~)/ { fenced = !fenced; next } !fenced' "$1" \
         | grep -oE '^#{2,3} [A-Z][A-Z0-9]*-[0-9]+')
   # L- wins when present, so "## UTF-8" or "## ADR-0001" cannot set the prefix;
   # otherwise the most common prefix (a project file such as GA-).
@@ -58,7 +59,10 @@ case $project in
   *) resolve "$project" ;;
 esac
 global="$HOME/.claude/docs/lessons.md"
-if [[ -f $global ]]; then resolve "$global"; else echo "global: none ($global is missing)"; fi
+if [[ ! -f $global ]]; then echo "global: none ($global is missing)"
+elif [[ -f $project && $(realpath -- "$project") == "$(realpath -- "$global")" ]]; then
+  echo "global: same file as the project file"  # one file, one ID sequence
+else resolve "$global"; fi
 ```
 
 The rules it encodes:

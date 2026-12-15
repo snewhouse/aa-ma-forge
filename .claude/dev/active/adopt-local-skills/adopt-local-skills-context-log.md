@@ -92,3 +92,7 @@ _This log will be updated via context compaction as the task progresses._
 - Ste approved M1 (SOFT gate): 12/12 acceptance criteria, fences 1–4 PASS, §6.8 PASS_WITH_WARNINGS.
 - CHANGELOG.md sole-dev-merge E2 entry: employer name replaced with "legacy convention" (G1); the old wording stays in git history.
 - Next: Step 2.0, M1 go-live: Ste types /sole-dev-merge.
+
+## [2026-12-15] Decision: PROBE control corrected (L-1315 repeat)
+- First M1 probe listed `zz-control` (`name: [zz`): Claude Code's frontmatter reader is lenient, so a malformed value still loads. L-1315 already said so (2026-10-09 refinement); the plan copied its older wording.
+- PROBE now: control has a line-1 HTML comment before the frontmatter; pass = each skill shows its own description and the control shows `zz-control-marker`, not its frontmatter description. Provenance line gains `descriptions=` and `control=<unparsed|parsed>`.

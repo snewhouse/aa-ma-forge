@@ -120,7 +120,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 45%
 - Effort: 3.5 h
 - Acceptance Criteria:
-  - PROBE M1 readlink=ok listed=rigor,double-check control=absent; install backup holds both former dirs
+  - PROBE M1 readlink=ok listed=rigor,double-check descriptions=ok control=unparsed; install backup holds both former dirs
   - session-handover scan=0 hits; handoff mention is prose; default paths documented
   - extract-lessons: "Use when"; G3 resolution order and format-follows-file; next ID max+1; no lessons-pending.json
   - test_extract_lessons_resolution.py passes its 4 cases

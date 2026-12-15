@@ -59,9 +59,9 @@ Slash entry points go from 13 to 21 (8 added).
 - **G7 — Source md5.** A source matches when every file in its reference.md row matches its per-file md5, i.e. `find <dir> -type f | sort | xargs md5sum`. There is no aggregate md5. Each milestone re-checks its sources before copying. The M0 tarball is `chmod 600`.
 - **G6 — Live proof** (defined once, in reference.md "PROBE"). Each step must show both:
   - (a) `readlink -f ~/.claude/skills/<name>` resolves under `~/.local/share/codemem-plugin-wt/claude-code/skills/`;
-  - (b) the L-1315 isolated probe: the skill is copied into `<probe>/.claude/skills/`, and Ste runs `! claude -p --setting-sources project --strict-mcp-config …` because a nested `claude -p` is denied in-session. The name must appear in the output, and a control with broken frontmatter must not appear.
+  - (b) the L-1315 isolated probe: the skill is copied into `<probe>/.claude/skills/`, and Ste runs `! claude -p --setting-sources project --strict-mcp-config …` because a nested `claude -p` is denied in-session. The name must appear with its own description, and a control whose frontmatter is not on line 1 must show its line-1 marker as its description (L-1315: a malformed value still loads, so it does not discriminate).
 
-  Provenance line: `PROBE <milestone> readlink=<ok|fail> listed=<names> control=<absent>`.
+  Provenance line: `PROBE <milestone> readlink=<ok|fail> listed=<names> descriptions=<ok|fail> control=<unparsed|parsed>`.
 
 ## Implementation Steps
 
@@ -225,7 +225,7 @@ Files:
 - [ ] Step 2.0 makes M1 live:
   - Ste runs `/sole-dev-merge`, then `git pull` on main, then `scripts/install.sh` from the main checkout;
   - the install.sh backup dir lists `skills/rigor` and `skills/double-check`;
-  - a `PROBE M1 readlink=ok listed=rigor,double-check control=absent` line is in provenance.
+  - a `PROBE M1 readlink=ok listed=rigor,double-check descriptions=ok control=unparsed` line is in provenance.
 - [ ] session-handover meets all of:
   - zero G1 hits;
   - the mattpocock `handoff` mention is prose, with no `Skill()` or `/x` form;

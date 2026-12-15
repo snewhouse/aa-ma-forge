@@ -65,10 +65,10 @@ Progression of skills / slash entry points: 40/13 → M1 42/15 → M2 44/17 → 
    - `P=$(mktemp -d)`
    - `mkdir -p "$P/.claude/skills"`
    - `cp -rL ~/.claude/skills/<name> "$P/.claude/skills/"`
-   - add a control: `$P/.claude/skills/zz-control/SKILL.md` with broken frontmatter (`name: [zz`);
-   - Ste runs, from `$P`: `! claude -p --setting-sources project --strict-mcp-config "List every skill name available to you, one per line." < /dev/null`. A nested `claude -p` is denied in-session.
-   - Pass: each `<name>` is listed and `zz-control` is absent.
-3. Provenance: `PROBE M<n> readlink=<ok|fail> listed=<names> control=<absent|present>`.
+   - add a control: `$P/.claude/skills/zz-control/SKILL.md` whose frontmatter is NOT on line 1 (line 1 is `<!-- zz-control-marker -->`). A malformed value such as `name: [zz` still loads (lenient reader, L-1315), so it is no control;
+   - Ste runs, from `$P`: `! claude -p --setting-sources project --strict-mcp-config "For every skill available to you, print its name, a tab, then its description verbatim, one per line." < /dev/null`. A nested `claude -p` is denied in-session.
+   - Pass: each `<name>` is listed with its own description, and `zz-control` (if listed) shows the marker comment as its description, proving its frontmatter was not parsed.
+3. Provenance: `PROBE M<n> readlink=<ok|fail> listed=<names> descriptions=<ok|fail> control=<unparsed|parsed>`.
 
 ## Lessons format (G3)
 - Forge `docs/lessons.md`: `## L-NNN (YYYY-MM-DD) — title`, then **Pattern:** / **Rule:**, newest first (latest L-084).

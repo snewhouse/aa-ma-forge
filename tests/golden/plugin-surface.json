@@ -57,7 +57,7 @@
   {
    "dst": "skill:doc-drift-detection",
    "kind": "skill",
-   "ref_class": "DECLARED_EXTERNAL",
+   "ref_class": "ON_DISK",
    "src": "agent:codebase-onboarding-health"
   },
   {
@@ -775,6 +775,30 @@
    "src": "skill:defense-in-depth"
   },
   {
+   "dst": "skill:doc-sync",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:doc-drift-detection"
+  },
+  {
+   "dst": "skill:env-var-drift",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:doc-drift-detection"
+  },
+  {
+   "dst": "skill:doc-drift-detection",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:doc-sync"
+  },
+  {
+   "dst": "skill:env-var-drift",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:doc-sync"
+  },
+  {
    "dst": "agent:aa-ma-validator",
    "kind": "agent",
    "ref_class": "ON_DISK",
@@ -1191,7 +1215,7 @@
   {
    "dst": "skill:doc-drift-detection",
    "kind": "skill",
-   "ref_class": "DECLARED_EXTERNAL",
+   "ref_class": "ON_DISK",
    "src": "skill:python-quality-gates"
   },
   {
@@ -1359,7 +1383,7 @@
   {
    "dst": "skill:doc-drift-detection",
    "kind": "skill",
-   "ref_class": "DECLARED_EXTERNAL",
+   "ref_class": "ON_DISK",
    "src": "skill:understand-codebase"
   },
   {

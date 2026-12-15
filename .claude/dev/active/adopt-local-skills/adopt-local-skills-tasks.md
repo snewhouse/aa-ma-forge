@@ -315,6 +315,10 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Mode: AFK
 - Complexity: 65%
 - Effort: 5.5 h
+- Impact-Explained: TODOS.md — sdm side effect: PR #116 MEDIUM/LOW review notes filed on the next branch (L-037); plus the aa-ma-sync security-hook path fault Ste asked to file (2026-12-15)
+- Impact-Explained: docs/adr/0030-promote-local-skills.md — rows 7-9 (doc-drift-detection, doc-sync, doc-fix) were written in M0; ADR status moves to Accepted at M7
+- Impact-Explained: tests/codemem/test_plugin_surface.py — a Test row: run, not edited; the golden and allowlist it reads were updated
+- Impact-Explained: tests/test_doc_counts.py — a Test row: run, not edited; the count sites it reads were updated
 - Acceptance Criteria:
   - LIVE M4: installed sdm.sh help lists the private-terms ABORT lines
   - doc-drift-detection SKILL.md <= 500 lines; references >100 lines have a TOC; test_doc_drift_split.py passes; assertion count and paths fixed; 'auto-loads every session' count = 0
@@ -360,12 +364,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. G7: doc-sync.md 141206ba, doc-fix.md d93cd1f7 match. New claude-code/skills/doc-sync/SKILL.md (merged doc-sync + doc-fix): default detect-and-report; --fix applies Tier 1 (Edit per line) and Tier 7 (via Skill(env-var-drift)) after approval; Tier 2 CHANGELOG never stubbed (Q15); staging only by name after a yes, never commit or push; --aa-ma uses Steps 1 and 8 (source said 1 and 7). grep -cE 'git log --(format|pretty)=%s|git add (-A|\.)' = 0. G1 hits=0 private=active. ADOPTED 8/8 pass (318 passed in adoption/size/frontmatter/invocation tests). Dangling back to the pinned {haiku-eval, settings}; orphans unchanged (4). /doc-fix, /pre-commit-full and /release-prep mentions became prose.
 
 ### Sub-step 5.4: Allowlist, xref docstring, counts, regen, suite, review line
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 5.3
 - Acceptance Criteria:
   - the milestone criteria hold; CRITICAL_PATH_REVIEW written
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. doc-drift-detection removed from surface_allowlist EXTERNAL skill; test_every_allowlisted_external_is_still_referenced passes; test_understand_codebase_xrefs.py docstring no longer lists it as not shipped. Counts 48/18 at every site (SECURITY list from disk, foundations heading + slash row + 2 skill rows, README slash +1 and table +2, CHANGELOG Unreleased, CLAUDE.md:55 local). regen-generated.sh: golden +doc-sync node/edges, plugin-surface.md updated; README/component/io stamp-only, left out. ADOPTED 8 entries. Full suite (GIT_CONFIG_GLOBAL=/dev/null) first run 4041/1 failed: test_lib_resolution flagged two Tier 6 examples (python -c without -I, then uv run without --project) — fixed to 'uv run --project "${PROJECT_ROOT:-.}" python -I -c'; rerun 4042 passed / 0 failed / 2 skipped (BASELINE 3842/1/2). Impact: 12 inbound refs (understand-codebase, codebase-onboarding-health, python-quality-gates) now ON_DISK to the same text, no change needed (LOW). Critical-path count review line written to provenance. Impact-Explained lines added for TODOS.md, ADR-0030 and two Test rows.
 
 ---
 

@@ -184,7 +184,7 @@ done
 # Example: the AGENT_TOOLS list length should match all "N tools" references
 
 # Step 1: Get source-of-truth counts from code
-TOOL_COUNT=$(python -c "from myapp.agents.tools import AGENT_TOOLS; print(len(AGENT_TOOLS))" 2>/dev/null || echo "")
+TOOL_COUNT=$(uv run --project . python -I -c "from myapp.agents.tools import AGENT_TOOLS; print(len(AGENT_TOOLS))" 2>/dev/null || echo "")
 
 # Step 2: Find all references to the OLD count near relevant keywords
 if [ -n "$TOOL_COUNT" ]; then

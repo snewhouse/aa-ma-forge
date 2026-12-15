@@ -232,6 +232,7 @@ Each is a skill in `claude-code/skills/<name>/` (ADR-0020); type `/name` to run 
 - `/double-check` — Evidence-led Socratic review before claiming done; writes a timestamped report
 - `/session-handover` — Write, resume or archive a handover doc so work continues in a fresh session
 - `/extract-lessons` — Turn the session's corrections and discoveries into approved lessons
+- `/doc-sync` — Report documentation drift (versions, CHANGELOG, README, CLAUDE.md, ADR index, counts, AA-MA sync); `--fix` repairs the mechanical items after approval
 
 ### Skills
 
@@ -274,6 +275,8 @@ Skills are reusable procedures that plug into the planning and execution workflo
 | `extract-lessons` | Approved lessons written to the project and global lessons files (promoted — ADR-0030) |
 | `plan-authoring-standards` | Checks for authoring and reviewing plans, cited by PAS ID (promoted — ADR-0030) |
 | `env-var-drift` | Env vars in Python code and `.env.example` kept in step (promoted — ADR-0030) |
+| `doc-drift-detection` | Detects documentation drift across versions, CHANGELOG, README, CLAUDE.md, ADR indexes, counts and AA-MA sync; detection only (promoted — ADR-0030) |
+| `doc-sync` | Runs the drift checks as one report; `--fix` repairs version strings and `.env.example` after approval (promoted — ADR-0030) |
 
 Start with the [quick reference](docs/spec/aa-ma-quick-reference.md) for a five-minute overview. The [team guide](docs/spec/aa-ma-team-guide.md) covers the full workflow in detail (originally written for internal use, so some model references may be dated). To see what the five files look like in practice, check [examples/aa-ma-team-guide/](examples/aa-ma-team-guide/).
 

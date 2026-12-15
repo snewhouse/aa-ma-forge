@@ -74,3 +74,4 @@
 [2026-12-15T11:51:06+00:00] IMPACT_VERIFIED — Milestone 3: M2 live + plan-authoring-standards + env-var-drift — changed=20 predicted=16 cochange=1 unexplained=0 api_diff=skipped(no aa_ma or codemem file changed)
 [2026-12-15T11:58:14+00:00] TESTS_VERIFIED — Milestone 3: M2 live + plan-authoring-standards + env-var-drift — passed=3946 cmd=uv run pytest
 [2026-12-15T11:58:15+00:00] IMPACT_VERIFIED — Milestone 3: M2 live + plan-authoring-standards + env-var-drift — changed=20 predicted=16 cochange=1 unexplained=0 api_diff=skipped(no aa_ma or codemem file changed)
+[2026-12-15T12:00:04+00:00] MILESTONE_COMPLETE — Milestone 3: M2 live + plan-authoring-standards + env-var-drift — approved by Ste (SOFT gate, 8/8 criteria; tests 3946; §6.8 PASS_WITH_WARNINGS, 11 warnings fixed; branch history scanned: 0 private terms)

@@ -174,7 +174,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 3: M2 live + plan-authoring-standards + env-var-drift
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 2
 - Gate: SOFT
 - Audit-Profile: full

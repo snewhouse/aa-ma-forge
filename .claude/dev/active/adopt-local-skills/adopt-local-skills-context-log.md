@@ -127,3 +127,7 @@ _This log will be updated via context compaction as the task progresses._
 ## [2026-12-15] Decision: renumber — the privacy scan is Milestone 4
 - "Milestone 3b" failed the strict-writer heading lint (tests/test_active_plans_canonical.py: `## Milestone <int>` only; the tolerant reader admits `2a`, new plans may not). Ste chose to renumber: the scan is M4; doc cluster M4→M5, commit cluster M5→M6, release M6→M7 (headings, sub-steps, Dependencies, PROBE/LIVE lines, count progression, milestone graph regenerated).
 - Earlier context-log, provenance and completed Result Log entries keep the old numbers: in them, M4/M5/M6 mean today's M5/M6/M7.
+
+## [2026-12-15] Milestone 3 COMPLETE
+- Ste approved M3 (SOFT gate): 8/8 criteria, fences 1–4 PASS (tests 3946), §6.8 0 CRITICAL / 11 WARNING (fixed test-first) / 15 INFO.
+- Next: Step 4.0 (M3 go-live) when Ste types /sole-dev-merge; then Milestone 4, the private-terms scan before push.

@@ -1,8 +1,9 @@
 """Which skills the model may not invoke on its own (code-conventions-impact D9 revised).
 
-The four with outward effects carry ``disable-model-invocation: true``: merging to main,
-publishing a link, and the two that commit, tag and push without a per-step gate
-(execute-aa-ma-full, archive-aa-ma; §6.8 security review). Every other skill stays
+Three with outward effects carry ``disable-model-invocation: true``: publishing a link, and
+the two that commit, tag and push without a per-step gate (execute-aa-ma-full, archive-aa-ma;
+§6.8 security review). sole-dev-merge sets it ``false`` explicitly (ADR-0020 amendment,
+2026-12-15): the model may run it, and ``sdm.sh`` keeps its own gates. Every other skill stays
 model-invocable, so ``/execute-aa-ma-full`` can delegate to ``/execute-aa-ma-milestone``.
 """
 
@@ -12,7 +13,7 @@ from pathlib import Path
 
 from ._helpers import SKILLS_DIR, split_frontmatter
 
-EXPECTED = {"sole-dev-merge", "aa-ma-share", "execute-aa-ma-full", "archive-aa-ma"}
+EXPECTED = {"aa-ma-share", "execute-aa-ma-full", "archive-aa-ma"}
 
 
 def _frontmatter(path: Path) -> dict:
@@ -30,10 +31,10 @@ def test_exactly_the_outward_skills_disable_model_invocation() -> None:
 
 
 def test_the_flag_is_never_spelled_any_other_way() -> None:
-    """A quoted "true" or a typo'd key would read as model-invocable."""
+    """A quoted "true" or a typo'd key would read as model-invocable; a YAML bool is fine."""
     for p in sorted(SKILLS_DIR.glob("*/SKILL.md")):
         fm = _frontmatter(p)
-        assert fm.get("disable-model-invocation") in (None, True), p
+        assert fm.get("disable-model-invocation") in (None, True, False), p
         assert not {
             k for k in fm if "model-invocation" in k and k != "disable-model-invocation"
         }, p

@@ -29,6 +29,7 @@ Documentation drift is now **automatically enforced** by the commit workflows. S
 1. Did I add/rename/remove a module? → README update needed
 2. Did I change architecture or deps? → README update needed
 3. Feature, fix, or breaking change? → CHANGELOG entry needed
+4. Did I add, remove or rename an env var? → `.env.example` must match the code: `Skill(env-var-drift)`
 
 **Automated enforcement** comes from user-local commands this plugin does not ship (where installed):
 - commit-and-push — advisory warnings for version + CHANGELOG drift

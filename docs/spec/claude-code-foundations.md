@@ -94,7 +94,7 @@ Each is a skill under `claude-code/skills/<name>/` (ADR-0020), counted in Skills
 | `/session-handover` | Write, resume or archive a handover doc so work continues in a fresh session; evidence is re-run on resume |
 | `/extract-lessons` | Draft lessons from the session and, once approved, write them in the target file's own format with the next free ID |
 
-### Skills (44)
+### Skills (46)
 
 | Skill | Purpose |
 |-------|---------|
@@ -131,6 +131,8 @@ Each is a skill under `claude-code/skills/<name>/` (ADR-0020), counted in Skills
 | `double-check` | Evidence-led Socratic review before a task is declared complete, at quick/standard/deep depth, with a timestamped markdown report (concept adapted, no text copied — ADR-0030) |
 | `session-handover` | Write, resume or archive a handover doc (gitignored `.claude/handovers/` by default); resume re-runs its evidence before trusting it (promoted — ADR-0030) |
 | `extract-lessons` | Draft lessons from the conversation and write the approved ones to the project and global lessons files, following each file's format and next free ID (promoted — ADR-0030) |
+| `plan-authoring-standards` | Eleven checks for authoring and reviewing AA-MA plans, PAS-01 to PAS-11; the one source `plan-verification` indexes (promoted — ADR-0030) |
+| `env-var-drift` | Keeps `.env.example` in step with the env vars Python code reads, EVD-01 to EVD-03 (promoted — ADR-0030) |
 
 ### Agents (13)
 

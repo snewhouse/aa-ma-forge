@@ -48,7 +48,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 1: rigor + double-check
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 0
 - Gate: SOFT
 - Audit-Profile: full

@@ -60,7 +60,7 @@ case $project in
 esac
 global="$HOME/.claude/docs/lessons.md"
 if [[ ! -f $global ]]; then echo "global: none ($global is missing)"
-elif [[ -f $project && $(realpath -- "$project") == "$(realpath -- "$global")" ]]; then
+elif [[ -f $project && $project -ef $global ]]; then  # same inode; no external tool
   echo "global: same file as the project file"  # one file, one ID sequence
 else resolve "$global"; fi
 ```

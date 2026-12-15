@@ -27,14 +27,16 @@ GLOBAL = (
 )
 
 
-def _resolve(project: Path, home: Path, cwd: Path | None = None) -> list[list[str]]:
+def _resolve(
+    project: Path, home: Path, cwd: Path | None = None, path: str = "/usr/bin:/bin"
+) -> list[list[str]]:
     assert SKILL.is_file(), "extract-lessons: not promoted yet"
     match = BLOCK_RE.search(SKILL.read_text(encoding="utf-8"))
     assert match, "extract-lessons: no fenced `# resolve` bash block"
     out = subprocess.run(
         ["bash", "-c", match.group(1)],
         cwd=cwd or project,
-        env={"HOME": str(home), "PATH": "/usr/bin:/bin"},
+        env={"HOME": str(home), "PATH": path},
         capture_output=True,
         text=True,
         check=True,
@@ -147,3 +149,15 @@ def test_project_file_that_is_the_global_file_is_listed_once(tmp_path: Path) -> 
         [".claude/docs/lessons.md", "heading=### L-", "next=L-1354"],
         ["global: same file as the project file"],
     ]
+
+
+def test_global_file_is_still_listed_when_realpath_is_missing(tmp_path: Path) -> None:
+    # PR #114 review: comparing two empty `realpath` outputs read as "same file".
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    for name in ("bash", "git", "grep", "awk", "sed", "sort", "uniq", "head", "tail"):
+        (tools / name).symlink_to(f"/usr/bin/{name}")
+    _write(tmp_path / "p/docs/lessons.md", FORGE)
+    _write(tmp_path / "h/.claude/docs/lessons.md", GLOBAL)
+    rows = _resolve(tmp_path / "p", tmp_path / "h", path=str(tools))
+    assert rows[-1][1:] == ["heading=### L-", "next=L-1354"]

@@ -252,6 +252,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 60%
 - Effort: 3 h
 - Impact-Explained: TODOS.md — sdm side effect: PR #115 MEDIUM/LOW review notes filed on the next branch (L-037)
+- Impact-Explained: docs/architecture/io.md — generated: regen-generated.sh adds the new private_terms.py node (fs/subprocess I/O); committed with the change (L-084), stamp-only regen files left out
 - Acceptance Criteria:
   - PROBE M3 listed=plan-authoring-standards,env-var-drift
   - scanner at claude-code/skills/sole-dev-merge/scripts/private_terms.py; tests/skills/_private_terms.py re-exports it; helper tests unchanged and passing
@@ -295,12 +296,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. f3a4c5d3: sdm_privacy_scan() before git push in cmd_ship (python3 -I beside the resolved sdm.sh; fail closed on python3/scanner missing, list missing, rc≥2). ship.bats 76/76, sdm bats 173/173; shellcheck clean; help lists 5 new ABORT lines (list-not-found, hits, scan-failed, python3, scanner-missing). SKILL.md at 150/150 lines (test_within_line_budget): scan, SDM_PRIVATE_TERMS=none opt-out, rewrite remedy, never force-push; skill tie tests 257 passed. Also fixed the 4.2 Result Log sha typo.
 
 ### Sub-step 4.4: Suite, changelog, review line
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 4.3
 - Acceptance Criteria:
   - full suite + sdm bats pass; CRITICAL_PATH_REVIEW written
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. Full suite 3971 passed / 0 failed at 67b874d3 (baseline 3946 + 25 new); bats --recursive tests/commands/sdm tests/hooks 906 ok rc=0; after the push-URL fix (297305f0) sdm bats 177/177 + skill tie tests 16 passed. CHANGELOG Unreleased Security entry. regen: io.md gains the private_terms.py node (committed, Impact-Explained), stamp-only files left out (L-084). Critical-path review line written to provenance. Security review during 4.4 raised 3 MEDIUMs, all reproduced then fixed test-first: empty AA_MA_PRIVATE_TERMS fail-open (RED 15d4c607, fix 67b874d3), base fallback to local main (same), push URL != fetch URL (RED 3006e868, fix 297305f0).
 
 ---
 

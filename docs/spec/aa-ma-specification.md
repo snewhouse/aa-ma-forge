@@ -915,5 +915,5 @@ lives in `docs/spec/plan-marker-grammar.md`.
 [6] Hierarchical Task Planning (HTP) methodologies.
 [7] Provenance and telemetry management in software pipelines.
 [8] Inspired by Helix.ml spec-driven workflows (infrastructure-enforced gates, executable test definitions). See research: `.claude/plans/witty-puzzling-sonnet.md`.
-[9] Adversarial plan verification. 6-angle structured review derived from lessons L-054, L-058, L-059, L-067, L-068, L-069. See skill: `claude-code/skills/plan-verification/SKILL.md`.
+[9] Adversarial plan verification. 6-angle structured review derived from PAS-01, PAS-03, PAS-04 (`Skill(plan-authoring-standards)`) and global lessons L-067, L-068, L-069. See skill: `claude-code/skills/plan-verification/SKILL.md`.
 [10] Charting — pre-plan decision map with typed tickets, adapted from mattpocock/skills `wayfinder` (concept only, no files forked). See ADR-0013 and skill: `claude-code/skills/aa-ma-chart/SKILL.md`.

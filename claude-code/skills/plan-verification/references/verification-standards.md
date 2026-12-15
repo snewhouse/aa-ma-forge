@@ -17,7 +17,7 @@ When result is FAIL:
 
 ## Plan Authoring Standards Checklist
 
-The checks live in one place: `Skill(plan-authoring-standards)`, IDs PAS-01 to PAS-11. Load it
+The checks live in one place: `Skill(plan-authoring-standards)`, one PAS ID per check. Load it
 for each check's full wording. These are not a 7th angle: they are concrete checks that
 strengthen the existing 6. This index says which angle raises each one.
 
@@ -29,10 +29,10 @@ strengthen the existing 6. This index says which angle raises each one.
 | PAS-04 | Falsifiable Acceptance Criteria | 4 (Falsifiability) |
 | PAS-05 | py.typed Deliverable | 5 (Fresh-Agent) |
 | PAS-06 | CLAUDE.md Content Specification | 5 (Fresh-Agent) |
-| PAS-07 | Precision Claims Scope Boundaries | 2 (Assumptions), 4 (Falsifiability) |
+| PAS-07 | Precision Claims Require Scope Boundaries | 2 (Assumptions), 4 (Falsifiability) |
 | PAS-08 | Pydantic Polymorphism | 6 (Specialist) |
 | PAS-09 | State Machine Completeness | 3 (Impact Analysis), 6 (Specialist) |
-| PAS-10 | Vertical Slicing | 5 (Fresh-Agent) |
+| PAS-10 | Vertical Slicing Heuristic, Tracer Bullets | 5 (Fresh-Agent) |
 | PAS-11 | Cross-Session Coordination | 5 (Fresh-Agent) |
 
 **How to use this checklist:** During each verification angle, scan the plan for elements that trigger the relevant standards (column 3). If a standard applies but the plan does not satisfy the check, raise a WARNING (or CRITICAL if the gap would cause implementation failure). Include the PAS ID (e.g., "PAS-01") in the finding for traceability.

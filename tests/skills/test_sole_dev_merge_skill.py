@@ -53,8 +53,9 @@ def test_no_long_fenced_block() -> None:
     assert not long_blocks, long_blocks[0][:5]
 
 
-def test_model_may_not_invoke_it() -> None:
-    assert split_frontmatter(_text())[1].get("disable-model-invocation") is True
+def test_model_may_invoke_it() -> None:
+    # Explicit false, not absent: the choice is deliberate (ADR-0020 amendment, 2026-12-15).
+    assert split_frontmatter(_text())[1].get("disable-model-invocation") is False
 
 
 def test_github_only() -> None:

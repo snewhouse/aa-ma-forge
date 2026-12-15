@@ -23,10 +23,10 @@ SCRIPT = (
 )
 HOME_PATH = "/ho" + "me/alice/notes"  # built, so this file holds no literal home path
 EMAIL = "bob" + "@" + "example.org"
-HIT_RE = re.compile(r"^[0-9a-f]{7,40} \S.*: (private|home-path|email)$")
+HIT_RE = re.compile(r"^[0-9a-f]{7,40} \S.*: (private|home-path|email|lfs)$")
 
 
-def _git(repo: Path, *args: str) -> str:
+def _git(repo: Path, *args: str, **extra: str) -> str:
     env = {
         **os.environ,
         "GIT_CONFIG_GLOBAL": os.devnull,  # why: no user hooks, signing or aliases
@@ -35,23 +35,29 @@ def _git(repo: Path, *args: str) -> str:
         "GIT_AUTHOR_EMAIL": "t" + "@t.invalid",
         "GIT_COMMITTER_NAME": "T",
         "GIT_COMMITTER_EMAIL": "t" + "@t.invalid",
+        **extra,
     }
     return subprocess.run(
         ["git", *args], cwd=repo, env=env, check=True, capture_output=True, text=True
     ).stdout.strip()
 
 
-def _commit(repo: Path, msg: str, files: dict[str, str | None]) -> str:
+def _commit(
+    repo: Path, msg: str, files: dict[str, str | bytes | None], **env: str
+) -> str:
     """Write (or, for None, delete) each file, commit everything, return the sha."""
     for name, text in files.items():
         path = repo / name
         if text is None:
             path.unlink()
+        elif isinstance(text, bytes):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(text)
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
     _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "--allow-empty", "-m", msg)
+    _git(repo, "commit", "-q", "--allow-empty", "-m", msg, **env)
     return _git(repo, "rev-parse", "HEAD")
 
 
@@ -95,7 +101,9 @@ def test_term_added_then_removed_is_still_flagged(repo) -> None:
     _commit(repo, "fix: scrub", {"b.txt": "x\nbuilt for a client\n"})
     res = _scan(repo, "--range", "base..HEAD")
     assert res.returncode == 1
-    assert _hits(res.stdout) == [f"{sha[:12]} b.txt:2: private"]
+    (hit,) = _hits(res.stdout)
+    shown, rest = hit.split(" ", 1)
+    assert sha.startswith(shown) and rest == "b.txt:2: private"
     assert "acmecorp" not in res.stdout.lower()
 
 
@@ -213,18 +221,47 @@ def test_empty_terms_env_means_the_default_list(repo, tmp_path, monkeypatch) -> 
     assert res.stdout.splitlines()[-1] == "hits=1 commits=1 private=active"
 
 
-def test_unpushed_reads_every_commit_no_remote_ref_holds(repo) -> None:
+def _remote(repo: Path, tmp_path: Path, name: str) -> Path:
+    bare = tmp_path / f"{name}.git"
+    _git(tmp_path, "init", "-q", "--bare", str(bare))
+    return bare
+
+
+def test_unpushed_excludes_only_what_the_remote_holds(repo, tmp_path) -> None:
+    bare = _remote(repo, tmp_path, "pub")
+    _git(repo, "remote", "add", "origin", str(bare))
+    _git(repo, "push", "-q", "origin", "base")
     sha = _commit(repo, "feat: x", {"b.txt": "acmecorp again\n"})
-    _git(repo, "update-ref", "refs/remotes/origin/base", "base")
+    res = _scan(repo, "--unpushed", "origin")
+    assert res.returncode == 1, res.stderr
+    (hit,) = _hits(res.stdout)  # base's line is on the remote: unread
+    shown, rest = hit.split(" ", 1)
+    assert sha.startswith(shown) and rest == "b.txt:1: private"
+    # A tracking ref the remote does not hold proves nothing: still scanned.
+    _git(repo, "update-ref", "refs/remotes/origin/feature", "HEAD")
+    assert _scan(repo, "--unpushed", "origin").returncode == 1
+
+
+def test_unpushed_after_origin_is_repointed_reads_the_whole_history(
+    repo, tmp_path
+) -> None:
+    # Open-sourcing a private repo: the old remote's refs must not count as public.
+    priv = _remote(repo, tmp_path, "priv")
+    _git(repo, "remote", "add", "origin", str(priv))
+    _commit(repo, "feat: x", {"b.txt": "acmecorp again\n"})
+    _git(repo, "push", "-q", "origin", "base", "feature")
+    _git(repo, "fetch", "-q", "origin")
+    _git(repo, "remote", "set-url", "origin", str(_remote(repo, tmp_path, "pub")))
     res = _scan(repo, "--unpushed", "origin")
     assert res.returncode == 1
-    assert _hits(res.stdout) == [f"{sha[:12]} b.txt:1: private"]  # base's line unread
-    _git(repo, "update-ref", "-d", "refs/remotes/origin/base")
-    res = _scan(
-        repo, "--unpushed", "origin"
-    )  # nothing published: base's commit counts too
-    assert res.returncode == 1
     assert res.stdout.splitlines()[-1] == "hits=2 commits=2 private=active"
+
+
+def test_unpushed_with_an_unreachable_remote_is_exit_2(repo, tmp_path) -> None:
+    _git(repo, "remote", "add", "origin", str(tmp_path / "missing.git"))
+    res = _scan(repo, "--unpushed", "origin")
+    assert res.returncode == 2
+    assert "private-terms:" in res.stderr
 
 
 @pytest.mark.parametrize(
@@ -234,3 +271,76 @@ def test_bad_unpushed_remote_is_exit_2(repo, args) -> None:
     res = _scan(repo, *args)
     assert res.returncode == 2
     assert "private-terms: usage:" in res.stderr
+
+
+# --- M4 §6.8 security review: content git does not show as text -----------------
+
+
+def test_binary_and_no_diff_files_are_read(repo) -> None:
+    _commit(
+        repo,
+        "feat: data",
+        {
+            ".gitattributes": "notes.txt -diff\n",
+            "notes.txt": "acmecorp\n",
+            "data.csv": b"acmecorp\x00blob\n",
+        },
+    )
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1
+    assert sorted(h.split(" ", 1)[1] for h in _hits(res.stdout)) == [
+        "data.csv:1: private",
+        "notes.txt:1: private",
+    ]
+
+
+def test_utf16_text_is_matched(repo) -> None:
+    _commit(repo, "feat: u16", {"u16.txt": "built for acmecorp\n".encode("utf-16")})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1
+    assert [h.rsplit(": ", 1)[1] for h in _hits(res.stdout)] == ["private"]
+
+
+def test_an_added_lfs_pointer_is_a_hit(repo) -> None:
+    pointer = (
+        "version https://git-lfs.github.com/spec/v1\n"
+        "oid sha256:" + "0" * 64 + "\nsize 12\n"
+    )
+    _commit(repo, "feat: lfs", {"big.bin": pointer})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1
+    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == ["big.bin:1: lfs"]
+
+
+def test_identity_is_checked_by_the_private_layer_only(repo) -> None:
+    _commit(
+        repo,
+        "feat: x",
+        {"b.txt": "clean\n"},
+        GIT_AUTHOR_EMAIL="dev" + "@acmecorp.invalid",
+    )
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1
+    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == ["(identity):1: private"]
+    assert "acmecorp" not in res.stdout.lower()
+
+
+@pytest.mark.parametrize("text", ["", "# only a comment\n\n"])
+def test_a_terms_list_with_no_terms_is_exit_2(
+    repo, tmp_path, monkeypatch, text
+) -> None:
+    empty = tmp_path / "empty.txt"
+    empty.write_text(text, encoding="utf-8")
+    monkeypatch.setenv("AA_MA_PRIVATE_TERMS", str(empty))
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 2
+    assert "no terms" in res.stderr
+
+
+def test_path_mode_no_private_skips_only_the_private_layer(repo, tmp_path) -> None:
+    body = tmp_path / "body.md"
+    body.write_text(f"acmecorp at {HOME_PATH}\n", encoding="utf-8")
+    res = _scan(repo, "--no-private", str(body))
+    assert res.returncode == 1
+    assert res.stdout.splitlines()[-1] == "hits=1 private=skipped"
+    assert ": home-path: " in res.stdout

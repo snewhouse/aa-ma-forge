@@ -821,3 +821,95 @@ commit_text() { echo "$1" > scan.txt; git add scan.txt; mkcommit "${2:-feat: sca
     [[ "${lines[0]}" == "ABORT: ship: origin pushes to a different URL than it fetches from"* ]]
     assert_no_push
 }
+
+# ---------------------------------------------------------------------------
+# new: M4 §6.8 security review — what else a push publishes
+# ---------------------------------------------------------------------------
+
+@test "new: origin re-pointed to a new repo → its old refs prove nothing; history scanned, ABORT (security review)" {
+    commit_text "built for acmecorp"
+    git push -q origin HEAD                                   # now on the OLD remote, origin/feature set
+    git init -q --bare "$BATS_TEST_TMPDIR/forge/test/pub.git"
+    git remote set-url origin https://github.com/test/pub.git # insteadOf maps it to the local forge
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan: 1 hit(s) — "*"scan.txt:1: private" ]]
+    [ -z "$(git --git-dir="$BATS_TEST_TMPDIR/forge/test/pub.git" for-each-ref)" ]
+}
+
+@test "new: origin cannot be reached → scan fails closed, nothing pushed (security review)" {
+    git remote set-url origin https://github.com/test/missing.git
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan failed (rc=2)"* ]]
+    [ "$(gh_calls 'pr')" -eq 0 ]
+}
+
+@test "new: origin with two push URLs → ABORT, nothing pushed (security review)" {
+    git remote set-url --add --push origin https://github.com/test/repo.git
+    git remote set-url --add --push origin https://github.com/test/second.git
+    ship
+    [ "$status" -eq 1 ]
+    [ "${lines[0]}" = "ABORT: ship: origin has more than one fetch or push URL; the private-terms scan reads one; nothing pushed" ]
+    assert_no_push
+}
+
+@test "new: origin with two fetch URLs → ABORT, nothing pushed (security review)" {
+    git remote set-url --add origin https://github.com/test/second.git
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: origin has more than one fetch or push URL"* ]]
+    assert_no_push
+}
+
+@test "new: an empty terms list → scan fails closed, nothing pushed (security review)" {
+    : > "$AA_MA_PRIVATE_TERMS"
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan failed (rc=2)"* ]]
+    assert_no_push
+}
+
+@test "new: --notes with a home path → PR body scan ABORTs, nothing pushed, no PR call (security review)" {
+    printf 'checked in /ho''me/alice/repo\n' > "$BATS_TEST_TMPDIR/notes.md"
+    ship --notes "$BATS_TEST_TMPDIR/notes.md"
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan of the PR body: 1 hit(s) — "*": home-path: "* ]]
+    assert_no_push
+    [ "$(gh_calls 'pr')" -eq 0 ]
+}
+
+@test "new: --notes with a private term and SDM_PRIVATE_TERMS=none → body private layer skipped, pushed" {
+    export AA_MA_PRIVATE_TERMS="$BATS_TEST_TMPDIR/absent.txt" SDM_PRIVATE_TERMS=none
+    printf 'for acmecorp\n' > "$BATS_TEST_TMPDIR/notes.md"
+    ship --notes "$BATS_TEST_TMPDIR/notes.md"
+    [ "$status" -eq 0 ]
+    [ "$(forge_feature)" = "$(git rev-parse HEAD)" ]
+}
+
+@test "new: a branch name with a private term → ABORT, nothing pushed (security review)" {
+    git checkout -q -b feat-acmecorp
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan of the PR body: "* ]]
+    [[ "${output,,}" != *acmecorp* ]]
+    [ -z "$(git --git-dir="$FORGE" for-each-ref refs/heads/feat-acmecorp)" ]
+}
+
+@test "new: an author e-mail with a private term → ABORT, nothing pushed (security review)" {
+    echo x > id.txt; git add id.txt
+    GIT_AUTHOR_EMAIL="dev""@acmecorp.invalid" mkcommit "feat: identity"
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan: 1 hit(s) — "*"(identity):1: private" ]]
+    assert_no_push
+}
+
+@test "new: push.followTags=true and an annotated tag → the tag is not pushed (security review)" {
+    git config push.followTags true
+    git tag -a v-rel -m "release notes"
+    ship
+    [ "$status" -eq 0 ]
+    [ "$(forge_feature)" = "$(git rev-parse HEAD)" ]
+    [ -z "$(git --git-dir="$FORGE" for-each-ref refs/tags)" ]
+}

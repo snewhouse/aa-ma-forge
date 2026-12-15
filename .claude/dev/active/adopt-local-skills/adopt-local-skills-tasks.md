@@ -271,12 +271,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: HITL — Ste typed /sole-dev-merge. Pre-push: full private-term scan of every added line, commit message and file name on the branch: 0 private hits. PR #115 merged (rebase, CI green), main 1795ef22. install.sh rc=0; plan-authoring-standards and env-var-drift linked, former dirs backed up. PROBE (line-1 control): both listed with own descriptions, zz-control unparsed. PR #115 notes filed in TODOS.md.
 
 ### Sub-step 4.1: RED — range scan and ship cases
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 4.0
 - Acceptance Criteria:
   - AssertionError / bats failures only; committed alone
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED committed alone in 711a96aa: tests/skills/test_private_terms_range.py 20 cases all AssertionError (script absent); ship.bats 6 new cases fail (71-76), the 70 existing pass with setup() now pointing AA_MA_PRIVATE_TERMS at a per-test list. Found: current _EMAIL_RE matches git@host and _HOME_RE matches /home/.../ — both fixed in 4.2. Fixture home paths/e-mails built at runtime so the new tests pass their own scan.
 
 ### Sub-step 4.2: Move the scanner and add --range
 - Status: PENDING

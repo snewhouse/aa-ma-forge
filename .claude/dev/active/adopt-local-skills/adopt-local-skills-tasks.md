@@ -183,6 +183,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 55%
 - Effort: 3.5 h
 - Impact-Explained: TODOS.md — sdm side effect: PR #114 MEDIUM/LOW review notes filed on the next branch (L-037)
+- Impact-Explained: docs/lessons.md — Ste approved (2026-12-15): L-057 reworded to drop a former employer's name (G1); history unchanged
 - Acceptance Criteria:
   - PROBE M2 listed=session-handover,extract-lessons; commands/extract-lessons.md deleted after md5 match
   - plan-authoring-standards uses PAS-01..10; old L-IDs grep = 0; scan=0 hits

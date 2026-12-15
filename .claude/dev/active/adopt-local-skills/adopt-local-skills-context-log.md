@@ -106,3 +106,6 @@ _This log will be updated via context compaction as the task progresses._
 - Ste approved M2 (SOFT gate): 8/8 criteria, fences 1–4 PASS (tests 3915), §6.8 0 CRITICAL / 5 WARNING (all fixed test-first) / 13 INFO.
 - G3 amended mid-milestone at Ste's request: extract-lessons finds every project lessons layout and asks rather than skipping.
 - Next: Step 3.0, M2 go-live: Ste types /sole-dev-merge; then install.sh and the PROBE (corrected control). The local commands/extract-lessons.md is retired only after its PROBE passes (plan risk 2).
+
+## [2026-12-15] Decision: older lessons entry reworded (G1)
+- The M2 pre-merge scan flagged docs/lessons.md L-057 (lines 139-141): 5 mentions of a former employer, already on main. Ste chose to reword on the M3 branch; history is unchanged. Line 1199 (`/home/.../`) is a placeholder, a scanner false positive, left as is.

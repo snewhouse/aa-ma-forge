@@ -397,6 +397,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - counts 51/21; regen clean; ADOPTED 11; zero DANGLING among the 11; pins unchanged; suite and bats no worse than BASELINE
   - CRITICAL_PATH_REVIEW line for Milestone 6 in provenance
   - HARD GATE APPROVAL in context-log
+- Impact-Explained: TODOS.md — post-merge review notes for PR #117 and PR #118 (the sole-dev-merge rule L-037: findings go on the next plan branch); no code
+- Impact-Explained: claude-code/skills/doc-drift-detection/references/ — no change needed: the temporary prose to restore was in SKILL.md and CHECK-DEFINITIONS.md; the references only name /doc-sync
+- Impact-Explained: packages/codemem-mcp/src/codemem/draw/surface_allowlist.py — unchanged by design: gstack review/document-release are not named by shipped text, so nothing is allowlisted (criterion: only if referenced)
+- Impact-Explained: claude-code/skills/doc-drift-detection/references/detection-procedure.md — checked: it names no commit workflow or retired command, so no restore was needed
+- Impact-Explained: claude-code/skills/doc-drift-detection/scripts/analyze-skip-history.sh — checked: it parses Doc-Check-Skip footers only; the commit-workflow change does not touch it
+- Impact-Explained: claude-code/skills/doc-drift-detection/tests/test_tier1.sh — checked: it drives Tier 1 only, whose behaviour M6 did not change
 
 ### Sub-step 6.0: M5 go-live; retire doc commands; patch local callers
 - Status: COMPLETE

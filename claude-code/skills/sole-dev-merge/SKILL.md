@@ -100,7 +100,8 @@ for a "Plan context" line. It prints `PR_NUM=<n>`, `PR_URL=<url>` and finally
   start again at step 1. A re-run of `ship` updates the same PR's body.
 - `timeout` → CI is still running. Run step 4 later; `finish` gates on CI itself.
 - `ABORT: ship: private-terms scan: <n> hit(s) — …` → rewrite the unpushed commits without the
-  hit, then step 1. A hit already on the remote branch is public: tell the user; never force-push.
+  hit, then step 1; kind `binary`: once the user has checked the file, re-run with
+  `SDM_ALLOW_BINARY=1`. A hit already on the remote is public: tell the user; never force-push.
 - `ABORT: ship: private-terms list not found (<path>)…` → ask the user: `SDM_PRIVATE_TERMS=none` skips it once.
 
 ## Step 4 — finish
@@ -139,8 +140,7 @@ default branch, or on the active plan's next branch (L-037).
 
 ## Settings
 
-Environment variables, all optional, operator-set (defaults and validation: the top of
-`sdm.sh`):
+Environment variables, all optional, operator-set (defaults, validation: top of `sdm.sh`):
 - `CI_POLL_TIMEOUT`: the CI watch cap.
 - `CI_APPEAR_TIMEOUT_S` and `CI_APPEAR_INTERVAL_S`: the wait for checks to appear.
 - `AA_MA_PLAN_DIR`: adds the plan context line.

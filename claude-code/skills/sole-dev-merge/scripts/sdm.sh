@@ -155,7 +155,7 @@ sdm_pr_lookup() {
 # (ls-remote). Not $BASE_REF..HEAD and not origin/* refs: either can miss commits the push
 # publishes (a local base; a stale or re-pointed origin) — §6.8 security review.
 sdm_privacy_scan() {
-    local py terms="" nop="" layer=active fetch_url push_url
+    local py terms="" nop="" layer=active bin="" fetch_url push_url
     py="$(dirname "$(sdm_self)")/private_terms.py"
     command -v python3 >/dev/null || die "ship: python3 not found — the private-terms scan cannot run; nothing pushed"
     [[ -f "$py" ]] || die "ship: private-terms scanner missing ($py); nothing pushed"
@@ -174,14 +174,18 @@ sdm_privacy_scan() {
         terms="${terms/#\~/$HOME}"
         [[ -f "$terms" ]] || die "ship: private-terms list not found ($terms); set SDM_PRIVATE_TERMS=none to skip the private layer for this run"
     fi
+    if [[ "${SDM_ALLOW_BINARY:-}" == 1 ]]; then
+        say "ship: SDM_ALLOW_BINARY=1 — binary files are pushed unread (their text, if any, is still scanned)"
+        bin=1
+    fi
     local commits
-    sdm_scan_one --unpushed origin
+    sdm_scan_one "$py" "$terms" "$nop" "$layer" --unpushed origin ${bin:+--allow-binary}
     case "$SCAN_RC" in
         0) commits=${SCAN_OUT##*commits=}; commits=${commits%% *} ;;
         1) die "ship: private-terms scan: $SCAN_HITS hit(s) — ${SCAN_OUT%%$'\n'*}" ;;
         *) die "ship: private-terms scan failed (rc=$SCAN_RC); nothing pushed" ;;
     esac
-    sdm_scan_one "$BODY"
+    sdm_scan_one "$py" "$terms" "$nop" "$layer" "$BODY"
     case "$SCAN_RC" in
         0) say "ship: private-terms scan clean ($commits commits) and PR body clean" ;;
         1) die "ship: private-terms scan of the PR body: $SCAN_HITS hit(s) — ${SCAN_OUT%%$'\n'*}" ;;
@@ -189,12 +193,12 @@ sdm_privacy_scan() {
     esac
 }
 
-# One scanner run for sdm_privacy_scan (reads its py, terms, nop, layer); args = the scanner's
-# mode arguments. Sets SCAN_RC (0 clean, 1 hits, else failed; 3 = the summary lacks the expected
+# One scanner run for sdm_privacy_scan: <py> <terms> <nop:1|""> <layer:active|skipped>, then the
+# scanner's mode arguments. Sets SCAN_RC (0 clean, 1 hits, else failed; 3 = the summary lacks the expected
 # private= state), SCAN_OUT (its stdout) and SCAN_HITS. Always returns 0, so callers need no
 # `||` (which would switch set -e off inside it, SC2310).
 sdm_scan_one() {
-    local rc=0
+    local py=$1 terms=$2 nop=$3 layer=$4 rc=0; shift 4
     # why: the scanner gets the list sdm checked, so the two cannot resolve different paths;
     # --no-private last, because the scanner reads its mode from the first argument
     SCAN_OUT=$(AA_MA_PRIVATE_TERMS="$terms" python3 -I "$py" "$@" ${nop:+--no-private}) || rc=$?
@@ -242,8 +246,9 @@ cmd_ship() {
         say "ship: ignoring CI_POLL_TIMEOUT='$poll' (not a duration > 0, e.g. 900s) — using $POLL_DEFAULT"; poll=$POLL_DEFAULT
     fi
     sdm_privacy_scan
-    # why: --no-follow-tags — push.followTags would publish annotated tags the scan never read
-    git push -q --no-follow-tags -u origin HEAD >&2 || die "ship: git push failed (rc=$?)"
+    # why: tags and submodule commits are not in the scan; push.followTags or
+    # push.recurseSubmodules=on-demand would publish them unread
+    git push -q --no-follow-tags --recurse-submodules=no -u origin HEAD >&2 || die "ship: git push failed (rc=$?)"
     local head row num url xrepo href state oid reason=""
     head=$(git rev-parse HEAD)
     sdm_pr_lookup
@@ -415,7 +420,7 @@ cmd_help() {
 # ABORT: <cmd>: cannot read owner/repo from origin | ship/finish: origin's path is not <owner>/<repo>
 # STATUS: AUTH_REQUIRED — run gh auth login | ship: gh is not logged in; nothing pushed
 # ABORT: ship: private-terms list not found (<path>); set SDM_PRIVATE_TERMS=none to skip the private layer for this run | ship: no terms list at $AA_MA_PRIVATE_TERMS (default ~/.claude/private-terms.txt); nothing pushed
-# ABORT: ship: private-terms scan: <n> hit(s) — <commit> <path>:<line>: <kind> | ship: a commit about to be pushed adds a private term, home path or e-mail (in a line, file name or message), a private term in its author or committer, or an LFS pointer (kind lfs: content not readable); nothing pushed, no PR call; rewrite the unpushed commits, then re-run
+# ABORT: ship: private-terms scan: <n> hit(s) — <commit> <path>:<line>: <kind> | ship: a commit about to be pushed adds a private term, home path or e-mail (in a line, file name or message), a private term in its author or committer, an added or changed binary file (kind binary: check it, then SDM_ALLOW_BINARY=1 for one run) or an LFS oid line (kind lfs: content not readable); nothing pushed, no PR call; rewrite the unpushed commits, then re-run
 # ABORT: ship: private-terms scan of the PR body: <n> hit(s) — <file>:<line>: <kind>: <text> | ship: the PR body (branch name, commit subjects, --notes, plan dir) holds a private term, home path or e-mail; nothing pushed, no PR call
 # ABORT: ship: private-terms scan failed (rc=<n>); nothing pushed | ship: the scanner could not vouch for the commits the push publishes (origin unreachable, git failure, unreadable or empty list, wrong layer state); fail closed
 # ABORT: ship: private-terms scan of the PR body failed (rc=<n>); nothing pushed | ship: as above, for the PR body

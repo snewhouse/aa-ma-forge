@@ -19,19 +19,25 @@ always runs.
 
 * ``private_terms.py [--nickname] [--no-private] PATH...`` scans files and directories
   and prints one ``path:line: kind: term`` line per hit (private terms as ``<private>``),
-  then ``hits=N private=active|skipped``. ``sdm.sh ship`` runs it on the PR body.
-* ``private_terms.py --unpushed REMOTE [--no-private]`` is what ``sdm.sh ship`` runs
+  then ``hits=N private=active|skipped``. ``sdm.sh ship`` runs it on the PR body. Text
+  that is not UTF-8 is read anyway (bad bytes replaced, NULs dropped): a skipped file
+  would pass as clean.
+* ``private_terms.py --unpushed REMOTE [--no-private] [--allow-binary]`` is what
+  ``sdm.sh ship`` runs
   before ``git push``: every commit HEAD reaches minus those REMOTE itself advertises
   (``git ls-remote``; local tracking refs prove nothing, they can be stale or belong to
   the remote's previous URL). An unreachable remote is a git failure (exit 2).
-* ``private_terms.py --range BASE..HEAD [--no-private]`` does the same for a fixed range,
-  for tests and ad hoc use.
+* ``private_terms.py --range BASE..HEAD [--no-private] [--allow-binary]`` does the same
+  for a fixed range, for tests and ad hoc use.
 
 For each commit the range modes read every added line of its diff as text (merges against
 their first parent; binary and ``-diff`` files included, NULs dropped so UTF-16 text
 matches), every file name it touches, its message, and, with the private layer only, its
-author and committer (every address would match the e-mail rule). An added Git LFS
-pointer is a hit of kind ``lfs``: the content behind it is uploaded but cannot be read.
+author and committer (every address would match the e-mail rule). Two things cannot be
+read, so they are hits: a file git counts as binary that the commit adds or changes (kind
+``binary``; compressed formats hide their text; ``--allow-binary`` lets them through once
+the operator has checked them), and an added Git LFS ``oid`` line (kind ``lfs``; the
+content behind it is uploaded unread). Replace refs are ignored, as the push ignores them.
 Lines already on the base are never read. Each hit prints as
 ``<commit> <path>:<line>: <kind>`` with any private term in the path masked; a file-name
 hit has line ``name``, and messages and identities have paths ``(message)`` and
@@ -70,11 +76,13 @@ _NICKNAME_RE = re.compile(r"\bSte(?:'s)?\b")
 _HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 _SHA_SHOWN = 12  # hex digits of a commit id in a hit line
 _NEW_FILE_HDR = "+++ b/"  # a diff header naming the file after the change
-_LFS_POINTER = "version https://git-lfs.github.com/spec/"  # line 1 of an LFS pointer
+# The line of an LFS pointer that names the uploaded object; added whenever its content changes.
+_LFS_OID_RE = re.compile(r"oid sha256:[0-9a-f]{64}")
 # A remote name, never an option or a URL: no leading '-', no ':' or '/'.
 _REMOTE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 # why: git from PATH, as sdm.sh itself runs it; quotePath off keeps names readable
-_GIT = ("git", "-c", "core.quotePath=false")
+# --no-replace-objects: refs/replace would show the scan other content than the push sends.
+_GIT = ("git", "--no-replace-objects", "-c", "core.quotePath=false")
 _GIT_TIMEOUT_S = 120  # one git call; a stalled git must fail the scan, not hang ship
 
 
@@ -165,12 +173,9 @@ def scan(paths: list[Path], *, nickname: bool = False) -> list[Hit]:
 def _scan(paths: list[Path], terms: list[str] | None, *, nickname: bool) -> list[Hit]:
     hits: list[Hit] = []
     for f in _files(paths):
-        try:
-            text = f.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            # why: binary fixtures carry no prose; say so rather than skip silently.
-            print(f"private-terms: {f} not UTF-8 text — not scanned", file=sys.stderr)
-            continue
+        # why: replace + drop NULs — a file skipped as "not UTF-8" would pass as clean, and
+        # latin-1 or UTF-16 text (a Windows editor's default) still holds ASCII terms.
+        text = f.read_bytes().decode("utf-8", "replace").replace("\0", "")
         for n, line in enumerate(text.splitlines(), start=1):
             for kind, text_hit in _line_hits(line, terms or (), nickname=nickname):
                 hits.append(Hit(f, n, kind, text_hit))
@@ -251,45 +256,70 @@ def _unpushed(remote: str) -> list[str]:
     return ["HEAD", "--not", *present]
 
 
-def scan_range(revs: list[str], terms: list[str] | None) -> tuple[list[str], int]:
+def _commit_texts(sha: str) -> Iterable[tuple[str, str, str]]:
+    """Yield ``(path, where, text)`` for each piece of text a commit publishes."""
+    for n, line in enumerate(_git("log", "-1", "--format=%B", sha).splitlines(), 1):
+        yield "(message)", str(n), line
+    names = _git(
+        "show", "-z", "--name-only", "--format=", "--diff-merges=first-parent", sha
+    )
+    for name in filter(None, names.split("\0")):
+        yield name, "name", name
+    diff = _git(
+        "show", "--format=", "--patch", "--text", "--no-color", "--no-ext-diff",
+        "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
+        "--diff-merges=first-parent", sha,
+    )  # fmt: skip
+    for path, n, line in _diff_lines(diff):
+        yield path, str(n), line
+
+
+def _binary_paths(sha: str) -> Iterable[str]:
+    """Paths of the files git counts as binary that a commit adds or changes."""
+    # numstat prints "-\t-\t<path>" for a binary file; d = a deletion publishes nothing new
+    stats = _git(
+        "show", "-z", "--numstat", "--no-renames", "--diff-filter=d", "--format=",
+        "--diff-merges=first-parent", sha,
+    )  # fmt: skip
+    for rec in filter(None, stats.split("\0")):
+        added, _, rest = rec.partition("\t")
+        if added == "-":
+            yield rest.partition("\t")[2]
+
+
+def _commit_hits(
+    sha: str, terms: list[str], *, allow_binary: bool
+) -> list[tuple[str, str, str]]:
+    """Return ``(path, where, kind)`` for every hit in one commit."""
+    hits: list[tuple[str, str, str]] = []
+    ident = _git("log", "-1", "--format=%an <%ae> %cn <%ce>", sha).lower()
+    if any(t in ident for t in terms):  # private layer only: see module doc
+        hits.append(("(identity)", "1", "private"))
+    for path, where, text in _commit_texts(sha):
+        if _LFS_OID_RE.fullmatch(text):
+            hits.append((path, where, "lfs"))
+        # why: drop NULs — UTF-16 text matches once they are gone
+        found = _line_hits(text.replace("\0", ""), terms, nickname=False)
+        hits += [(path, where, kind) for kind, _ in found]
+    if not allow_binary:
+        hits += [(path, "name", "binary") for path in _binary_paths(sha)]
+    return hits
+
+
+def scan_range(
+    revs: list[str], terms: list[str] | None, *, allow_binary: bool = False
+) -> tuple[list[str], int]:
     """Return ``(hit lines, commit count)`` for every commit ``git rev-list revs`` names."""
     # why: --stdin — a remote can advertise more refs than an argv holds
     commits = _git(
         "rev-list", "--reverse", "--stdin", stdin="\n".join(revs) + "\n"
     ).split()
     tl = terms or []
-    out: list[str] = []
-    for sha in commits:
-        short = sha[:_SHA_SHOWN]
-
-        def add(path: str, where: str, line: str, _short: str = short) -> None:
-            text = line.replace(
-                "\0", ""
-            )  # why: UTF-16 text matches once its NULs are gone
-            for kind, _ in _line_hits(text, tl, nickname=False):
-                out.append(f"{_short} {_mask(path, tl)}:{where}: {kind}")
-
-        ident, _, msg = _git(
-            "log", "-1", "--format=%an <%ae> %cn <%ce>%x1e%B", sha
-        ).partition("\x1e")
-        if any(t in ident.lower() for t in tl):  # private layer only: see module doc
-            out.append(f"{short} (identity):1: private")
-        for n, line in enumerate(msg.splitlines(), 1):
-            add("(message)", str(n), line)
-        names = _git(
-            "show", "-z", "--name-only", "--format=", "--diff-merges=first-parent", sha
-        )
-        for name in filter(None, names.split("\0")):
-            add(name, "name", name)
-        diff = _git(
-            "show", "--format=", "--patch", "--text", "--no-color", "--no-ext-diff",
-            "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
-            "--diff-merges=first-parent", sha,
-        )  # fmt: skip
-        for path, n, line in _diff_lines(diff):
-            if n == 1 and line.startswith(_LFS_POINTER):
-                out.append(f"{short} {_mask(path, tl)}:1: lfs")
-            add(path, str(n), line)
+    out = [
+        f"{sha[:_SHA_SHOWN]} {_mask(path, tl)}:{where}: {kind}"
+        for sha in commits
+        for path, where, kind in _commit_hits(sha, tl, allow_binary=allow_binary)
+    ]
     return out, len(commits)
 
 
@@ -307,23 +337,28 @@ def _summary(hits: int, terms: list[str] | None, commits: int | None = None) -> 
     return f"hits={hits}{counted} private={'skipped' if terms is None else 'active'}"
 
 
+# mode -> (argument check, rev-list arguments for it)
+_RANGE_MODES = {
+    "--range": (_valid_range, lambda arg: [arg]),
+    "--unpushed": (lambda arg: bool(_REMOTE_RE.fullmatch(arg)), _unpushed),
+}
+
+
 def _main_range(argv: list[str]) -> int:
-    no_private = "--no-private" in argv
-    rest = [a for a in argv if a != "--no-private"]
-    mode, arg = (rest + ["", ""])[:2]
-    valid = len(rest) == 2 and (
-        _valid_range(arg) if mode == "--range" else bool(_REMOTE_RE.fullmatch(arg))
-    )
-    if not valid:
+    flags = {"--no-private", "--allow-binary"}
+    rest = [a for a in argv if a not in flags]
+    if len(rest) != 2 or not _RANGE_MODES[rest[0]][0](rest[1]):
         print(
-            "private-terms: usage: private_terms.py (--range BASE..HEAD | --unpushed REMOTE) [--no-private]",
+            "private-terms: usage: private_terms.py (--range BASE..HEAD | --unpushed REMOTE)"
+            " [--no-private] [--allow-binary]",
             file=sys.stderr,
         )
         return 2
+    mode, arg = rest
     try:
-        terms = None if no_private else _load_terms()
-        revs = [arg] if mode == "--range" else _unpushed(arg)
-        hits, commits = scan_range(revs, terms)
+        terms = None if "--no-private" in argv else _load_terms()
+        revs = _RANGE_MODES[mode][1](arg)
+        hits, commits = scan_range(revs, terms, allow_binary="--allow-binary" in argv)
     except (TermsUnreadable, GitFailed) as exc:
         msg = str(exc)
         print(

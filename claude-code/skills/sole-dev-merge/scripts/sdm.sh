@@ -19,14 +19,20 @@ CI_APPEAR_INTERVAL_S="${CI_APPEAR_INTERVAL_S:-$INTERVAL_DEFAULT_S}"
 say() { printf '%s\n' "$*" >&2; }
 die() { printf 'ABORT: %s\n' "$*"; exit 1; }
 
+# This script's own path, links resolved where readlink -f exists.
+sdm_self() {
+    # why: 2>/dev/null — readlink -f is absent on old macOS; the caller gets the path as invoked
+    readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}"
+}
+
 # The one footer resolver (L-054): the operator's AA_MA_FOOTER_HELPER (a test seam, set by the
 # caller's env, never by the repo), this script's own forge copy, else [ad-hoc]. Never the working
 # repo's tree: a repo that commits claude-code/hooks/lib/aa-ma-footer.sh would run here (p1 M1).
 sdm_footer() {
     local h self
-    # why: 2>/dev/null — readlink -f is absent on old macOS; `cd -P` below then still resolves the
-    # ~/.claude/skills/<skill> directory link physically. A wrong root falls back to [ad-hoc].
-    self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
+    # why: on old macOS sdm_self returns the unresolved path; `cd -P` below then still resolves
+    # the ~/.claude/skills/<skill> directory link physically. A wrong root falls back to [ad-hoc].
+    self="$(sdm_self)"
     for h in "${AA_MA_FOOTER_HELPER:-}" \
         "$(cd -P "$(dirname "$self")/../../../.." && pwd)/claude-code/hooks/lib/aa-ma-footer.sh"; do
         # shellcheck source=/dev/null
@@ -141,21 +147,24 @@ sdm_pr_lookup() {
     if [[ -n "$row" ]]; then IFS=$'\t' read -r num url xrepo href state oid <<<"$row"; fi
 }
 
-# The private-terms scan (adopt-local-skills M4): every commit `ship` is about to push — added
-# lines, file names, messages — through private_terms.py. Fails closed: anything but a clean
-# scan ABORTs before the push, because a pushed commit cannot be taken back (L-085).
-# Scope is `HEAD --not --remotes=origin`, not $BASE_REF..HEAD: BASE_REF can fall back to a local
-# branch whose own unpushed commits the push would publish too (security review).
+# The private-terms scan (adopt-local-skills M4): everything `ship` is about to publish goes
+# through private_terms.py — each commit's added lines (binary included), file names, message and
+# identity, and the PR body (which also names the branch). Fails closed: anything but a clean scan
+# ABORTs before the push, because a pushed commit cannot be taken back (L-085).
+# Commits are `--unpushed origin`: all HEAD reaches minus what origin itself advertises
+# (ls-remote). Not $BASE_REF..HEAD and not origin/* refs: either can miss commits the push
+# publishes (a local base; a stale or re-pointed origin) — §6.8 security review.
 sdm_privacy_scan() {
-    local self py terms="" nop="" layer=active out rc=0 n
-    # why: 2>/dev/null — as in sdm_footer; the scanner sits beside the resolved script
-    self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
-    py="$(dirname "$self")/private_terms.py"
+    local py terms="" nop="" layer=active fetch_url push_url
+    py="$(dirname "$(sdm_self)")/private_terms.py"
     command -v python3 >/dev/null || die "ship: python3 not found — the private-terms scan cannot run; nothing pushed"
     [[ -f "$py" ]] || die "ship: private-terms scanner missing ($py); nothing pushed"
-    # why: origin/* refs come from the fetch URL; if the push goes elsewhere they say nothing about
-    # what it publishes. get-url applies insteadOf/pushInsteadOf; never print them (tokens).
-    [[ "$(git remote get-url origin)" == "$(git remote get-url --push origin)" ]] \
+    # why: ls-remote asks the fetch URL; the push must go to that one URL and no other.
+    # get-url applies insteadOf/pushInsteadOf; never print the URLs (they can hold tokens).
+    fetch_url=$(git remote get-url --all origin); push_url=$(git remote get-url --push --all origin)
+    [[ "$fetch_url" != *$'\n'* && "$push_url" != *$'\n'* ]] \
+        || die "ship: origin has more than one fetch or push URL; the private-terms scan reads one; nothing pushed"
+    [[ "$fetch_url" == "$push_url" ]] \
         || die "ship: origin pushes to a different URL than it fetches from (pushurl or pushInsteadOf); the private-terms scan cannot tell what the push publishes; nothing pushed"
     if [[ "${SDM_PRIVATE_TERMS:-}" == none ]]; then
         say "ship: SDM_PRIVATE_TERMS=none — private layer skipped; home-path and e-mail checks still run"
@@ -165,16 +174,34 @@ sdm_privacy_scan() {
         terms="${terms/#\~/$HOME}"
         [[ -f "$terms" ]] || die "ship: private-terms list not found ($terms); set SDM_PRIVATE_TERMS=none to skip the private layer for this run"
     fi
-    # why: the scanner gets the list sdm checked, so the two cannot resolve different paths
-    out=$(AA_MA_PRIVATE_TERMS="$terms" python3 -I "$py" --unpushed origin ${nop:+--no-private}) || rc=$?
-    n=${out##*hits=}; n=${n%% *}
-    # why: a summary without the expected layer state is a scan that did not do its job
-    [[ "$rc" -gt 1 || "$(tail -n 1 <<<"$out")" == *" private=$layer" ]] || rc=3
-    case "$rc" in
-        0) n=${out##*commits=}; say "ship: private-terms scan clean (${n%% *} commits)" ;;
-        1) die "ship: private-terms scan: $n hit(s) — $(head -n 1 <<<"$out")" ;;
-        *) die "ship: private-terms scan failed (rc=$rc); nothing pushed" ;;
+    local commits
+    sdm_scan_one --unpushed origin
+    case "$SCAN_RC" in
+        0) commits=${SCAN_OUT##*commits=}; commits=${commits%% *} ;;
+        1) die "ship: private-terms scan: $SCAN_HITS hit(s) — ${SCAN_OUT%%$'\n'*}" ;;
+        *) die "ship: private-terms scan failed (rc=$SCAN_RC); nothing pushed" ;;
     esac
+    sdm_scan_one "$BODY"
+    case "$SCAN_RC" in
+        0) say "ship: private-terms scan clean ($commits commits) and PR body clean" ;;
+        1) die "ship: private-terms scan of the PR body: $SCAN_HITS hit(s) — ${SCAN_OUT%%$'\n'*}" ;;
+        *) die "ship: private-terms scan of the PR body failed (rc=$SCAN_RC); nothing pushed" ;;
+    esac
+}
+
+# One scanner run for sdm_privacy_scan (reads its py, terms, nop, layer); args = the scanner's
+# mode arguments. Sets SCAN_RC (0 clean, 1 hits, else failed; 3 = the summary lacks the expected
+# private= state), SCAN_OUT (its stdout) and SCAN_HITS. Always returns 0, so callers need no
+# `||` (which would switch set -e off inside it, SC2310).
+sdm_scan_one() {
+    local rc=0
+    # why: the scanner gets the list sdm checked, so the two cannot resolve different paths;
+    # --no-private last, because the scanner reads its mode from the first argument
+    SCAN_OUT=$(AA_MA_PRIVATE_TERMS="$terms" python3 -I "$py" "$@" ${nop:+--no-private}) || rc=$?
+    SCAN_HITS=${SCAN_OUT##*hits=}; SCAN_HITS=${SCAN_HITS%% *}
+    # why: a summary without the expected layer state is a scan that did not do its job
+    [[ "$rc" -gt 1 || "$(tail -n 1 <<<"$SCAN_OUT")" == *" private=$layer" ]] || rc=3
+    SCAN_RC=$rc
 }
 
 cmd_ship() {
@@ -215,7 +242,8 @@ cmd_ship() {
         say "ship: ignoring CI_POLL_TIMEOUT='$poll' (not a duration > 0, e.g. 900s) — using $POLL_DEFAULT"; poll=$POLL_DEFAULT
     fi
     sdm_privacy_scan
-    git push -q -u origin HEAD >&2 || die "ship: git push failed (rc=$?)"
+    # why: --no-follow-tags — push.followTags would publish annotated tags the scan never read
+    git push -q --no-follow-tags -u origin HEAD >&2 || die "ship: git push failed (rc=$?)"
     local head row num url xrepo href state oid reason=""
     head=$(git rev-parse HEAD)
     sdm_pr_lookup
@@ -387,11 +415,14 @@ cmd_help() {
 # ABORT: <cmd>: cannot read owner/repo from origin | ship/finish: origin's path is not <owner>/<repo>
 # STATUS: AUTH_REQUIRED — run gh auth login | ship: gh is not logged in; nothing pushed
 # ABORT: ship: private-terms list not found (<path>); set SDM_PRIVATE_TERMS=none to skip the private layer for this run | ship: no terms list at $AA_MA_PRIVATE_TERMS (default ~/.claude/private-terms.txt); nothing pushed
-# ABORT: ship: private-terms scan: <n> hit(s) — <commit> <path>:<line>: <kind> | ship: a commit about to be pushed adds a private term, home path or e-mail (in a line, file name or message); nothing pushed, no PR call; rewrite the unpushed commits, then re-run
-# ABORT: ship: private-terms scan failed (rc=<n>); nothing pushed | ship: the scanner could not vouch for the commits not on origin (git failure, unreadable list, wrong layer state); fail closed
+# ABORT: ship: private-terms scan: <n> hit(s) — <commit> <path>:<line>: <kind> | ship: a commit about to be pushed adds a private term, home path or e-mail (in a line, file name or message), a private term in its author or committer, or an LFS pointer (kind lfs: content not readable); nothing pushed, no PR call; rewrite the unpushed commits, then re-run
+# ABORT: ship: private-terms scan of the PR body: <n> hit(s) — <file>:<line>: <kind>: <text> | ship: the PR body (branch name, commit subjects, --notes, plan dir) holds a private term, home path or e-mail; nothing pushed, no PR call
+# ABORT: ship: private-terms scan failed (rc=<n>); nothing pushed | ship: the scanner could not vouch for the commits the push publishes (origin unreachable, git failure, unreadable or empty list, wrong layer state); fail closed
+# ABORT: ship: private-terms scan of the PR body failed (rc=<n>); nothing pushed | ship: as above, for the PR body
+# ABORT: ship: origin has more than one fetch or push URL; the private-terms scan reads one; nothing pushed | ship: remote.origin.url or pushurl is set more than once
 # ABORT: ship: python3 not found — the private-terms scan cannot run; nothing pushed | ship: the scanner needs python3
 # ABORT: ship: private-terms scanner missing (<path>); nothing pushed | ship: private_terms.py is not beside sdm.sh
-# ABORT: ship: origin pushes to a different URL than it fetches from (pushurl or pushInsteadOf); the private-terms scan cannot tell what the push publishes; nothing pushed | ship: the scan trusts origin/* refs, which describe the fetch URL only
+# ABORT: ship: origin pushes to a different URL than it fetches from (pushurl or pushInsteadOf); the private-terms scan cannot tell what the push publishes; nothing pushed | ship: the scan asks origin's fetch URL what it holds
 # ABORT: ship: git push failed (rc=<n>) | ship: the push was rejected or failed; git's message is on stderr; no PR call
 # STATUS: PR_BODY_NOT_UPDATED — PR #<n> reason=<r> | ship: the open PR's body was not set; not-this-branch/no-pr-number/not-open (closed during the wait)/head-not-updated (GitHub still shows another head after the wait) stop ship, patch-failed/readback-differs go on (set the body by hand)
 # ABORT: ship: gh pr create failed | ship: no PR was created

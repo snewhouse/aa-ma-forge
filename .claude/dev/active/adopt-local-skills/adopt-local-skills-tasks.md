@@ -187,6 +187,8 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Impact-Explained: claude-code/skills/extract-lessons/SKILL.md — PR #114 review MEDIUM fixed test-first (realpath -> -ef; RED b824faf2)
 - Impact-Explained: tests/skills/test_extract_lessons_resolution.py — RED case for that fix
 - Impact-Explained: claude-code/skills/session-handover/SKILL.md — co-change partner of extract-lessons (both added in M2); the -ef fix is local to extract-lessons' resolve block, and session-handover has no counterpart code, so it needs no change
+- Impact-Explained: docs/spec/aa-ma-specification.md — M3 review: its plan-verification note still cited L-054/058/059 as plan-authoring evidence; now PAS-01/03/04 (spec is copied to ~/.claude/docs by install.sh)
+- Impact-Explained: tests/skills/test_env_var_drift_snippet.py — M3 review regression test for the env-var-drift snippet (read forms, writes, hostile files)
 - Impact-Explained: docs/adr/0030-promote-local-skills.md — rows 5 and 6 (plan-authoring-standards, env-var-drift) were written in M0; ADR status moves to Accepted at M6
 - Acceptance Criteria:
   - PROBE M2 listed=session-handover,extract-lessons; commands/extract-lessons.md deleted after md5 match

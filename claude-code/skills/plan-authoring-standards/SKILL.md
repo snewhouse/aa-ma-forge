@@ -5,8 +5,8 @@ description: "Enforceable checks for authoring and reviewing AA-MA plans: API in
 
 # Plan Authoring Standards
 
-Eleven checks, PAS-01 to PAS-11, distilled from a multi-round plan verification. Cite them by
-PAS ID in plan findings.
+Distilled from a multi-round plan verification. Each check has a PAS ID: cite it in plan
+findings.
 These are enforceable checks, not style guidelines. Apply during plan authorship and plan review.
 
 ## API Integration Contracts (PAS-01)

@@ -5,7 +5,7 @@ description: Prevent environment-variable drift between Python code and .env.exa
 
 # Environment Variable Drift Prevention
 
-Three enforceable checks, EVD-01 to EVD-03. Cite them by EVD ID in review findings.
+Enforceable checks, each with an EVD ID: cite it in review findings.
 
 ## Rules
 
@@ -35,19 +35,28 @@ Run from the repo root. It prints every var the code reads; compare it with `.en
 ```python
 import pathlib
 import re
+import sys
 
+# Reads only: getenv, environ.get/setdefault/pop, and environ["X"] unless it is assigned to.
+# The os. prefix is optional, for `from os import environ, getenv`.
 READ = re.compile(
-    r"""os\.(?:getenv|environ\.get)\(\s*["']([A-Z][A-Z0-9_]*)["']"""
-    r"""|os\.environ\[\s*["']([A-Z][A-Z0-9_]*)["']\s*\]"""
+    r"""\b(?:os\.)?(?:getenv|environ\.(?:get|setdefault|pop))\(\s*["']([A-Za-z_]\w*)["']"""
+    r"""|\b(?:os\.)?environ\[\s*["']([A-Za-z_]\w*)["']\s*\](?!\s*=(?!=))"""
 )
-SKIP = {".git", ".venv", "venv", "node_modules", "__pycache__", "build", "dist"}
+SKIP = {".git", ".venv", "venv", ".tox", "node_modules", "__pycache__", "site-packages"}
+MAX_BYTES = 2_000_000  # a bigger .py is generated or hostile: check it by hand
 found = set()
 for path in pathlib.Path(".").rglob("*.py"):
-    if SKIP.isdisjoint(path.parts):
-        for a, b in READ.findall(path.read_text(encoding="utf-8", errors="replace")):
-            found.add(a or b)
+    # Regular files only: a FIFO or a symlink to a device would hang the read.
+    if not SKIP.isdisjoint(path.parts) or path.is_symlink() or not path.is_file():
+        continue
+    if path.stat().st_size > MAX_BYTES:
+        print(f"skipped, over {MAX_BYTES} bytes: {path}", file=sys.stderr)
+        continue
+    for a, b in READ.findall(path.read_text(encoding="utf-8", errors="replace")):
+        found.add(a or b)
 print("\n".join(sorted(found)))
 ```
 
-It finds string-literal names only. A name built at runtime, or a read through a wrapper,
-needs a manual check.
+It finds string-literal names only. A name built at runtime, a read through a wrapper or an
+alias (`import os as o`), and symlinked or oversized files need a manual check.

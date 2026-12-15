@@ -1,0 +1,114 @@
+---
+name: extract-lessons
+description: "Extract reusable lessons from the current conversation into the project and global lessons files, after the user approves each draft. Use when the user asks to extract, record or capture lessons, after a correction worth keeping, a bug with a non-obvious root cause, an API quirk or a decision with trade-offs, or before ending a session that taught something."
+argument-hint: "[focus]"
+---
+
+# Extract lessons
+
+Scan the conversation for corrections, root causes, quirks and decisions; draft lessons; write
+only the ones the user approves. `$ARGUMENTS`, if given, narrows the scan to that topic.
+
+**Writes:** the project lessons file (if one exists) and the global `~/.claude/docs/lessons.md`.
+**Never:** creates a lessons file, or runs `git add`, commit or push. Changes stay unstaged for review.
+
+Extraction is manual: no hook extracts lessons at session end.
+
+## Step 1 — Resolve the files, their format and the next IDs
+
+Run this from the repo root. It prints one tab-separated line per file that exists.
+
+```bash
+# resolve: each target file, its heading form and its next ID. Run from the repo root.
+resolve() {  # $1 = a lessons file -> "<file>\theading=<form>\tnext=L-<id>"
+  local form max width
+  form=$(grep -m1 -oE '^#{2,3} L-' "$1")
+  max=$(grep -oE '^#{2,3} L-[0-9]+' "$1" | grep -oE '[0-9]+$' | sort -n | tail -n 1)
+  width=${#max}; (( width )) || width=3
+  printf '%s\theading=%s\tnext=L-%0*d\n' "$1" "${form:-none}" "$width" "$((10#${max:-0} + 1))"
+}
+project=none
+for f in docs/lessons.md .claude/docs/lessons.md; do
+  if [[ -f $f ]]; then project=$f; break; fi
+done
+if [[ $project == none ]]; then echo "project: none (skip project lessons; never create a file)"
+else resolve "$project"; fi
+global="$HOME/.claude/docs/lessons.md"
+if [[ -f $global ]]; then resolve "$global"; else echo "global: none ($global is missing)"; fi
+```
+
+The rules it encodes:
+- **Project file:** `docs/lessons.md` if present, else `.claude/docs/lessons.md`, else none.
+- **Heading form follows the file:** `## L-` or `### L-`, whichever the file already uses.
+- **Next ID = the largest ID anywhere in the file + 1**, zero-padded to its width. Never the top
+  entry's ID + 1: entries are not always in ID order, and IDs can repeat.
+
+Then read both files for deduplication: the topics already covered, and the newest entries'
+exact body labels.
+
+## Step 2 — Scan the conversation
+
+**Always capture:** user corrections ("no, don't do X"), non-obvious root causes, silent
+failures or data loss, tool or API behaviour that differs from its docs.
+
+**Capture if non-obvious:** decisions with trade-offs, edge cases that broke or nearly broke
+something, tool surprises that cost time, approaches that worked and should be repeated.
+
+**Skip:** routine completions, anything an existing lesson already covers, details that matter
+only to this session, general programming knowledge.
+
+A lesson that repeats an existing one is not new: draft a sharper version of the existing
+entry instead (name the trigger and the check).
+
+## Step 3 — Draft in the target file's format
+
+Copy the heading form and the body labels the file's newest entries use. The two common shapes:
+
+```markdown
+## L-085 (YYYY-MM-DD) — title in plain words
+**Pattern:** what went wrong, concretely (files, commands, errors).
+**Rule:** one plain rule ("when X, do Y"), with its reason.
+```
+
+```markdown
+### L-1362: title in plain words
+**Anti-pattern:** what went wrong, concretely.
+**Rule:** one plain rule ("when X, do Y"), with its reason.
+```
+
+Check each draft: is it concrete, is the rule actionable and falsifiable, will it help a future
+session, and is it not already covered?
+
+## Step 4 — Present for review
+
+```
+LESSONS: <N> candidates
+
+PROJECT (<project file>):
+  1. L-<id>: <title>
+     Pattern: <one line>
+     Rule: <one line>
+
+GLOBAL (~/.claude/docs/lessons.md):
+  2. L-<id>: <title>
+     ...
+```
+
+With no candidates, say so and stop. Otherwise ask: approve all, or which to keep or drop?
+Write nothing before the answer.
+
+## Step 5 — Write the approved lessons
+
+- **Placement:** where the file puts new entries. A newest-first file gets the entry at the top
+  of its list; a file grouped by `## <Category>` gets it at the top of the matching section
+  (add a section only when none fits).
+- **IDs:** take them from Step 1, counting up for each further lesson in the same file.
+- Use the Edit tool, one entry at a time, so a failed edit leaves the others intact.
+
+## Step 6 — Report
+
+```
+LESSONS WRITTEN: <N>
+  + L-<id>: <title> -> <file>
+Status: unstaged. Review with `git diff`, then commit with the work it came from.
+```

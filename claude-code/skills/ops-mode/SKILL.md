@@ -88,6 +88,8 @@ Before executing any task, check if the project has a `docs/lessons.md` file. If
 
 This enforces the self-improvement-loop rule: "At the beginning of EVERY new session, your first operational action must be to review lessons."
 
+To record a new lesson from this session (a correction, a non-obvious root cause), run `/extract-lessons`.
+
 ---
 
 ## Pre-Task Checklist

@@ -155,12 +155,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. session-handover copied from md5-verified source (fac4af73, 8d94e6f0). G1 edits only (PROMOTION_DIFF in provenance): nickname removed (3 hits -> 0), handoff mention now prose, default paths in description and table. ADOPTED tests for session-handover 5/5 pass; frontmatter + prompt-size 229 passed.
 
 ### Sub-step 2.3: Convert extract-lessons; inbound refs
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.2
 - Acceptance Criteria:
   - both tests pass; SKILL.md <= 500 lines
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. extract-lessons skill written (114 lines, 'Use when', G3 resolve block, 0 lessons-pending.json refs, G1 hits=0). Resolution test 4/4 and ADOPTED 20/20 pass. Inbound: aa-ma-execution -> /session-handover and ops-mode -> /extract-lessons, both ON_DISK; orphan pin test passes. Hook rcs logged (gate 0, show-pending 0). Golden fails until 2.4 regen (expected).
 
 ### Sub-step 2.4: Counts, regen, suite, review line
 - Status: PENDING

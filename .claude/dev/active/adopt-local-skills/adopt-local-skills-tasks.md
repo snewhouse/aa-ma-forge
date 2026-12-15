@@ -307,7 +307,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 5: M4 live + doc cluster (doc-drift-detection + doc-sync)
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 4
 - Gate: SOFT
 - Audit-Profile: full
@@ -319,6 +319,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Impact-Explained: docs/adr/0030-promote-local-skills.md — rows 7-9 (doc-drift-detection, doc-sync, doc-fix) were written in M0; ADR status moves to Accepted at M7
 - Impact-Explained: tests/codemem/test_plugin_surface.py — a Test row: run, not edited; the golden and allowlist it reads were updated
 - Impact-Explained: tests/test_doc_counts.py — a Test row: run, not edited; the count sites it reads were updated
+- Impact-Explained: docs/lessons.md — Ste approved (2026-12-15): L-085 sharpened after a literal fixture e-mail repeated in M5 (history rewrite recorded in provenance)
 - Acceptance Criteria:
   - LIVE M4: installed sdm.sh help lists the private-terms ABORT lines
   - doc-drift-detection SKILL.md <= 500 lines; references >100 lines have a TOC; test_doc_drift_split.py passes; assertion count and paths fixed; 'auto-loads every session' count = 0

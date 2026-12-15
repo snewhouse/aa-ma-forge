@@ -5,6 +5,10 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ---
 
+## L-085 (2026-12-15) — I named a test fixture after a real repo's file, and it carried a private term into a public repo
+**Pattern:** adopt-local-skills M2: to pin the `.claude/docs/lessons-*.md` layout I copied the file name from the one real repo that uses it. The name contains a private term. The G1 scan in `test_adopted_skills.py` covers only skill directories, so the fixture passed every test; the pre-merge security review caught it. By then three unpushed commits carried it, and the branch had to be rewritten with `git filter-branch` before any push.
+**Rule:** never derive fixture names, IDs or sample text from a real repo, client or employer; use neutral placeholders (`lessons-legacy.md`, `XX-001`). Before the first push of a branch in this public repo, run `git diff --name-only origin/main...HEAD | xargs uv run python tests/skills/_private_terms.py` and fix every private hit, because a pushed commit cannot be taken back.
+
 ## L-084 (2026-12-14) — I called a real failure environmental because the base I compared against had the same bug
 **Pattern:** M3 made `execute-aa-ma-step/SKILL.md` source `hooks/lib/aa-ma-parse.sh`, a new plugin-surface edge, and I never ran `scripts/regen-generated.sh`. Locally `test_plugin_surface` failed; I filed it with 15 genuinely environmental codemem failures because it also failed on `dedb7b80`. That "base" was my own branch, so it carried the same stale golden. I merged to main (c18de784) and reported CI as queued instead of waiting: Security Scanning failed in codemem smoke and architecture drift. Fixed in 8bf20bd4.
 **Rule:** after any change to `claude-code/` references, imports or calls, run `scripts/regen-generated.sh` and commit the non-stamp diff in the same change. To call a test failure environmental, compare against `origin/main` (or the merge-base), never a commit on your own branch, and name the environmental cause (network host, root, missing binary) for each failure. After pushing main, wait for every workflow on that SHA (L-077) before reporting done.

@@ -139,12 +139,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: HITL — Ste typed /sole-dev-merge. PR #113 merged (rebase, CI green), main 8d89fcfa, remote branch deleted. C1 0C/0H/2M/5L, C2 0C/0H/0M/3L; notes filed as one TODOS.md entry. install.sh rc=0; backup skills/ holds double-check and rigor; readlink ok for both. PROBE (corrected control, 02565e3a): both listed with own descriptions, zz-control shows its line-1 marker (unparsed). First probe with name: [zz control was inconclusive (control listed).
 
 ### Sub-step 2.1: RED — extend ADOPTED; lessons-resolution test
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.0
 - Acceptance Criteria:
   - AssertionError failures only; committed alone
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED 6e5b7950 committed alone: ADOPTED += session-handover, extract-lessons; new tests/skills/test_extract_lessons_resolution.py runs the fenced '# resolve' bash block from extract-lessons/SKILL.md against fixtures (4 cases). 14 failed (all AssertionError: not promoted yet), 10 passed, 0 collection errors.
 
 ### Sub-step 2.2: Port session-handover
 - Status: PENDING

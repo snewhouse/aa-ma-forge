@@ -243,7 +243,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 4: M3 live + private-terms scan before every push
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 3
 - Gate: SOFT
 - Audit-Profile: full
@@ -251,6 +251,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Mode: AFK
 - Complexity: 60%
 - Effort: 3 h
+- Impact-Explained: TODOS.md — sdm side effect: PR #115 MEDIUM/LOW review notes filed on the next branch (L-037)
 - Acceptance Criteria:
   - PROBE M3 listed=plan-authoring-standards,env-var-drift
   - scanner at claude-code/skills/sole-dev-merge/scripts/private_terms.py; tests/skills/_private_terms.py re-exports it; helper tests unchanged and passing
@@ -262,12 +263,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - CRITICAL_PATH_REVIEW line for Milestone 4 in provenance
 
 ### Sub-step 4.0: M3 go-live
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - PROBE M3 line
-- Result Log:
+- Result Log: Mode: HITL — Ste typed /sole-dev-merge. Pre-push: full private-term scan of every added line, commit message and file name on the branch: 0 private hits. PR #115 merged (rebase, CI green), main 1795ef22. install.sh rc=0; plan-authoring-standards and env-var-drift linked, former dirs backed up. PROBE (line-1 control): both listed with own descriptions, zz-control unparsed. PR #115 notes filed in TODOS.md.
 
 ### Sub-step 4.1: RED — range scan and ship cases
 - Status: PENDING

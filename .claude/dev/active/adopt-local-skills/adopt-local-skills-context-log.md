@@ -131,3 +131,6 @@ _This log will be updated via context compaction as the task progresses._
 ## [2026-12-15] Milestone 3 COMPLETE
 - Ste approved M3 (SOFT gate): 8/8 criteria, fences 1–4 PASS (tests 3946), §6.8 0 CRITICAL / 11 WARNING (fixed test-first) / 15 INFO.
 - Next: Step 4.0 (M3 go-live) when Ste types /sole-dev-merge; then Milestone 4, the private-terms scan before push.
+
+## [2026-12-15] Step 4.4
+Decision (M4, 2026-12-15): ship scans HEAD --not --remotes=origin (private_terms.py --unpushed origin), not $BASE_REF..HEAD as the AC text says. A strict superset in intent: BASE_REF can fall back to local main, whose unpushed commits a push also publishes (security review). --range BASE..HEAD stays as specified. Also from that review: sdm passes the list it checked to the scanner and requires private=active|skipped in the summary; an empty AA_MA_PRIVATE_TERMS means the default; ship ABORTs when origin's push URL differs from its fetch URL (pushurl/pushInsteadOf), since the scan trusts origin/* refs. Reproduced each in a scratch repo before fixing.

@@ -403,3 +403,38 @@ def test_replace_refs_cannot_hide_content(repo) -> None:
     clean = _git(repo, "hash-object", "-w", "--stdin", input_text="clean\n")
     _git(repo, "replace", leaky, clean)
     assert _scan(repo, "--range", "base..HEAD").returncode == 1
+
+
+# --- M4 §6.8 re-run #3: binary-ness is decided by the scanner, not by git ---------
+
+
+@pytest.mark.parametrize(
+    ("files", "name"),
+    [
+        # git looks for a NUL only in the first 8000 bytes (real PDFs can pass as text)
+        ({"r.pdf": b"%PDF-1.7\n" + b"a" * 9000 + b"\x00stream"}, "r.pdf"),
+        # a bare `diff` attribute makes git call any file text
+        (
+            {".gitattributes": "*.gz diff\n", "r.gz": b"\x1f\x8b\x08\xff\xfe\x01zz"},
+            "r.gz",
+        ),
+        # not UTF-8 at all, no NUL: compressed bytes, or latin-1 text
+        ({"l1.txt": "Café\n".encode("latin-1")}, "l1.txt"),
+    ],
+)
+def test_content_that_is_not_utf8_text_is_binary(repo, files, name) -> None:
+    _commit(repo, "feat: blob", files)
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1
+    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == [f"{name}:name: binary"]
+
+
+@pytest.mark.parametrize(
+    "oid_line",
+    [f"{LFS_OID}\r", f"  oid sha256:{'A' * 64}  "],  # CRLF; spaces + upper hex
+)
+def test_lfs_oid_line_variants_are_hits(repo, oid_line) -> None:
+    _commit(repo, "feat: lfs", {"p.bin": f"version x\n{oid_line}\nsize 1\n"})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1
+    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == ["p.bin:2: lfs"]

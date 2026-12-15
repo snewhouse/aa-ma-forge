@@ -25,7 +25,7 @@ Fill the template below; delete anything that genuinely doesn't apply. Pull fact
 - Branch from: `<main / develop / trunk>` (branching model: `<trunk-based / GitHub-flow / git-flow>` — from dimension 10).
 - Name it: `<convention, e.g. `feat/<ticket>-short-desc`, `fix/...`>` (observed in `git branch -a`).
 - `git checkout <base> && git pull && git checkout -b <your-branch>`.
-- (If a sibling AI/human session is active on the same plan/branch → use a git worktree: `git worktree add .worktrees/<branch> <branch>` — per `rules/plan-authoring-standards.md`.)
+- (If a sibling AI/human session is active on the same plan/branch → use a git worktree: `git worktree add .worktrees/<branch> <branch>` — per PAS-11 in `Skill(plan-authoring-standards)`.)
 
 ### 2. Make the change — following the conventions
 - Code style / naming / imports / error handling / logging: `<the dominant patterns from dimension 9, with a cited example file to imitate, e.g. "model your module on `src/foo/bar.py`">`.

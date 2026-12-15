@@ -219,12 +219,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. plan-authoring-standards copied from md5-verified source, PAS-01..11 (0 old L-IDs, 0 G1 hits). env-var-drift written with EVD-01..03, SKILL.md only, drift script in prose only, detection snippet run live. ADOPTED 30/30 pass; frontmatter + prompt-size pass (271 passed).
 
 ### Sub-step 3.3: Remap citations; DRY verification-standards (impact-analysis first)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 3.2
 - Acceptance Criteria:
   - SSoT test and git grep criterion pass; IMPACT entry naming the 8 files in provenance
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. Impact analysis first (IMPACT line in provenance, risk LOW). 8 citations in 6 files remapped to PAS IDs; verification-standards.md checklist -> pointer to Skill(plan-authoring-standards) + 11-row PAS index. git grep 'plan-authoring-standards\.md|rules/plan-authoring' in claude-code = 0; remaining L-05x/06x hits are forge-lesson citations. test_plan_authoring_ssot 4/4 pass. Golden + orphan pin fail until 3.4 (expected).
 
 ### Sub-step 3.4: Inbound ref, counts, regen, suite, review line
 - Status: PENDING

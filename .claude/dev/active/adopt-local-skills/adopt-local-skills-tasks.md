@@ -279,12 +279,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. RED committed alone in 711a96aa: tests/skills/test_private_terms_range.py 20 cases all AssertionError (script absent); ship.bats 6 new cases fail (71-76), the 70 existing pass with setup() now pointing AA_MA_PRIVATE_TERMS at a per-test list. Found: current _EMAIL_RE matches git@host and _HOME_RE matches /home/.../ — both fixed in 4.2. Fixture home paths/e-mails built at runtime so the new tests pass their own scan.
 
 ### Sub-step 4.2: Move the scanner and add --range
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 4.1
 - Acceptance Criteria:
   - range tests and existing helper tests pass
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. 4bd: scanner moved (stdlib only, python3 3.12 -I runs it) + shim. Range tests 20/20, helper tests 15 unchanged (git diff origin/main empty), adopted-skills G1 pass: 69 passed. Regex fixes: e-mail lookbehind + (?!git@); home name needs an alnum. Live: --range origin/main..HEAD hits=0 commits=4; HEAD~60..HEAD 0.5 s, only hits = 4 literal fictitious home-path fixtures in test_private_terms_helper.py (true positives, already on base). ruff clean; suppressions T201 (CLI) and S603 carry why.
 
 ### Sub-step 4.3: Wire into sdm.sh ship; docs
 - Status: PENDING

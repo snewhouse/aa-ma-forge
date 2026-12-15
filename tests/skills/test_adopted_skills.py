@@ -9,6 +9,8 @@ description says when to use it, and it never spells the model-invocation flag.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from codemem.draw.plugin_surface import RefClass, extract
 
@@ -22,6 +24,8 @@ ADOPTED = [
     "extract-lessons",
     "plan-authoring-standards",
     "env-var-drift",
+    "doc-drift-detection",
+    "doc-sync",
 ]
 
 
@@ -67,3 +71,16 @@ def test_description_says_when_to_use_it(name: str) -> None:
 @pytest.mark.parametrize("name", ADOPTED)
 def test_model_invocation_flag_is_absent(name: str) -> None:
     assert "disable-model-invocation" not in _frontmatter(name)
+
+
+# Q15 (2026-12-14): doc-sync never writes CHANGELOG stubs from commit subjects and never
+# stages everything; it detects and reports, and applies fixes only with --fix.
+DOC_SYNC_FORBIDDEN = re.compile(r"git log --(format|pretty)=%s|git add (-A|\.)")
+
+
+def test_doc_sync_fixes_only_with_the_flag_and_never_stubs_or_stages_all() -> None:
+    path = SKILLS_DIR / "doc-sync" / "SKILL.md"
+    assert path.is_file(), f"{path}: not promoted yet"
+    text = path.read_text(encoding="utf-8")
+    assert "--fix" in text
+    assert DOC_SYNC_FORBIDDEN.findall(text) == []

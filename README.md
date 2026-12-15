@@ -272,6 +272,8 @@ Skills are reusable procedures that plug into the planning and execution workflo
 | `double-check` | Evidence-led review before claiming done, with a timestamped report (concept adapted — ADR-0030) |
 | `session-handover` | Handover docs for picking work up in a fresh session (promoted — ADR-0030) |
 | `extract-lessons` | Approved lessons written to the project and global lessons files (promoted — ADR-0030) |
+| `plan-authoring-standards` | Checks for authoring and reviewing plans, cited by PAS ID (promoted — ADR-0030) |
+| `env-var-drift` | Env vars in Python code and `.env.example` kept in step (promoted — ADR-0030) |
 
 Start with the [quick reference](docs/spec/aa-ma-quick-reference.md) for a five-minute overview. The [team guide](docs/spec/aa-ma-team-guide.md) covers the full workflow in detail (originally written for internal use, so some model references may be dated). To see what the five files look like in practice, check [examples/aa-ma-team-guide/](examples/aa-ma-team-guide/).
 

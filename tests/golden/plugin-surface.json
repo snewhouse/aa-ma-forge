@@ -961,6 +961,12 @@
    "src": "skill:goal-condition-synthesis"
   },
   {
+   "dst": "skill:plan-authoring-standards",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:goal-condition-synthesis"
+  },
+  {
    "dst": "skill:plan-verification",
    "kind": "skill",
    "ref_class": "ON_DISK",
@@ -1159,6 +1165,12 @@
    "src": "skill:plan-verification"
   },
   {
+   "dst": "skill:plan-authoring-standards",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:plan-verification"
+  },
+  {
    "dst": "skill:verify-plan",
    "kind": "skill",
    "ref_class": "ON_DISK",
@@ -1180,6 +1192,12 @@
    "dst": "skill:doc-drift-detection",
    "kind": "skill",
    "ref_class": "DECLARED_EXTERNAL",
+   "src": "skill:python-quality-gates"
+  },
+  {
+   "dst": "skill:env-var-drift",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
    "src": "skill:python-quality-gates"
   },
   {
@@ -1381,6 +1399,12 @@
    "src": "skill:understand-codebase"
   },
   {
+   "dst": "skill:plan-authoring-standards",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:understand-codebase"
+  },
+  {
    "dst": "skill:python-quality-gates",
    "kind": "skill",
    "ref_class": "ON_DISK",
@@ -1502,6 +1526,12 @@
   },
   {
    "dst": "skill:goal-condition-synthesis",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:verify-plan"
+  },
+  {
+   "dst": "skill:plan-authoring-standards",
    "kind": "skill",
    "ref_class": "ON_DISK",
    "src": "skill:verify-plan"

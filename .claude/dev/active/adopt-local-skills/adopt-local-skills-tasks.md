@@ -184,6 +184,9 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Effort: 3.5 h
 - Impact-Explained: TODOS.md — sdm side effect: PR #114 MEDIUM/LOW review notes filed on the next branch (L-037)
 - Impact-Explained: docs/lessons.md — Ste approved (2026-12-15): L-057 reworded to drop a former employer's name (G1); history unchanged
+- Impact-Explained: claude-code/skills/extract-lessons/SKILL.md — PR #114 review MEDIUM fixed test-first (realpath -> -ef; RED b824faf2)
+- Impact-Explained: tests/skills/test_extract_lessons_resolution.py — RED case for that fix
+- Impact-Explained: docs/adr/0030-promote-local-skills.md — rows 5 and 6 (plan-authoring-standards, env-var-drift) were written in M0; ADR status moves to Accepted at M6
 - Acceptance Criteria:
   - PROBE M2 listed=session-handover,extract-lessons; commands/extract-lessons.md deleted after md5 match
   - plan-authoring-standards uses PAS-01..11; old L-IDs grep = 0; scan=0 hits
@@ -227,12 +230,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. Impact analysis first (IMPACT line in provenance, risk LOW). 8 citations in 6 files remapped to PAS IDs; verification-standards.md checklist -> pointer to Skill(plan-authoring-standards) + 11-row PAS index. git grep 'plan-authoring-standards\.md|rules/plan-authoring' in claude-code = 0; remaining L-05x/06x hits are forge-lesson citations. test_plan_authoring_ssot 4/4 pass. Golden + orphan pin fail until 3.4 (expected).
 
 ### Sub-step 3.4: Inbound ref, counts, regen, suite, review line
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 3.3
 - Acceptance Criteria:
   - the milestone criteria hold; CRITICAL_PATH_REVIEW written
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. python-quality-gates names Skill(env-var-drift) (ON_DISK); orphan pin restored. PR #114 MEDIUM fixed with bash -ef (d92ac5cc, RED b824faf2). Counts 46/17 (SECURITY list regenerated, foundations heading + 2 rows, README +2, CHANGELOG entry, CLAUDE.md local). regen rc=0: golden +5 ON_DISK edges (4 -> plan-authoring-standards, 1 -> env-var-drift), 0 removed; draw --check OK. Full suite 3942 passed, 2 skipped, 0 failed. Critical-path review line written.
 
 ---
 

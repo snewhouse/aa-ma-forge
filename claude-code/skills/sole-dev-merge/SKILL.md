@@ -1,7 +1,7 @@
 ---
 name: sole-dev-merge
 description: GitHub PR merge for a sole developer — local fixes and checks, code and security review, push and PR, CI watch, merge and cleanup, through one tested script (sdm.sh). Run only when the user asks to merge a branch or PR.
-disable-model-invocation: true
+disable-model-invocation: false
 ---
 
 # /sole-dev-merge — check, review, ship, finish

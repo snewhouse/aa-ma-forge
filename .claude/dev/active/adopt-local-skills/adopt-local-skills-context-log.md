@@ -120,3 +120,6 @@ _This log will be updated via context compaction as the task progresses._
 - Ste: "have the merge step scan every changed file automatically, so a slip can't reach GitHub". Answers: new M3b in this plan (guards M4–M6 merges); a missing terms list refuses the push unless SDM_PRIVATE_TERMS=none; every hit blocks (terms, home paths, e-mails).
 - Design: the scanner moves to claude-code/skills/sole-dev-merge/scripts/private_terms.py (stdlib) with a --range mode reading added lines, file names and commit messages of every commit being pushed (the M2 leak was in intermediate commits); sdm.sh ship calls it before git push and fails closed on any exit other than 0. Known public-layer false positives (git@host, /home/<user>/, /home/.../) are tested not to fire.
 - M3's go-live moves to Step 3b.0; M4's Step 4.0 becomes the M3b go-live (installed sdm.sh help shows the new ABORT lines).
+
+## [2026-12-15] M3 §6.8 review dispositions
+- 0 CRITICAL / 11 WARNING / 15 INFO; all warnings fixed test-first (RED 706a32a5, GREEN 6c0ba8a2) except the scope note: the PR #114 realpath fix riding on M3 is accepted (it was flagged as scheduled for M3 in TODOS and done test-first).

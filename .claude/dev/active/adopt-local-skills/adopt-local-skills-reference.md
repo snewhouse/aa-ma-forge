@@ -29,6 +29,12 @@ _Immutable facts. Load first. Last Updated: 2026-12-14._
 | 13 | commands/git-status-smart.md | git-status-smart | Promotion | `48a77500c2f3476fe2f1b83f986423dc` |
 | 14 | commands/please_proceed.md | please-proceed | Promotion | `0ca96b56b6e8f11c9a40d94b57c3df78` |
 
+Patched in Step 6.0 (2026-12-15, Ste: "Patch all callers"; `/doc-fix` → `/doc-sync --fix`); the M0 tarball keeps the originals. M7 retires these by matching the **patched** md5s:
+- commands/commit-and-push.md `690cd62b4ab917763d726661bbab070c` (was 2394eba7…)
+- commands/pre-commit-full.md `0d507d814fb1011fa9014d164bd2e275` (was 632186d8…)
+- commands/git-status-smart.md `8b76b267f1d35d4cc9b3a4541c576c1e` (was 48a77500…)
+- Pre-patch backup: `~/.claude/backups/adopt-local-skills-m6-step60-20261215T212637/`.
+
 Also backed up in M0 but not promoted (they are local files patched later): `commands/{commit-local,release-prep,release-prep-fast}.md` and `skills/doc-auto-render/`.
 
 ## double-check upstream (Adaptation evidence)

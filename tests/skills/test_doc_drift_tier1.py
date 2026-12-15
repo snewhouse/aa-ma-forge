@@ -4,6 +4,8 @@ The skill ships ``tests/test_tier1.sh``, a bash driver over planted-drift fixtur
 it here puts it in the default ``uv run pytest`` and in CI, so a change to Tier 1 detection
 or the version resolver fails the suite instead of waiting for someone to run it by hand.
 The SKILL.md text that states the assertion count is checked against the real run.
+It also runs the ```bash blocks of references/detection-procedure.md on scratch repos
+(Tiers 1, 2, 3b and 5, and the Step 1 tag guard) and checks the skip analyser's hardening.
 """
 
 from __future__ import annotations

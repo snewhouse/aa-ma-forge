@@ -186,7 +186,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Impact-Explained: docs/lessons.md — Ste approved (2026-12-15): L-057 reworded to drop a former employer's name (G1); history unchanged
 - Acceptance Criteria:
   - PROBE M2 listed=session-handover,extract-lessons; commands/extract-lessons.md deleted after md5 match
-  - plan-authoring-standards uses PAS-01..10; old L-IDs grep = 0; scan=0 hits
+  - plan-authoring-standards uses PAS-01..11; old L-IDs grep = 0; scan=0 hits
   - all 8 forge citations remapped; git grep for plan-authoring-standards.md and rules/plan-authoring in claude-code = 0
   - verification-standards.md points to the skill with a PAS index; test_plan_authoring_ssot.py passes
   - env-var-drift uses EVD-01..03, has only SKILL.md, and names the drift script in prose only

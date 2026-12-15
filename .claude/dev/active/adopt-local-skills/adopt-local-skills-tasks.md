@@ -375,7 +375,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed)
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 5
 - Gate: HARD
 - Audit-Profile: full
@@ -399,12 +399,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - HARD GATE APPROVAL in context-log
 
 ### Sub-step 6.0: M5 go-live; retire doc commands; patch local callers
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - PROBE M5 line; grep for /doc-fix over ~/.claude/{commands,skills,rules,hooks} (excluding backups) empty
-- Result Log:
+- Result Log: Mode: HITL — Ste chose Patch all callers. PROBE M5 ok (both listed, own descriptions, control unparsed). doc-sync.md and doc-fix.md md5-matched and deleted. 4 local callers patched to /doc-sync --fix; the 3 M6 sources' patched md5s recorded in reference.md, M7 criterion amended to match them. /doc-fix grep empty (hooks/cache generated snapshots excluded).
 
 ### Sub-step 6.1: Prototype detect-checks + branch-info
 - Status: PENDING
@@ -460,7 +460,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 30%
 - Effort: 1.2 h
 - Acceptance Criteria:
-  - PROBE M6 listed=commit-and-push,git-status-smart,please-proceed; 5 command files deleted after md5 match; local callers patched; grep for /pre-commit-full, /pre-commit-quick and /please_proceed empty
+  - PROBE M6 listed=commit-and-push,git-status-smart,please-proceed; 5 command files deleted after md5 match (3 of them against the Step 6.0 patched md5s in reference.md); local callers patched; grep for /pre-commit-full, /pre-commit-quick and /please_proceed empty
   - on main == origin/main, the full suite and bats pass
   - RELEASE DRY-RUN REVIEWED — approved by Ste in context-log before the real run
   - git cat-file -t v0.21.0 = tag; gh release view v0.21.0 rc 0; ## Unreleased has no bullets

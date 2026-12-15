@@ -46,7 +46,7 @@ Also backed up in M0 but not promoted (they are local files patched later): `com
 | `CLAUDE.md:55` (gitignored) | "N skills — M are /slash entry points" | none: manual, local |
 | `CHANGELOG.md` | `## Unreleased` (created in M1) | none |
 
-Progression of skills / slash entry points: 40/13 → M1 42/15 → M2 44/17 → M3 46/17 → M4 48/18 → M5 51/21.
+Progression of skills / slash entry points: 40/13 → M1 42/15 → M2 44/17 → M3 46/17 → M4 46/17 → M5 48/18 → M6 51/21 (renumbered 2026-12-15: the privacy scan is M4).
 
 ## Tests that gate this work
 - Frontmatter/size: `tests/test_frontmatter_at_top.py` (NAME_RE kebab; name == dir; description in third person, ≤ 1024 chars, no "you"); `tests/test_prompt_size.py` (SKILL.md ≤ 500 lines; references/*.md > 100 lines need a TOC).
@@ -78,7 +78,7 @@ Progression of skills / slash entry points: 40/13 → M1 42/15 → M2 44/17 → 
 ## Forge citations to remap in M3 (G4)
 `goal-condition-synthesis/SKILL.md:36`, `verify-plan/SKILL.md:144`, `understand-codebase/references/PLAYBOOK-CONTRIBUTE.md:28`, `plan-verification/SKILL.md:11`, `plan-verification/references/angles-1-5.md:8,48,148`, `plan-verification/references/verification-standards.md:18-35,48`.
 
-## doc-drift-detection original `## ` headings (split oracle, M4)
+## doc-drift-detection original `## ` headings (split oracle, M5)
 Suppression Markers · Modes · Detection Procedure · Output Structure · Integration Notes. SKILL.md is 516 lines (cap 500). The shellcheck findings in tests/test_tier1.sh are SC2038 :63, SC2155 :76 and SC2015 :167-168.
 
 ## Branches

@@ -109,3 +109,9 @@ _This log will be updated via context compaction as the task progresses._
 
 ## [2026-12-15] Decision: older lessons entry reworded (G1)
 - The M2 pre-merge scan flagged docs/lessons.md L-057 (lines 139-141): 5 mentions of a former employer, already on main. Ste chose to reword on the M3 branch; history is unchanged. Line 1199 (`/home/.../`) is a placeholder, a scanner false positive, left as is.
+
+## [2026-12-15] Decision: PAS-01..11, not ..10 (counting slip)
+- The source skill has 11 checks: 10 cite lessons (L-054, 055, 058, 059, 061-066) and Vertical Slicing has none. The plan said PAS-01..10 with Vertical Slicing as PAS-10. Numbered in source order, Vertical Slicing is PAS-10 and Cross-Session Coordination PAS-11, so both criteria hold with ..11.
+- Remap scope: only the 8 Contract citations. `L-054`/`L-060` in sdm.sh, aa-ma-footer.sh and pre-compact-aa-ma.sh cite the forge's own docs/lessons.md and are not touched.
+- EVD map: EVD-01 = L-117 (scan every module), EVD-02 = L-118 (.env.example verified against code), EVD-03 = L-119 (integrator contract doc).
+- The PR #114 MEDIUM (extract-lessons realpath -> `-ef`) is fixed here test-first, with an Impact-Explained line.

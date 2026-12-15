@@ -51,7 +51,7 @@ Slash entry points go from 13 to 21 (8 added).
   - The global file is `~/.claude/docs/lessons.md`.
   - A new entry uses the heading format the target file already uses: forge `## L-NNN (date) — title` with Pattern/Rule; global `### L-NNNN: title` under the matching `## <Category>` section, with Rule.
   - The next ID is max(existing IDs) + 1 over the whole file, never the top entry's ID + 1, and keeps the file's own prefix (`L-`, or a project prefix such as `GA-`).
-- **G4 — Lesson-ID provenance.** Private global lesson IDs become skill-local IDs (PAS-01..10, EVD-01..03), and every forge citation of those IDs is remapped.
+- **G4 — Lesson-ID provenance.** Private global lesson IDs become skill-local IDs (PAS-01..11, EVD-01..03; amended 2026-12-15: the source has 11 checks), and every forge citation of those IDs is remapped.
 - **G5 — Branch and merge discipline.**
   - One branch per milestone: `feat/adopt-local-skills-m<N>`. `/sole-dev-merge` deletes the branch on merge (sdm.sh:294-296).
   - Ste types `/sole-dev-merge`; it has `disable-model-invocation`, and the global rule requires an explicit ask before changing main.
@@ -307,7 +307,7 @@ Files:
 
 **Acceptance Criteria:**
 - [ ] Step 3.0: M2 goes live and `PROBE M2 … listed=session-handover,extract-lessons` is recorded. `~/.claude/commands/extract-lessons.md` is deleted only after its md5 matches the tarball. `ls ~/.claude/commands/extract-lessons.md` then fails.
-- [ ] plan-authoring-standards uses PAS-01..PAS-10. `grep -cE 'L-0(5[4-9]|6[0-6])' claude-code/skills/plan-authoring-standards/SKILL.md` = 0, and it has zero G1 hits.
+- [ ] plan-authoring-standards uses PAS-01..PAS-11 (amended 2026-12-15 from ..10: ten lesson-backed checks plus Vertical Slicing, numbered in source order). `grep -cE 'L-0(5[4-9]|6[0-6])' claude-code/skills/plan-authoring-standards/SKILL.md` = 0, and it has zero G1 hits.
 - [ ] Every forge citation of the old IDs or of the non-existent `rules/plan-authoring-standards.md` path is remapped. After the edit, `git grep -nE 'plan-authoring-standards\.md|rules/plan-authoring' -- claude-code` = 0, and the old L-IDs cited as plan-authoring evidence become PAS-IDs. The files:
   - `goal-condition-synthesis/SKILL.md:36`
   - `verify-plan/SKILL.md:144`

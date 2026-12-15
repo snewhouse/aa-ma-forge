@@ -307,7 +307,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 5: M4 live + doc cluster (doc-drift-detection + doc-sync)
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 4
 - Gate: SOFT
 - Audit-Profile: full
@@ -327,13 +327,13 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - CRITICAL_PATH_REVIEW line for Milestone 5 in provenance
 
 ### Sub-step 5.0: M4 go-live
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - Before Ste types /sole-dev-merge: `python3 -I claude-code/skills/sole-dev-merge/scripts/private_terms.py --unpushed origin` on the branch reports hits=0 (the installed sdm.sh is pre-M4 until install.sh runs; Ste's decision 2026-12-15)
   - LIVE M4 line
-- Result Log:
+- Result Log: pre-merge manual scan hits=0 commits=24 rc=0 at c30e6aef; PR #116 merged by rebase as 38abaf81 (C1/C2 0 CRITICAL 0 HIGH, 2 MEDIUM 5 LOW filed in TODOS.md); plugin worktree moved to 38abaf81 and install.sh re-run; LIVE M4: installed sdm.sh help lists all 9 new ABORT lines
 
 ### Sub-step 5.1: RED — ADOPTED + tier1 wrapper + split test
 - Status: PENDING

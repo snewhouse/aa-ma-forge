@@ -145,3 +145,6 @@ Decision (M4, 2026-12-15): ship scans HEAD --not --remotes=origin (private_terms
 - Ste approved M4 (SOFT gate): 8/8 criteria; fences 1–4 PASS (tests 3991, impact unexplained=0, diagram edges=1 phantom=0); §6.8 3 rounds — 3 CRITICAL accepted and fixed, final security re-run 0 CRITICAL. Double-check (quick): Partially verified, one Question (F1, below).
 - Decision (F1, go-live): the installed /sole-dev-merge is pre-M4 until install.sh runs after the merge, so the M4 merge itself is not guarded by the new scan. Ste chose: run the branch's scanner by hand (`--unpushed origin`) right before typing /sole-dev-merge, and merge only if clean. Added to Sub-step 5.0's acceptance criteria.
 - Next: Milestone 5 (Step 5.0 go-live, then the doc cluster) — Dependencies: Milestone 4.
+
+## [2026-12-15] Step 5.0
+Step 5.0 go-live done 2026-12-15. The installed skills point at ~/.local/share/codemem-plugin-wt, not this checkout, so go-live meant moving that worktree to main (Ste approved), then install.sh. The PR #116 push itself already ran the new scan, because inside the forge sdm.sh runs the branch's own copy.

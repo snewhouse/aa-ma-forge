@@ -129,3 +129,19 @@ Re-runs after the accepted CRITICALs were fixed: code-reviewer 0/4/6 (all 7 roun
 - CRITICAL stale origin refs: **accept** (Ste) → fixed.
 - CRITICAL non-UTF-8 PR body: **accept** (Ste) → fixed.
 - Warnings to fix in M4: all four groups selected (Ste). Compressed binaries: hit + per-run opt-out (Ste).
+
+## Milestone 5 — round 1 (window 38abaf81..56409608)
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 2 | 7 | 5 | BLOCKED |
+| security-auditor | 0 | 4 | 5 | WARN |
+| tdd-sequence-auditor | 0 | 0 | 2 | PASS |
+| context7-evidence-auditor | 0 | 0 | 0 | PASS |
+| future-proofing-auditor | 0 | 1 | 7 | WARN |
+| TOTAL | 2 | 12 | 19 | BLOCKED |
+
+User Override Decisions:
+- C1 `grep -c … || echo 0` makes three tiers' warnings dead code (detection-procedure.md:188,234,235,278; CHECK-DEFINITIONS.md:115,116,160) — accept.
+- C2 TODOS.md not in Contract Files — dispute (G5; Impact-Explained line; fence 4 unexplained=0).
+- WARNINGs: all fixed in M5 by Ste's choice (Tier 6 sourcing, analyser hardening, spaces in paths, consistency group).

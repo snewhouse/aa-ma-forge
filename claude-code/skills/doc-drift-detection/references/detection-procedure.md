@@ -85,6 +85,12 @@ fi
 
 # Get last tag
 LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+# A tag name comes from the repo: one starting with `-` would reach git as an option in
+# `git log "$LAST_TAG"..HEAD` (e.g. `--output=<path>` writes a file). Refuse it.
+case "$LAST_TAG" in
+    -*) echo "[WARNING] Step 1: last tag starts with '-'; tag-based checks skipped"
+        LAST_TAG="" ;;
+esac
 
 # Get changed files (uncommitted)
 CHANGED_FILES=$(git diff --name-only 2>/dev/null; git diff --cached --name-only 2>/dev/null)
@@ -178,10 +184,15 @@ fi
 if [ -f "$PROJECT_ROOT/CHANGELOG.md" ] && [ -n "$LAST_TAG" ]; then
     # feat/fix subjects since the last tag (a `!` before the colon marks a breaking one)
     NOTABLE_COMMITS=$(git log "$LAST_TAG"..HEAD --format='%h %s' | grep -E '^[a-f0-9]+ (feat|fix)(\(.*\))?!?:' || true)
-    # Breaking changes: a `type!:` subject or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer
-    BREAKING_COMMITS=$(git log "$LAST_TAG"..HEAD --format='%H%n%B%n---END---' \
-        | awk '/^---END---$/{sha="";next} sha==""{sha=$0;next}
-               /^[a-z]+(\(.*\))?!:/ || /^BREAKING[ -]CHANGE:/ {print substr(sha,1,8)}' | sort -u || true)
+    # Breaking changes: a `type!:` subject, or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` line in
+    # the body. One commit at a time, by hash: no delimiter a commit body could imitate.
+    BREAKING_COMMITS=""
+    for sha in $(git rev-list "$LAST_TAG"..HEAD); do
+        if git log -1 --format=%s "$sha" | grep -qE '^[a-z]+(\(.*\))?!:' \
+            || git log -1 --format=%b "$sha" | grep -qE '^BREAKING[ -]CHANGE:'; then
+            BREAKING_COMMITS="$BREAKING_COMMITS ${sha:0:8}"
+        fi
+    done
 
     # The Unreleased (or Upcoming) section: from its heading to the next ## heading
     UNRELEASED=$(awk 'tolower($0) ~ /^##[[:space:]]+\[?(unreleased|upcoming)/{on=1;next} /^##[[:space:]]/{on=0} on' \
@@ -195,9 +206,11 @@ if [ -f "$PROJECT_ROOT/CHANGELOG.md" ] && [ -n "$LAST_TAG" ]; then
         echo "  Finding: $COMMIT_COUNT feat/fix commits since $LAST_TAG and no Unreleased section in CHANGELOG.md"
     fi
 
-    if [ -n "$BREAKING_COMMITS" ] && ! printf '%s\n' "$UNRELEASED" | grep -qi 'breaking'; then
+    # Documented = a heading or bullet that starts with "breaking" ("non-breaking" is not one)
+    if [ -n "$BREAKING_COMMITS" ] \
+        && ! printf '%s\n' "$UNRELEASED" | grep -qiE '^[[:space:]]*(#+|[-*])[[:space:]]*(\*\*)?breaking'; then
         echo "[CRITICAL] Tier 2: Breaking Change Not in CHANGELOG"
-        echo "  Finding: breaking commits since $LAST_TAG ($(echo $BREAKING_COMMITS)) but the Unreleased section names no breaking change"
+        echo "  Finding: breaking commits since $LAST_TAG (${BREAKING_COMMITS# }) but the Unreleased section names no breaking change"
     fi
 fi
 ```

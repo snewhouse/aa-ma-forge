@@ -211,12 +211,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. RED b824faf2 committed alone (G1 scan of staged tests: 0 hits, rc 0): ADOPTED += plan-authoring-standards, env-var-drift; new tests/skills/test_plan_authoring_ssot.py (index == skill PAS IDs, no L-keyed rows, PAS-10 = Vertical Slicing, no private L-IDs in skill); extract-lessons realpath-missing case (PR #114 MEDIUM). 15 failed, all AssertionError; 33 passed.
 
 ### Sub-step 3.2: Port both skills (G1, G4)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 3.1
 - Acceptance Criteria:
   - ADOPTED passes for both
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. plan-authoring-standards copied from md5-verified source, PAS-01..11 (0 old L-IDs, 0 G1 hits). env-var-drift written with EVD-01..03, SKILL.md only, drift script in prose only, detection snippet run live. ADOPTED 30/30 pass; frontmatter + prompt-size pass (271 passed).
 
 ### Sub-step 3.3: Remap citations; DRY verification-standards (impact-analysis first)
 - Status: PENDING

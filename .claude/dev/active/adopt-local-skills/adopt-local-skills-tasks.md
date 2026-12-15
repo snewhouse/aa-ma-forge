@@ -147,12 +147,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. RED 6e5b7950 committed alone: ADOPTED += session-handover, extract-lessons; new tests/skills/test_extract_lessons_resolution.py runs the fenced '# resolve' bash block from extract-lessons/SKILL.md against fixtures (4 cases). 14 failed (all AssertionError: not promoted yet), 10 passed, 0 collection errors.
 
 ### Sub-step 2.2: Port session-handover
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.1
 - Acceptance Criteria:
   - ADOPTED passes for session-handover
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. session-handover copied from md5-verified source (fac4af73, 8d94e6f0). G1 edits only (PROMOTION_DIFF in provenance): nickname removed (3 hits -> 0), handoff mention now prose, default paths in description and table. ADOPTED tests for session-handover 5/5 pass; frontmatter + prompt-size 229 passed.
 
 ### Sub-step 2.3: Convert extract-lessons; inbound refs
 - Status: PENDING

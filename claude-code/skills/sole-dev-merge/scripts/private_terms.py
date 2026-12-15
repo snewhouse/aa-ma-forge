@@ -34,10 +34,11 @@ For each commit the range modes read every added line of its diff as text (merge
 their first parent; binary and ``-diff`` files included, NULs dropped so UTF-16 text
 matches), every file name it touches, its message, and, with the private layer only, its
 author and committer (every address would match the e-mail rule). Two things cannot be
-read, so they are hits: a file git counts as binary that the commit adds or changes (kind
-``binary``; compressed formats hide their text; ``--allow-binary`` lets them through once
-the operator has checked them), and an added Git LFS ``oid`` line (kind ``lfs``; the
-content behind it is uploaded unread). Replace refs are ignored, as the push ignores them.
+read, so they are hits: a file the commit adds or changes whose content holds a NUL or is
+not UTF-8 (kind ``binary``; decided here from the blob, never by git's 8000-byte heuristic
+or a repo's ``diff`` attribute; compressed formats hide their text, and latin-1 text counts
+too; ``--allow-binary`` lets them through once the operator has checked them), and an
+added Git LFS ``oid`` line (kind ``lfs``; the content behind it is uploaded unread). Replace refs are ignored, as the push ignores them.
 Lines already on the base are never read. Each hit prints as
 ``<commit> <path>:<line>: <kind>`` with any private term in the path masked; a file-name
 hit has line ``name``, and messages and identities have paths ``(message)`` and
@@ -77,7 +78,7 @@ _HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 _SHA_SHOWN = 12  # hex digits of a commit id in a hit line
 _NEW_FILE_HDR = "+++ b/"  # a diff header naming the file after the change
 # The line of an LFS pointer that names the uploaded object; added whenever its content changes.
-_LFS_OID_RE = re.compile(r"oid sha256:[0-9a-f]{64}")
+_LFS_OID_RE = re.compile(r"\s*oid sha256:[0-9a-fA-F]{64}\s*")  # CR, spaces, any case
 # A remote name, never an option or a URL: no leading '-', no ':' or '/'.
 _REMOTE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 # why: git from PATH, as sdm.sh itself runs it; quotePath off keeps names readable
@@ -186,6 +187,11 @@ def _scan(paths: list[Path], terms: list[str] | None, *, nickname: bool) -> list
 
 
 def _git(*args: str, stdin: str | None = None) -> str:
+    # why: replace — a non-UTF-8 byte cannot hide an ASCII term or path around it.
+    return _git_bytes(*args, stdin=stdin).decode("utf-8", "replace")
+
+
+def _git_bytes(*args: str, stdin: str | None = None) -> bytes:
     try:
         res = subprocess.run(  # noqa: S603  # why: fixed argv; ranges and remotes are validated
             [*_GIT, *args],
@@ -201,8 +207,7 @@ def _git(*args: str, stdin: str | None = None) -> str:
         raise GitFailed(
             f"git {args[0]} failed (rc={res.returncode}): {msg[-1] if msg else ''}"
         )
-    # why: replace — a non-UTF-8 byte cannot hide an ASCII term or path around it.
-    return res.stdout.decode("utf-8", "replace")
+    return res.stdout
 
 
 def _diff_lines(diff: str) -> Iterable[tuple[str, int, str]]:
@@ -274,17 +279,41 @@ def _commit_texts(sha: str) -> Iterable[tuple[str, str, str]]:
         yield path, str(n), line
 
 
+def _is_text(data: bytes) -> bool:
+    """UTF-8 with no NUL anywhere. Decided here, so no attribute or git heuristic can say so."""
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return b"\0" not in data
+
+
 def _binary_paths(sha: str) -> Iterable[str]:
-    """Paths of the files git counts as binary that a commit adds or changes."""
-    # numstat prints "-\t-\t<path>" for a binary file; d = a deletion publishes nothing new
-    stats = _git(
-        "show", "-z", "--numstat", "--no-renames", "--diff-filter=d", "--format=",
-        "--diff-merges=first-parent", sha,
-    )  # fmt: skip
-    for rec in filter(None, stats.split("\0")):
-        added, _, rest = rec.partition("\t")
-        if added == "-":
-            yield rest.partition("\t")[2]
+    """Paths of the files a commit adds or changes whose new content is not text."""
+    # --raw -z: ":<old mode> <new mode> <old oid> <new oid> <status>\0<path>\0" per file;
+    # d = a deletion publishes nothing new
+    raw = _git(
+        "show", "-z", "--raw", "--no-abbrev", "--no-renames", "--diff-filter=d",
+        "--format=", "--diff-merges=first-parent", sha,
+    ).split("\0")  # fmt: skip
+    blobs = [
+        (meta.split()[3], path)
+        for meta, path in zip(raw[0::2], raw[1::2], strict=False)
+        if meta.startswith(":") and meta.split()[1] != "160000"  # gitlink: no blob here
+    ]
+    if not blobs:
+        return
+    out = _git_bytes("cat-file", "--batch", stdin="".join(f"{o}\n" for o, _ in blobs))
+    pos = 0
+    for _, path in blobs:
+        nl = out.index(b"\n", pos)
+        head = out[pos:nl].split()  # "<oid> blob <size>", or "<oid> missing"
+        if len(head) != 3 or head[1] != b"blob":
+            raise GitFailed(f"cat-file: no blob for {path} ({head[-1].decode()})")
+        size = int(head[2])
+        if not _is_text(out[nl + 1 : nl + 1 + size]):
+            yield path
+        pos = nl + 1 + size + 1  # content, then one LF
 
 
 def _commit_hits(

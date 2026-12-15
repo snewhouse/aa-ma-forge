@@ -90,8 +90,8 @@ Notes file rules (it becomes the PR body's "Reviewer notes"):
 sdm.sh ship --notes <dir>/notes.md
 ```
 
-`ship` scans every commit it would push for private terms, home paths and e-mails (a hit or a
-failed scan ABORTs; nothing pushed), pushes the branch, creates the PR or updates its body,
+`ship` scans every commit it would push, and the PR body, for private terms, home paths and
+e-mails (a hit or failed scan ABORTs; nothing pushed), then pushes, creates or updates the PR
 and waits for CI. With an active AA-MA plan, prefix `AA_MA_PLAN_DIR=.claude/dev/active/<task>`
 for a "Plan context" line. It prints `PR_NUM=<n>`, `PR_URL=<url>` and finally
 `CI_STATE=green|failed|timeout`.

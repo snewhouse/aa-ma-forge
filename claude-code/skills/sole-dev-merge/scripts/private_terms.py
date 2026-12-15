@@ -11,23 +11,31 @@ Two layers, because the forge is a public repo:
   matched case-insensitively as substrings, so multi-word and hyphenated names count.
   When the list is absent (CI), the layer is skipped: one stderr line says so and the
   CLI summary reads ``private=skipped``, so a skip is never mistaken for a clean scan.
-  An unreadable list fails closed (``TermsUnreadable``; CLI exit 2).
+  An unreadable list, or one with no terms, fails closed (``TermsUnreadable``; exit 2).
 
-Two CLI modes; stdlib only, so ``sdm.sh`` can run it with ``python3 -I`` in any repo:
+Three CLI modes; stdlib only, so ``sdm.sh`` can run it with ``python3 -I`` in any repo.
+``--no-private`` skips the private layer in each (the caller says so); the public layer
+always runs.
 
-* ``private_terms.py [--nickname] PATH...`` scans files and directories and prints one
-  ``path:line: kind: term`` line per hit (private terms as ``<private>``), then
-  ``hits=N private=active|skipped``.
-* ``private_terms.py --range BASE..HEAD [--no-private]`` scans what a push of that range
-  publishes: every added line of every commit's diff (merges against their first parent),
-  every file name a commit touches and every commit message. Lines already on BASE are
-  never read. It prints ``<commit> <path>:<line>: <kind>`` per hit, with any private term
-  in the path masked, then ``hits=N commits=M private=active|skipped``. A file-name hit
-  has line ``name``; a message hit has path ``(message)``. ``--no-private`` skips the
-  private layer (the caller says so); the public layer always runs.
-* ``private_terms.py --unpushed REMOTE [--no-private]`` does the same for every commit HEAD
-  reaches that no ref of REMOTE holds (``git rev-list HEAD --not --remotes=REMOTE``): what
-  a push can publish, even when the caller's base is a local branch.
+* ``private_terms.py [--nickname] [--no-private] PATH...`` scans files and directories
+  and prints one ``path:line: kind: term`` line per hit (private terms as ``<private>``),
+  then ``hits=N private=active|skipped``. ``sdm.sh ship`` runs it on the PR body.
+* ``private_terms.py --unpushed REMOTE [--no-private]`` is what ``sdm.sh ship`` runs
+  before ``git push``: every commit HEAD reaches minus those REMOTE itself advertises
+  (``git ls-remote``; local tracking refs prove nothing, they can be stale or belong to
+  the remote's previous URL). An unreachable remote is a git failure (exit 2).
+* ``private_terms.py --range BASE..HEAD [--no-private]`` does the same for a fixed range,
+  for tests and ad hoc use.
+
+For each commit the range modes read every added line of its diff as text (merges against
+their first parent; binary and ``-diff`` files included, NULs dropped so UTF-16 text
+matches), every file name it touches, its message, and, with the private layer only, its
+author and committer (every address would match the e-mail rule). An added Git LFS
+pointer is a hit of kind ``lfs``: the content behind it is uploaded but cannot be read.
+Lines already on the base are never read. Each hit prints as
+``<commit> <path>:<line>: <kind>`` with any private term in the path masked; a file-name
+hit has line ``name``, and messages and identities have paths ``(message)`` and
+``(identity)``. Then ``hits=N commits=M private=active|skipped``.
 
 Exit 0 clean, 1 on any hit, 2 on a usage error, a missing path, a git failure or an
 unreadable terms list.
@@ -61,6 +69,10 @@ _NICKNAME_RE = re.compile(r"\bSte(?:'s)?\b")
 # A diff hunk header: the new file's first line number is group 1.
 _HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 _SHA_SHOWN = 12  # hex digits of a commit id in a hit line
+_NEW_FILE_HDR = "+++ b/"  # a diff header naming the file after the change
+_LFS_POINTER = "version https://git-lfs.github.com/spec/"  # line 1 of an LFS pointer
+# A remote name, never an option or a URL: no leading '-', no ':' or '/'.
+_REMOTE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 # why: git from PATH, as sdm.sh itself runs it; quotePath off keeps names readable
 _GIT = ("git", "-c", "core.quotePath=false")
 _GIT_TIMEOUT_S = 120  # one git call; a stalled git must fail the scan, not hang ship
@@ -71,7 +83,7 @@ class TermsUnreadable(Exception):
 
 
 class GitFailed(Exception):
-    """A git call for --range failed; the scan cannot vouch for the range."""
+    """A git call for --range or --unpushed failed; the scan cannot vouch for the commits."""
 
 
 @dataclass(frozen=True)
@@ -111,7 +123,12 @@ def _load_terms() -> list[str] | None:
             f"private-terms: {path} unreadable ({exc.__class__.__name__})"
         ) from exc
     stripped = (t.strip() for t in lines)
-    return [t.lower() for t in stripped if t and not t.startswith("#")]
+    terms = [t.lower() for t in stripped if t and not t.startswith("#")]
+    if not terms:
+        # why: an empty or truncated list would report private=active with nothing to
+        # match; opting out is explicit (SDM_PRIVATE_TERMS=none / --no-private).
+        raise TermsUnreadable(f"private-terms: {path} has no terms")
+    return terms
 
 
 def _line_hits(
@@ -160,13 +177,14 @@ def _scan(paths: list[Path], terms: list[str] | None, *, nickname: bool) -> list
     return hits
 
 
-# --- --range: what a push would publish -------------------------------------------
+# --- --range / --unpushed: what a push would publish -----------------------------
 
 
-def _git(*args: str) -> str:
+def _git(*args: str, stdin: str | None = None) -> str:
     try:
-        res = subprocess.run(  # noqa: S603  # why: fixed argv; the range is validated
+        res = subprocess.run(  # noqa: S603  # why: fixed argv; ranges and remotes are validated
             [*_GIT, *args],
+            input=None if stdin is None else stdin.encode(),
             capture_output=True,
             check=False,
             timeout=_GIT_TIMEOUT_S,
@@ -195,8 +213,8 @@ def _diff_lines(diff: str) -> Iterable[tuple[str, int, str]]:
             path = raw.split(" b/", 1)[-1]  # replaced by the +++ line when there is one
             continue
         if in_header:
-            if raw.startswith("+++ b/"):
-                path = raw[6:]
+            if raw.startswith(_NEW_FILE_HDR):
+                path = raw[len(_NEW_FILE_HDR) :]
             m = _HUNK_RE.match(raw)
             if m:
                 in_header, n = False, int(m.group(1))
@@ -217,19 +235,46 @@ def _mask(text: str, terms: Iterable[str]) -> str:
     return text
 
 
+def _unpushed(remote: str) -> list[str]:
+    """rev-list arguments for every commit HEAD reaches that ``remote`` does not advertise."""
+    advertised = {ln.split("\t", 1)[0] for ln in _git("ls-remote", remote).splitlines()}
+    advertised.discard("")
+    # why: only objects we have can be excluded; a remote sha we lack is not an ancestor.
+    checked = _git(
+        "cat-file", "--batch-check", stdin="\n".join(sorted(advertised)) + "\n"
+    )
+    present = [
+        ln.split(" ", 1)[0]
+        for ln in checked.splitlines()
+        if not ln.endswith(" missing")
+    ]
+    return ["HEAD", "--not", *present]
+
+
 def scan_range(revs: list[str], terms: list[str] | None) -> tuple[list[str], int]:
     """Return ``(hit lines, commit count)`` for every commit ``git rev-list revs`` names."""
-    commits = _git("rev-list", "--reverse", *revs, "--").split()
+    # why: --stdin — a remote can advertise more refs than an argv holds
+    commits = _git(
+        "rev-list", "--reverse", "--stdin", stdin="\n".join(revs) + "\n"
+    ).split()
     tl = terms or []
     out: list[str] = []
     for sha in commits:
         short = sha[:_SHA_SHOWN]
 
         def add(path: str, where: str, line: str, _short: str = short) -> None:
-            for kind, _ in _line_hits(line, tl, nickname=False):
+            text = line.replace(
+                "\0", ""
+            )  # why: UTF-16 text matches once its NULs are gone
+            for kind, _ in _line_hits(text, tl, nickname=False):
                 out.append(f"{_short} {_mask(path, tl)}:{where}: {kind}")
 
-        for n, line in enumerate(_git("log", "-1", "--format=%B", sha).splitlines(), 1):
+        ident, _, msg = _git(
+            "log", "-1", "--format=%an <%ae> %cn <%ce>%x1e%B", sha
+        ).partition("\x1e")
+        if any(t in ident.lower() for t in tl):  # private layer only: see module doc
+            out.append(f"{short} (identity):1: private")
+        for n, line in enumerate(msg.splitlines(), 1):
             add("(message)", str(n), line)
         names = _git(
             "show", "-z", "--name-only", "--format=", "--diff-merges=first-parent", sha
@@ -237,10 +282,13 @@ def scan_range(revs: list[str], terms: list[str] | None) -> tuple[list[str], int
         for name in filter(None, names.split("\0")):
             add(name, "name", name)
         diff = _git(
-            "show", "--format=", "--patch", "--no-color", "--no-ext-diff", "--no-textconv",
-            "--src-prefix=a/", "--dst-prefix=b/", "--diff-merges=first-parent", sha,
+            "show", "--format=", "--patch", "--text", "--no-color", "--no-ext-diff",
+            "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
+            "--diff-merges=first-parent", sha,
         )  # fmt: skip
         for path, n, line in _diff_lines(diff):
+            if n == 1 and line.startswith(_LFS_POINTER):
+                out.append(f"{short} {_mask(path, tl)}:1: lfs")
             add(path, str(n), line)
     return out, len(commits)
 
@@ -253,20 +301,20 @@ def _valid_range(rng: str) -> bool:
     )
 
 
-def _revs(mode: str, arg: str) -> list[str] | None:
-    """rev-list arguments for ``--range BASE..HEAD`` or ``--unpushed REMOTE``; None if invalid."""
-    if mode == "--range":
-        return [arg] if _valid_range(arg) else None
-    # Everything HEAD reaches that no ref of REMOTE holds: exactly what a push can publish.
-    ok = re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", arg)
-    return ["HEAD", "--not", f"--remotes={arg}"] if ok else None
+def _summary(hits: int, terms: list[str] | None, commits: int | None = None) -> str:
+    """The last stdout line; ``sdm.sh`` parses ``hits=``, ``commits=`` and ``private=``."""
+    counted = "" if commits is None else f" commits={commits}"
+    return f"hits={hits}{counted} private={'skipped' if terms is None else 'active'}"
 
 
 def _main_range(argv: list[str]) -> int:
     no_private = "--no-private" in argv
     rest = [a for a in argv if a != "--no-private"]
-    revs = _revs(rest[0], rest[1]) if len(rest) == 2 else None
-    if revs is None:
+    mode, arg = (rest + ["", ""])[:2]
+    valid = len(rest) == 2 and (
+        _valid_range(arg) if mode == "--range" else bool(_REMOTE_RE.fullmatch(arg))
+    )
+    if not valid:
         print(
             "private-terms: usage: private_terms.py (--range BASE..HEAD | --unpushed REMOTE) [--no-private]",
             file=sys.stderr,
@@ -274,6 +322,7 @@ def _main_range(argv: list[str]) -> int:
         return 2
     try:
         terms = None if no_private else _load_terms()
+        revs = [arg] if mode == "--range" else _unpushed(arg)
         hits, commits = scan_range(revs, terms)
     except (TermsUnreadable, GitFailed) as exc:
         msg = str(exc)
@@ -284,9 +333,7 @@ def _main_range(argv: list[str]) -> int:
         return 2
     for h in hits:
         print(h)
-    print(
-        f"hits={len(hits)} commits={commits} private={'skipped' if terms is None else 'active'}"
-    )
+    print(_summary(len(hits), terms, commits))
     return 1 if hits else 0
 
 
@@ -295,10 +342,11 @@ def main(argv: list[str]) -> int:
     if argv[:1] in (["--range"], ["--unpushed"]):
         return _main_range(argv)
     nick = "--nickname" in argv
-    paths = [Path(a) for a in argv if a != "--nickname"]
+    no_private = "--no-private" in argv
+    paths = [Path(a) for a in argv if a not in ("--nickname", "--no-private")]
     if not paths:
         print(
-            "usage: private_terms.py [--nickname] PATH... | --range BASE..HEAD | --unpushed REMOTE",
+            "usage: private_terms.py [--nickname] [--no-private] PATH... | --range BASE..HEAD | --unpushed REMOTE",
             file=sys.stderr,
         )
         return 2
@@ -310,7 +358,7 @@ def main(argv: list[str]) -> int:
         )
         return 2
     try:
-        terms = _load_terms()
+        terms = None if no_private else _load_terms()
     except TermsUnreadable as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -318,7 +366,7 @@ def main(argv: list[str]) -> int:
     for h in hits:
         # why: Hit.shown masks a private term, so CI logs cannot leak it.
         print(f"{h.path}:{h.line}: {h.kind}: {h.shown}")
-    print(f"hits={len(hits)} private={'skipped' if terms is None else 'active'}")
+    print(_summary(len(hits), terms))
     return 1 if hits else 0
 
 

@@ -23,16 +23,9 @@ sys.modules.setdefault(
 )  # why: dataclasses resolve the module by name
 _spec.loader.exec_module(_mod)
 
-DEFAULT_TERMS = _mod.DEFAULT_TERMS
-Hit = _mod.Hit
-TermsUnreadable = _mod.TermsUnreadable
-GitFailed = _mod.GitFailed
+# Only what the existing tests import; new tests run the script itself.
 scan = _mod.scan
-scan_range = _mod.scan_range
 main = _mod.main
-_HOME_RE = _mod._HOME_RE
-_SKIP_DIRS = _mod._SKIP_DIRS
-_EMAIL_RE = _mod._EMAIL_RE
 
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv[1:]))

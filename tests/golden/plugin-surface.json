@@ -511,6 +511,12 @@
    "src": "skill:aa-ma-execution"
   },
   {
+   "dst": "skill:session-handover",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:aa-ma-execution"
+  },
+  {
    "dst": "skill:system-mapping",
    "kind": "skill",
    "ref_class": "ON_DISK",
@@ -1082,6 +1088,12 @@
   },
   {
    "dst": "skill:dispatching-parallel-agents",
+   "kind": "skill",
+   "ref_class": "ON_DISK",
+   "src": "skill:ops-mode"
+  },
+  {
+   "dst": "skill:extract-lessons",
    "kind": "skill",
    "ref_class": "ON_DISK",
    "src": "skill:ops-mode"

@@ -8,6 +8,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `/rigor` and `/double-check` skills, promoted from the maintainer's own `~/.claude` (ADR-0030). `/rigor [task]` applies the house rules for careful execution; `/double-check` runs an evidence-led review before a task is called done and writes a timestamped report. double-check is an Adaptation of a community command's idea, with no text copied (see `docs/ATTRIBUTION.md`). `/ops-mode` lists `/rigor` in its Quick Commands.
+- `/session-handover` and `/extract-lessons` skills, promoted from the maintainer's own `~/.claude` (ADR-0030). `/session-handover` writes, resumes or archives a handover doc and re-runs its evidence on resume; `/extract-lessons` (formerly a local command) finds the project lessons file in any of its layouts (`docs/lessons.md`, `.claude/docs/lessons.md` or a single `.claude/docs/lessons-*.md`), asks rather than skipping when it is missing or ambiguous, writes approved lessons in the target file's own format with the next free ID, and no longer writes a staging file.
 
 ## v0.20.0 (2026-12-14)
 

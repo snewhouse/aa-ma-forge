@@ -230,6 +230,8 @@ Each is a skill in `claude-code/skills/<name>/` (ADR-0020); type `/name` to run 
 - `/aa-ma-share` — Publish a plan, ADR or spec page as a private Artifact link — mermaid Architecture Views render natively; allowlisted paths only (never context-log/provenance/reference/tasks) — see [ADR-0010](docs/adr/0010-architecture-views-and-render.md)
 - `/rigor` — House rules for careful execution: no assumptions, a baseline first, empirical checks, TDD, lessons applied, AA-MA kept in sync
 - `/double-check` — Evidence-led Socratic review before claiming done; writes a timestamped report
+- `/session-handover` — Write, resume or archive a handover doc so work continues in a fresh session
+- `/extract-lessons` — Turn the session's corrections and discoveries into approved lessons
 
 ### Skills
 
@@ -268,6 +270,8 @@ Skills are reusable procedures that plug into the planning and execution workflo
 | `bash-defensive-patterns` | Defensive Bash patterns (derived from wshobson/agents @ 5d65aa1, MIT) |
 | `rigor` | House rules for careful execution, typed as `/rigor [task]` (promoted — ADR-0030) |
 | `double-check` | Evidence-led review before claiming done, with a timestamped report (concept adapted — ADR-0030) |
+| `session-handover` | Handover docs for picking work up in a fresh session (promoted — ADR-0030) |
+| `extract-lessons` | Approved lessons written to the project and global lessons files (promoted — ADR-0030) |
 
 Start with the [quick reference](docs/spec/aa-ma-quick-reference.md) for a five-minute overview. The [team guide](docs/spec/aa-ma-team-guide.md) covers the full workflow in detail (originally written for internal use, so some model references may be dated). To see what the five files look like in practice, check [examples/aa-ma-team-guide/](examples/aa-ma-team-guide/).
 

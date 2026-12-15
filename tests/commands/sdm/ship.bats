@@ -803,3 +803,21 @@ commit_text() { echo "$1" > scan.txt; git add scan.txt; mkcommit "${2:-feat: sca
     [[ "${lines[0]}" == "ABORT: ship: private-terms scan: 1 hit(s) — "*"scan.txt:1: private" ]]
     assert_no_push
 }
+
+@test "new: origin's push URL differs from its fetch URL (pushurl) → ABORT, nothing pushed (security review)" {
+    git config remote.origin.pushurl https://github.com/test/other.git
+    ship
+    [ "$status" -eq 1 ]
+    [ "${lines[0]}" = "ABORT: ship: origin pushes to a different URL than it fetches from (pushurl or pushInsteadOf); the private-terms scan cannot tell what the push publishes; nothing pushed" ]
+    [[ "$output" != *other.git* ]]
+    assert_no_push
+    [ "$(gh_calls 'pr')" -eq 0 ]
+}
+
+@test "new: a pushInsteadOf rewrite of origin → ABORT, nothing pushed (security review)" {
+    export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_1="url.$BATS_TEST_TMPDIR/elsewhere/.pushInsteadOf" GIT_CONFIG_VALUE_1="https://github.com/"
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: origin pushes to a different URL than it fetches from"* ]]
+    assert_no_push
+}

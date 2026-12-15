@@ -424,12 +424,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: AFK — auto-dispatched. RED committed alone: bats 14/14 fail (scripts and SKILL.md absent); pytest 18 fail (ADOPTED 11, USER_INVOKED commit-and-push, EXPECTED 4 / docstring Four, commit-and-push/git-status-smart/please-proceed/aa-ma-execution checks). Fixture e-mail built at runtime (L-085); private-terms scan 0 hits.
 
 ### Sub-step 6.3: Build commit-and-push (scripts + SKILL.md)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 6.2
 - Acceptance Criteria:
   - bats, frontmatter and invocation-list tests pass; shellcheck clean
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. commit-and-push built: scripts from prototype f453c929 (detect-checks.sh, branch-info.sh) + SKILL.md (merges commit-and-push, pre-commit-quick, pre-commit-full via --quick/--full; first-kind rule; stage by name; only push git push -u origin HEAD; footer helper skill-relative then ~/.claude with [[ -r ]], fail closed; no skip footers; names /git-status-smart). bats 14/14; invocation-list, frontmatter, prompt-size and commit-and-push pytest 258 passed; shellcheck clean. /git-status-smart dangles until 6.4.
 
 ### Sub-step 6.4: Port git-status-smart; slim please-proceed; fix aa-ma-execution:33
 - Status: PENDING

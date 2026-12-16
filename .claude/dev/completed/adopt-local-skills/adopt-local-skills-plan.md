@@ -1,3 +1,8 @@
+<!-- ARCHIVED: 2026-12-16 11:32 -->
+<!-- Plan: adopt-local-skills - COMPLETE -->
+<!-- Total Milestones: 8 (M0-M7, all COMPLETE) | Duration: 2026-12-14 to 2026-12-16 -->
+<!-- Release: v0.21.0 (annotated tag -> commit 9a539f39) on origin -->
+
 # adopt-local-skills Plan
 
 **Objective:** Promote 11 user-authored skills from 14 local sources (6 skills and 8 commands in `~/.claude/`) into aa-ma-forge, genericised for a public repo. Every merge must leave zero dangling plugin-surface references, add no orphan skill, and lose no live behaviour.

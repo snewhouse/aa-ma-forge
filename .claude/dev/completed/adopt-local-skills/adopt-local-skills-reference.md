@@ -1,3 +1,8 @@
+<!-- ARCHIVED: 2026-12-16 11:32 -->
+<!-- Plan: adopt-local-skills - COMPLETE -->
+<!-- Total Milestones: 8 (M0-M7, all COMPLETE) | Duration: 2026-12-14 to 2026-12-16 -->
+<!-- Release: v0.21.0 (annotated tag -> commit 9a539f39) on origin -->
+
 # adopt-local-skills Reference
 
 _Immutable facts. Load first. Last Updated: 2026-12-14._

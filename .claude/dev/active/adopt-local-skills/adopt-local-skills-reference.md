@@ -75,6 +75,7 @@ Progression of skills / slash entry points: 40/13 → M1 42/15 → M2 44/17 → 
    - Ste runs, from `$P`: `! claude -p --setting-sources project --strict-mcp-config "For every skill available to you, print its name, a tab, then its description verbatim, one per line." < /dev/null`. A nested `claude -p` is denied in-session.
    - Pass: each `<name>` is listed with its own description, and `zz-control` (if listed) shows the marker comment as its description, proving its frontmatter was not parsed.
 3. Provenance: `PROBE M<n> readlink=<ok|fail> listed=<names> descriptions=<ok|fail> control=<unparsed|parsed>`.
+4. A skill with `disable-model-invocation: true` is left out of the model's list by design, so step 2 cannot list it. Probe it on a copy whose only change is that flag set to `false` (check with `diff`), and record it as `flagged=<name>:ok`, not under `listed=` (added in M7 after the PR #120 review).
 
 ## Lessons format (G3)
 - Forge `docs/lessons.md`: `## L-NNN (YYYY-MM-DD) — title`, then **Pattern:** / **Rule:**, newest first (latest L-084).

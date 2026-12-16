@@ -154,7 +154,7 @@ The bash is in `references/detection-procedure.md`, Step 7.
 **Detection:**
 The bash is in `references/detection-procedure.md`, Step 8.
 
-**Severity:** WARNING when advisory, CRITICAL when blocking (in `/commit-and-push --full` and release workflows).
+**Severity:** WARNING when advisory, CRITICAL when blocking (in release workflows).
 
 **Auto-Fix:** Not auto-fixable. Report stale files and suggest sync.
 
@@ -178,7 +178,7 @@ The bash is in `references/detection-procedure.md`, Step 8.
 |--------|:------:|:------:|:------:|:------:|:------:|:------:|:------:|:-----:|
 | `/git-status-smart` (signals only, points to `/doc-sync`) | Report | Report | Skip | Skip | Skip | Report | Skip | Report |
 | `/commit-and-push --quick` | Skip | Skip | Skip | Skip | Skip | Skip | Skip | Skip |
-| `/commit-and-push --full` (quick mode) | **Block** | **Block** | Skip | Skip | Skip | Skip | Skip | **Block** |
+| `/commit-and-push --full` (quick mode) | **Block** | **Block** | Skip | Skip | Skip | Skip | Skip | Skip |
 | The project's release script | **Block** | **Block** | **Block** | **Block** | **Block** | **Block** | **Block** | **Block** |
 | `/doc-sync` | Report | Report | Report | Report | Report | Report | Report | Report |
 | `/doc-sync --fix` | Fix | Report | Report | Report | Report | Report | Fix | Report |
@@ -201,8 +201,8 @@ skip-doc-check: [reason]
 
 **Rules for skip overrides:**
 1. The reason MUST be non-empty. Blank reasons are rejected.
-2. The skip is logged to the commit message body as: `Doc-Check-Skip: [reason]`
-3. Skips are allowed in commit workflows. `/commit-and-push` does not write the footer: the user's go-ahead is enough, and nothing is added to the message.
+2. A caller that records skips writes `Doc-Check-Skip: [reason]` to the commit message body. `/commit-and-push` records none: the user's go-ahead is enough, and nothing is added to the message.
+3. Skips are allowed in commit workflows.
 4. Skips are NOT allowed in the project's release script (a release must have clean docs).
 5. If the same check is skipped 3+ times across commits, flag it as a systemic issue.
 

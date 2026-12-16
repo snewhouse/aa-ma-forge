@@ -94,7 +94,7 @@ Each is a skill under `claude-code/skills/<name>/` (ADR-0020), counted in Skills
 | `/session-handover` | Write, resume or archive a handover doc so work continues in a fresh session; evidence is re-run on resume |
 | `/extract-lessons` | Draft lessons from the session and, once approved, write them in the target file's own format with the next free ID |
 | `/doc-sync` | Report documentation drift through `Skill(doc-drift-detection)`; `--fix` repairs version strings and `.env.example` after approval, never stubs the CHANGELOG |
-| `/commit-and-push` | `[--quick\|--full]`: run the repo's detected checks (first kind only), stage files by name, commit with the footer from `aa-ma-footer.sh` (fails closed without it), `git push -u origin HEAD`; asks before pushing the default branch. User-invoked |
+| `/commit-and-push` | `[--quick\|--full]`: stage files by name, then run the repo's detected checks on them (first kind only, shown and confirmed first), commit with the footer from `aa-ma-footer.sh` (fails closed without it), `git push -u origin HEAD`; asks before pushing the default branch or an unknown one. User-invoked |
 | `/git-status-smart` | Read-only: changed files by type and risk, documentation signals, and the commit workflow to run next |
 | `/please-proceed` | Continue ad-hoc work under the house rules; tracked work goes to the AA-MA execution skills; each phase ends with tests and `/commit-and-push` |
 
@@ -139,7 +139,7 @@ Each is a skill under `claude-code/skills/<name>/` (ADR-0020), counted in Skills
 | `env-var-drift` | Keeps `.env.example` in step with the env vars Python code reads, each check cited by EVD ID (promoted — ADR-0030) |
 | `doc-drift-detection` | Detects documentation drift (version strings, CHANGELOG, README, CLAUDE.md, ADR index, hardcoded counts, AA-MA sync) in quick/standard/full modes; detection only, with a tested tier-1 driver (promoted — ADR-0030) |
 | `doc-sync` | `/doc-sync [--quick] [--fix] [--aa-ma]`: one drift report; `--fix` applies the mechanical fixes after approval and stages only what it changed (promoted — ADR-0030) |
-| `commit-and-push` | `scripts/detect-checks.sh` (make → pre-commit → uv → npm/pnpm/yarn; exit 0/2/3) and `scripts/branch-info.sh` (default branch, push hosts); merges the local commit-and-push, pre-commit-quick and pre-commit-full commands (promoted — ADR-0030) |
+| `commit-and-push` | `scripts/detect-checks.sh` (the repo's own checks; order and exit codes in its header) and `scripts/branch-info.sh` (default branch, push hosts); merges the local commit-and-push, pre-commit-quick and pre-commit-full commands (promoted — ADR-0030) |
 | `git-status-smart` | Read-only change summary by type and risk, with the next commit workflow (promoted — ADR-0030) |
 | `please-proceed` | Execution loop and completion protocol for ad-hoc work; replaces the please_proceed command (promoted — ADR-0030) |
 

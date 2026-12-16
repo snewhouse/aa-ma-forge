@@ -2,8 +2,9 @@
 #
 # branch-info.sh — is HEAD on the default branch, and where does origin push?
 #
-# Prints one line: "default=<yes|no>\thost=<github|gitlab|unknown>[,<host>…]".
-# The default branch is origin/HEAD's target, else main, else master.
+# Prints one line: "default=<yes|no|unknown>\thost=<github|gitlab|unknown>[,<host>…]".
+# The default branch is origin/HEAD's target, else main, else master; with none of
+# those it is unknown, and the caller must treat the push as one to the default branch.
 # Hosts come from origin's push URLs in order, deduplicated, so a GitLab origin
 # that also pushes to a GitHub mirror reports "gitlab,github". It only reports:
 # the caller decides what to do (it never refuses a commit).
@@ -28,7 +29,8 @@ if [[ -z "$default" ]]; then
   done
 fi
 on_default=no
-[[ -n "$current" && "$current" == "$default" ]] && on_default=yes
+if [[ -z "$default" ]]; then on_default=unknown
+elif [[ -n "$current" && "$current" == "$default" ]]; then on_default=yes; fi
 
 hosts=()
 while IFS= read -r url; do

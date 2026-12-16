@@ -458,7 +458,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 7: M6 live + minor release
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 6
 - Gate: HARD
 - Audit-Profile: infra
@@ -475,12 +475,12 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - CRITICAL_PATH_REVIEW and GATE APPROVAL entries written
 
 ### Sub-step 7.0: M6 go-live; retire commit commands; patch local callers
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - PROBE M6 line; grep empty
-- Result Log:
+- Result Log: Mode: HITL — Ste chose Proceed. 5 command files md5-matched reference.md (3 patched, 2 original), backed up to ~/.claude/backups/adopt-local-skills-m7-step70-20261216T100641/, deleted. 12 caller lines patched in commands/{commit-local,release-prep,release-prep-fast}.md, skills/doc-auto-render/SKILL.md, docs/lessons.md. Criterion grep empty (hooks/cache generated snapshots excluded, as 6.0). PROBE M6 run by Ste: git-status-smart, please-proceed listed with own descriptions, control unparsed; commit-and-push hidden by disable-model-invocation, listed in a second probe with only that flag flipped.
 
 ### Sub-step 7.1: Merge the m6 branch
 - Status: PENDING

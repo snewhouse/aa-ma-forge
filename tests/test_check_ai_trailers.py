@@ -93,3 +93,31 @@ def test_missing_argument_is_a_usage_error(tmp_path: Path) -> None:
         text=True,
     )
     assert out.returncode == 2
+
+
+def test_merge_commit_with_trailer_fails(tmp_path: Path) -> None:
+    # A cloud-session merge commit carried the trailer (527781e3); merges are checked too.
+    repo = _repo(tmp_path)
+    _git(repo, "switch", "-q", "-c", "side")
+    _commit(repo, "docs: side")
+    _git(repo, "switch", "-q", "main")
+    _commit(repo, "docs: main")
+    _git(
+        repo,
+        "merge",
+        "-q",
+        "--no-ff",
+        "side",
+        "-m",
+        f"Merge branch 'side'\n\n{AI_TRAILER}",
+    )
+    out = _check(repo, "HEAD~1..HEAD")
+    assert out.returncode == 1
+    assert "Merge branch 'side'" in out.stdout
+
+
+def test_dash_range_is_never_a_git_option(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    out = _check(repo, f"--output={tmp_path / 'x'}")
+    assert out.returncode == 2
+    assert not (tmp_path / "x").exists()

@@ -402,6 +402,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Impact-Explained: packages/codemem-mcp/src/codemem/draw/surface_allowlist.py — unchanged by design: gstack review/document-release are not named by shipped text, so nothing is allowlisted (criterion: only if referenced)
 - Impact-Explained: claude-code/skills/doc-drift-detection/references/detection-procedure.md — checked: it names no commit workflow or retired command, so no restore was needed
 - Impact-Explained: claude-code/skills/doc-drift-detection/scripts/analyze-skip-history.sh — checked: it parses Doc-Check-Skip footers only; the commit-workflow change does not touch it
+- Impact-Explained: tests/test_doc_counts.py — §6.8 W8 guard (Ste chose drift guards): README's slash list must equal the foundations slash table
 - Impact-Explained: claude-code/skills/doc-drift-detection/tests/test_tier1.sh — checked: it drives Tier 1 only, whose behaviour M6 did not change
 
 ### Sub-step 6.0: M5 go-live; retire doc commands; patch local callers

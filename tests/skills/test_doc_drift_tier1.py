@@ -228,6 +228,16 @@ def test_tier2_is_quiet_with_an_empty_heading_and_no_notable_commits(
     assert "CHANGELOG Behind" not in out.stdout
 
 
+def test_tier2_counts_only_dash_entries_like_release_sh(tmp_path: Path) -> None:
+    # release.sh accepts only "- " bullets; "* " alone would pass Tier 2 but block the release.
+    repo = _tagged_repo(
+        tmp_path, "# Changelog\n\n## Unreleased\n* a thing\n\n## 0.1.0\n- first\n"
+    )
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "feat: add a thing")
+    out = _run_steps(repo, *_step_blocks(3))
+    assert "[WARNING] Tier 2: CHANGELOG Behind" in out.stdout
+
+
 def test_tier2_sees_a_breaking_change_footer(tmp_path: Path) -> None:
     repo = _tagged_repo(tmp_path, "# Changelog\n\n## Unreleased\n- a thing\n")
     _git(

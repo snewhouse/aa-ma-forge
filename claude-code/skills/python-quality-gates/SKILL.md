@@ -32,7 +32,7 @@ Documentation drift is checked by `/commit-and-push --full` (it blocks on CRITIC
 4. Did I add, remove or rename an env var? → `.env.example` must match the code: `Skill(env-var-drift)`
 
 **Where it runs:**
-- `/commit-and-push --full` — blocks on stale versions, breaking changes without a CHANGELOG entry and stale AA-MA files;
+- `/commit-and-push --full` — blocks on stale version strings and breaking changes without a CHANGELOG entry (quick mode, Tier 1-2);
 - `/git-status-smart` — points to `/doc-sync` when it sees drift signals;
 - `/doc-sync` — reports everything; a project's own release script may run it as a gate.
 

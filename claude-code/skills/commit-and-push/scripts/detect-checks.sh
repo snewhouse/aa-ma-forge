@@ -36,6 +36,7 @@ found=0
 emit() { printf '%s\t%s\n' "$1" "$2"; found=1; }
 
 # Targets wanted per mode; the first existing name in each group wins.
+# Extend these lists (and js_groups below) for repos that name their targets differently.
 quick_groups=("format" "lint-fix lint")
 full_groups=("typecheck" "security" "test-unit test")
 groups=("${quick_groups[@]}")
@@ -58,7 +59,7 @@ fi
 
 # 3. pyproject.toml: ruff and pytest only when the project names them
 if [[ -f pyproject.toml ]]; then
-  run=python; [[ -f uv.lock ]] && run="uv run"
+  run="python -m"; [[ -f uv.lock ]] && run="uv run"  # -m: the installed tool, never a ./ruff file
   if grep -qE '(\[tool\.ruff|"ruff)' pyproject.toml; then
     emit uv "$run ruff format ."
     emit uv "$run ruff check --fix ."

@@ -111,7 +111,7 @@ def test_security_md_asset_lists_match_disk() -> None:
 def test_foundations_count_headings_match_disk() -> None:
     """docs/spec/claude-code-foundations.md `### Skills (N)` / `### Agents (N)` track disk.
 
-    SECURITY.md is covered by test_security_md_asset_lists_match_disk; CLAUDE.md is gitignored.
+    SECURITY.md is covered by test_security_md_asset_lists_match_disk; CLAUDE.md by test_doc_counts.py.
     """
     text = (REPO_ROOT / "docs" / "spec" / "claude-code-foundations.md").read_text(
         encoding="utf-8"

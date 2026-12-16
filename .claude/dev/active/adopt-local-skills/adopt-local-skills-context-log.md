@@ -193,3 +193,15 @@ Step 5.0 go-live done 2026-12-15. The installed skills point at ~/.local/share/c
 - Plan shown: v0.20.0 → v0.21.0; CHANGELOG '## Unreleased' → '## v0.21.0 (2026-12-16)'; README Current version line with that headline; tag v0.21.0; increment MINOR.
 - Unreleased notes reviewed: Added (M1 rigor/double-check, M2 session-handover/extract-lessons, M3 plan-authoring-standards/env-var-drift, M5 doc-drift-detection//doc-sync, M6 commit-and-push/git-status-smart/please-proceed), Changed (PR #118 sole-dev-merge model-invocable), Security (M4 private-terms scan).
 - Approved by: Ste (AskUserQuestion, 2026-12-16: "Approve — headline as dry-run"). The real run is a separate ask (it pushes main and the tag).
+
+## [2026-12-16] GATE APPROVAL: Milestone 7: M6 live + minor release
+- Gate: HARD
+- Approved by: Ste (AskUserQuestion, 2026-12-16)
+- Criteria verified: 4/5 checkable before approval (this approval completes the 5th)
+- Evidence: PROBE M6 (flagged=commit-and-push:ok); 5 commands retired after md5 match, grep empty; main fe6c9684 pytest 4097 + bats 1019/0; RELEASE DRY-RUN REVIEWED committed in 0ae06842 before the release commit 9a539f39; v0.21.0 annotated tag + published Release, main CI green; CRITICAL_PATH_REVIEW version-pipeline; DIAGRAM_VERIFIED phantom=0; TESTS_VERIFIED passed=4097; IMPACT_VERIFIED unexplained=0; §6.8 PASS_WITH_WARNINGS; double-check Partially verified (approval pending)
+- Accepted as is: advisory evals 30/31 (aa-ma-plan/artifact-names flaky, pre-existing); 7.1 heading left as "m6 branch" (explained); CHANGELOG has no Unreleased heading until the next change
+- Decision: APPROVED
+
+## [2026-12-16] Milestone 7 COMPLETE
+- Ste approved at the HARD gate. v0.21.0 released. All milestones M0–M7 of adopt-local-skills are COMPLETE.
+- Next: /archive-aa-ma adopt-local-skills (Ste's call).

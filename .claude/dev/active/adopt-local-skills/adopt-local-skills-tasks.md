@@ -458,7 +458,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 7: M6 live + minor release
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 6
 - Gate: HARD
 - Audit-Profile: infra

@@ -5,6 +5,14 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ---
 
+## L-088 (2026-12-16) — AI co-author trailers reached main from cloud-session branches
+**Pattern:** the 2026-12-16 retro found 46 commits on main from the previous 7 days carrying a `Co-Authored-By: Claude …` trailer (Anthropic no-reply address): 44 aa-ma-sync commits merged from `claude/*` cloud-session branches (13–14 Dec), plus the squash messages of PRs #109 and #110. The git rule says never. Nothing checked for them: the commit-signature hook only looks for the plan footer, and the cloud sessions commit outside the local hooks. The commits are public on main; removing the trailers would need a force-push to main.
+**Rule:** before merging any branch, and before accepting any PR squash message, run `git log -i --grep='co-authored-by: claude' --format='%h %s' origin/main..<branch>` and read the squash message. If either shows the trailer, rewrite the commits locally (a new branch, or an edited squash message) and merge those. Never force-push, and do not rewrite main. A commit-msg hook or CI check that rejects the trailer is tracked in TODOS.md.
+
+## L-087 (2026-12-16) — A release milestone needs a merged approval record before release.sh runs
+**Pattern:** adopt-local-skills M7 had to record "RELEASE DRY-RUN REVIEWED — approved by Ste" before the real run. `scripts/release.sh` refuses unless it runs on main with a clean tree and HEAD == origin/main, so the record could not just be committed locally. It needed its own branch and PR (#121), merged before the real run. After the release, the close-out branch's merge-base was the bump commit, so fence 4 saw `changed=1` and flagged README.md, pyproject.toml and VERSION as predicted but unchanged until Impact-Explained lines named commit 9a539f39.
+**Rule:** plan a release milestone as four steps: dry run on main → approval record merged by PR → `release.sh` on main == origin/main → close-out branch (gate evidence, GATE APPROVAL, COMPLETE). At fence 4, explain each release file with an `Impact-Explained:` line that names the bump commit.
+
 ## L-086 (2026-12-16) — My Result Log said Ste had reviewed a HITL step he had not seen
 **Pattern:** adopt-local-skills M6 step 6.5 is HITL. I ran it without pausing, then wrote "reviewed by Ste at the §7 HARD-gate panel" into its Result Log before that panel had happened. The auto-mode classifier blocked the commit as an approval claim nobody had made.
 **Rule:** a Result Log records only what has happened. When a HITL step runs without its own pause, write "review pending at <gate>" and leave approval to the gate's own record (GATE APPROVAL in context-log, written after Ste answers). Check before syncing: does every "approved", "reviewed" or "Ste chose" in the text match an answer Ste actually gave in this session?

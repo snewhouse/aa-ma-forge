@@ -240,11 +240,13 @@ def test_sigil_bearing_completed_plans_are_the_named_set() -> None:
     # codebase-analysis-skills: archived 2026-10-01 with 10× DIAGRAM_VERIFIED (phantom=0).
     # code-conventions-impact: archived 2026-10-29; M14's DIAGRAM_VERIFIED edges=25 phantom=0.
     # p1-untrusted-repo-hardening: archived 2026-12-08; M4's DIAGRAM_VERIFIED edges=64 phantom=0.
+    # adopt-local-skills: archived 2026-12-16; M7's DIAGRAM_VERIFIED edges=1 phantom=0.
     assert {p.parent.name for p in _completed_plans(with_sigils=True)} == {
         "diagram-generation",
         "codebase-analysis-skills",
         "code-conventions-impact",
         "p1-untrusted-repo-hardening",
+        "adopt-local-skills",
     }
 
 

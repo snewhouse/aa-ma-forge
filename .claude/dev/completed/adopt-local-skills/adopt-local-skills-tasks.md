@@ -1,3 +1,8 @@
+<!-- ARCHIVED: 2026-12-16 11:32 -->
+<!-- Plan: adopt-local-skills - COMPLETE -->
+<!-- Total Milestones: 8 (M0-M7, all COMPLETE) | Duration: 2026-12-14 to 2026-12-16 -->
+<!-- Release: v0.21.0 (annotated tag -> commit 9a539f39) on origin -->
+
 # adopt-local-skills Tasks (HTP)
 
 _Hierarchical Task Planning roadmap. The authority for every criterion is plan.md; this file tracks state. Sub-step N.0 makes the previous cluster live._

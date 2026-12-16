@@ -19,12 +19,13 @@ CC = ROOT / "claude-code"
 # Files scanned; those that must carry claims today are asserted per file, so a count line cannot vanish unnoticed.
 # Exact phrasing only: a widened match ("up to 5 parallel audit agents") reads a subset as the total.
 PLUGIN_DOCS = [
+    "CLAUDE.md",
     "README.md",
     "SECURITY.md",
     "docs/spec/claude-code-foundations.md",
     "docs/spec/aa-ma-quick-reference.md",
 ]
-PLUGIN_CARRIERS = {"SECURITY.md", "docs/spec/claude-code-foundations.md"}
+PLUGIN_CARRIERS = {"CLAUDE.md", "SECURITY.md", "docs/spec/claude-code-foundations.md"}
 CODEMEM_DOCS = [
     "SECURITY.md",
     "claude-code/codemem/README.md",

@@ -3,8 +3,8 @@
 # branch-info.sh — is HEAD on the default branch, and where does origin push?
 #
 # Prints one line: "default=<yes|no|unknown>\thost=<github|gitlab|unknown>[,<host>…]".
-# The default branch is origin/HEAD's target, else main, else master; with none of
-# those it is unknown, and the caller must treat the push as one to the default branch.
+# The default branch is origin/HEAD's target. Without one, main and master count as
+# default and any other branch is unknown: the caller treats it as possibly the default.
 # Hosts come from origin's push URLs in order, deduplicated, so a GitLab origin
 # that also pushes to a GitHub mirror reports "gitlab,github". It only reports:
 # the caller decides what to do (it never refuses a commit).
@@ -21,16 +21,19 @@ dir=${1:-.}
 git -C "$dir" rev-parse --git-dir >/dev/null || exit 2
 
 current=$(git -C "$dir" symbolic-ref --quiet --short HEAD || true)  # why: detached HEAD is not the default branch
-default=$(git -C "$dir" symbolic-ref --quiet --short refs/remotes/origin/HEAD || true)  # why: no remote HEAD falls back below
+default=$(git -C "$dir" symbolic-ref --quiet --short refs/remotes/origin/HEAD || true)  # why: no remote HEAD is handled below
 default=${default#origin/}
-if [[ -z "$default" ]]; then
-  for b in main master; do
-    if git -C "$dir" show-ref --verify --quiet "refs/heads/$b"; then default=$b; break; fi
-  done
+if [[ -n "$default" ]]; then
+  on_default=no
+  [[ -n "$current" && "$current" == "$default" ]] && on_default=yes
+else
+  # No origin/HEAD: main and master are taken as default; any other branch may be the
+  # default (develop, trunk), so it is unknown and the caller asks before pushing.
+  case "$current" in
+    main|master) on_default=yes ;;
+    *) on_default=unknown ;;
+  esac
 fi
-on_default=no
-if [[ -z "$default" ]]; then on_default=unknown
-elif [[ -n "$current" && "$current" == "$default" ]]; then on_default=yes; fi
 
 hosts=()
 while IFS= read -r url; do

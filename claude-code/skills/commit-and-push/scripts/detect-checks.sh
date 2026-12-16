@@ -59,7 +59,8 @@ fi
 
 # 3. pyproject.toml: ruff and pytest only when the project names them
 if [[ -f pyproject.toml ]]; then
-  run="python -m"; [[ -f uv.lock ]] && run="uv run"  # -m: the installed tool, never a ./ruff file
+  # -P (Python 3.11+): no script dir or cwd on sys.path, so a ./ruff.py cannot shadow the tool
+  run="python -P -m"; [[ -f uv.lock ]] && run="uv run"
   if grep -qE '(\[tool\.ruff|"ruff)' pyproject.toml; then
     emit uv "$run ruff format ."
     emit uv "$run ruff check --fix ."

@@ -211,3 +211,21 @@ INFO items fixed:
 Fix commits: RED 8ba5f75f, GREEN 8bf7bd97. No round 3, per the two-round rule. These fixes complete findings Ste accepted in round 1 (W1, W2, C1) and were not reviewed again.
 
 Verdict: PASS_WITH_WARNINGS. 0 CRITICAL open. Every WARNING across both rounds was fixed, except W7 (explained) and W8's local CLAUDE.md count (manual by design).
+
+## Milestone 7 — round 1 (window afc0b189..0b7a594c)
+
+Audit-Profile: infra → code-reviewer, security-auditor, future-proofing-auditor (checks #1 and #3). Unpredicted files: none.
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 2 | 4 | WARN |
+| security-auditor | 0 | 0 | 3 | PASS |
+| future-proofing-auditor | 0 | 0 | 0 | PASS |
+| TOTAL | 0 | 2 | 7 | PASS_WITH_WARNINGS |
+
+- code-reviewer confirmed: VERSION, pyproject.toml, uv.lock, README and the CHANGELOG heading all say 0.21.0; v0.21.0 is an annotated tag on 9a539f39, which is on origin; the Release is published; the 5 commands are gone and the criterion grep is empty; PR merge SHAs match the Result Logs.
+- W1 (TODOS PR #120 entry listed the 7.1 heading among the fixed LOWs): fixed. TODOS now says the heading was left as is.
+- W2 (TODOS.md is not in the M7 Contract): explained. `/sole-dev-merge` writes review notes there after each merge (L-037); fence 4 carries an Impact-Explained line.
+- INFO: dry run on fe6c9684, real run on 0ae06842. Only TODOS and AA-MA files changed between them, so the approved plan held. The cz bump commit carries `[ad-hoc]` (release.sh/cz design). The GATE APPROVAL is pending at §7.3. The first PROBE M6 line stays in the append-only log, corrected by the later one. The TODOS note on the commit-and-push porcelain quoting is already public and tracked at P2. "Ste" already appears in the plan artifacts.
+
+Verdict: PASS_WITH_WARNINGS. 0 CRITICAL.

@@ -468,7 +468,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Complexity: 30%
 - Effort: 1.2 h
 - Acceptance Criteria:
-  - PROBE M6 listed=commit-and-push,git-status-smart,please-proceed; 5 command files deleted after md5 match (3 of them against the Step 6.0 patched md5s in reference.md); local callers patched; grep for /pre-commit-full, /pre-commit-quick and /please_proceed empty
+  - PROBE M6 listed=git-status-smart,please-proceed flagged=commit-and-push:ok (reference.md PROBE rule 4); 5 command files deleted after md5 match (3 of them against the Step 6.0 patched md5s in reference.md); local callers patched; grep for /pre-commit-full, /pre-commit-quick and /please_proceed empty
   - on main == origin/main, the full suite and bats pass
   - RELEASE DRY-RUN REVIEWED — approved by Ste in context-log before the real run
   - git cat-file -t v0.21.0 = tag; gh release view v0.21.0 rc 0; ## Unreleased has no bullets
@@ -480,15 +480,15 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Dependencies: None
 - Acceptance Criteria:
   - PROBE M6 line; grep empty
-- Result Log: Mode: HITL — Ste chose Proceed. 5 command files md5-matched reference.md (3 patched, 2 original), backed up to ~/.claude/backups/adopt-local-skills-m7-step70-20261216T100641/, deleted. 12 caller lines patched in commands/{commit-local,release-prep,release-prep-fast}.md, skills/doc-auto-render/SKILL.md, docs/lessons.md. Criterion grep empty (hooks/cache generated snapshots excluded, as 6.0). PROBE M6 run by Ste: git-status-smart, please-proceed listed with own descriptions, control unparsed; commit-and-push hidden by disable-model-invocation, listed in a second probe with only that flag flipped.
+- Result Log: Mode: HITL — Ste chose Proceed. 5 command files md5-matched reference.md (3 patched, 2 original), backed up to ~/.claude/backups/adopt-local-skills-m7-step70-20261216T100641/, deleted. 12 caller lines patched in ~/.claude/commands/{commit-local,release-prep,release-prep-fast}.md, ~/.claude/skills/doc-auto-render/SKILL.md, ~/.claude/docs/lessons.md. Criterion grep empty (hooks/cache generated snapshots excluded, as 6.0). PROBE M6 run by Ste: git-status-smart, please-proceed listed with own descriptions, control unparsed; commit-and-push hidden by disable-model-invocation, listed in a second probe with only that flag flipped.
 
 ### Sub-step 7.1: Merge the m6 branch
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 7.0
 - Acceptance Criteria:
   - Ste types /sole-dev-merge; local main == origin/main with the 6.0 evidence
-- Result Log:
+- Result Log: Mode: HITL — Ste chose Proceed and typed /sole-dev-merge. M6 had already merged (PR #119), so this step merged feat/adopt-local-skills-m7 (7.0 evidence): PR #120, C1 0C/0H/1M/3L, C2 0C/0H/0M/1L (notes → TODOS), CI green, main fe6c9684 == origin/main. On main: uv run pytest 4097 passed rc 0; bats tests/hooks+tests/commands 1019 ok / 0 not ok; main CI (Security Scanning, Push on main) success on fe6c9684.
 
 ### Sub-step 7.2: Release dry run, review, real run
 - Status: PENDING

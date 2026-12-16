@@ -183,3 +183,13 @@ Step 5.0 go-live done 2026-12-15. The installed skills point at ~/.local/share/c
 ## [2026-12-16] Milestone 6 COMPLETE
 - Ste approved at the HARD gate. Lesson L-086 recorded (HITL Result Logs never claim a review before it happens).
 - Next: Milestone 7 (M6 live + minor release). Dependencies: Milestone 6. Starts when Ste types /sole-dev-merge for feat/adopt-local-skills-m6.
+
+## [2026-12-16] M7 step 7.1 — m7 branch merged; PROBE rule for user-only skills
+- Step 7.1's heading says "Merge the m6 branch", but M6 had merged as PR #119. Ste chose to merge feat/adopt-local-skills-m7 (7.0 evidence + PR #119 TODOS) through /sole-dev-merge: PR #120, main fe6c9684.
+- PR #120 C1 MEDIUM: the first PROBE M6 line put commit-and-push under listed= though only a flag-flipped copy listed it. Fixed by a corrected provenance line and reference.md PROBE rule 4 (flagged=<name>:ok); the M7 criterion now reads flagged=commit-and-push:ok.
+
+## [2026-12-16] RELEASE DRY-RUN REVIEWED — approved by Ste
+- Command: scripts/release.sh minor --headline "local skills promoted into the forge: doc-sync, commit-and-push, git-status-smart, please-proceed and more" --dry-run (on main fe6c9684 == origin/main, clean tree), rc 0.
+- Plan shown: v0.20.0 → v0.21.0; CHANGELOG '## Unreleased' → '## v0.21.0 (2026-12-16)'; README Current version line with that headline; tag v0.21.0; increment MINOR.
+- Unreleased notes reviewed: Added (M1 rigor/double-check, M2 session-handover/extract-lessons, M3 plan-authoring-standards/env-var-drift, M5 doc-drift-detection//doc-sync, M6 commit-and-push/git-status-smart/please-proceed), Changed (PR #118 sole-dev-merge model-invocable), Security (M4 private-terms scan).
+- Approved by: Ste (AskUserQuestion, 2026-12-16: "Approve — headline as dry-run"). The real run is a separate ask (it pushes main and the tag).

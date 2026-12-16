@@ -11,13 +11,9 @@
 - `/sole-dev-merge` Stage D: only CRITICAL/HIGH block and restart a merge run.
 **Why:** triage session 2026-11-11, after the archive check showed no open AA-MA plan. The run-evals nested-worktree item was listed here in error: it was fixed on 2026-10-29 (0b80d72a, clean checkout outside the repo) and re-verified 2026-12-06 with a real `.worktrees/*/evals` case, which the stubbed run never saw. **Effort:** varies · **Priority:** P1
 
-### Reject AI co-author trailers before they reach main (2026-12-16)
-**What:** add a check that fails a commit or PR whose message carries a `Co-Authored-By: Claude …` trailer (any case, any model name): a commit-msg hook in `.pre-commit-config.yaml` for local commits, and a `touched`-style CI step over the PR's commit range for branches made outside the local hooks (cloud-session `claude/*` branches). Test-first: a commit with the trailer is refused; a commit without it passes.
-**Why:** the 2026-12-16 retro found 46 commits on main from the previous 7 days carrying the trailer (44 aa-ma-sync commits from `claude/*` branches, plus the squash messages of PRs #109 and #110), against the house rule; nothing caught them (L-088). Already on main and public; not rewritten. **Effort:** S · **Priority:** P2
-
-### Doc-drift Tier 2: count Unreleased bullets, not the heading (2026-12-16)
-**What:** Tier 2's "CHANGELOG Behind" check only asks whether a `## Unreleased` heading exists (`HAS_UNRELEASED`), so an empty heading silences it while `feat`/`fix` commits land with no bullet — `claude-code/skills/doc-drift-detection/references/detection-procedure.md:203`. Count the bullets under the heading instead, test-first. release.sh still refuses an empty section at release time, so this is early warning only.
-**Why:** C1 review of the PR that restored the empty `## Unreleased` heading after v0.21.0. **Effort:** S · **Priority:** P3
+### Follow-ups from the AI-trailer and Tier 2 PR review (2026-12-16)
+**What:** MEDIUM: `scripts/check_codemem_doc_drift.py:228` still decides "CHANGELOG Behind" with `"unreleased" in text`, so any mention of the word, or an empty `## Unreleased`, silences it; count `- ` entries in the section, as the skill's Tier 2 now does (test-first). LOWs: on `pull_request` CI runs the PR's own copy of `scripts/check_ai_trailers.py`, so a PR can edit its own gate (run the base copy via `git show "$BASE_SHA:scripts/check_ai_trailers.py"` if outside PRs ever matter); main has no branch protection, so a push with a trailer is flagged only after it lands (a ruleset requiring the check needs a bypass for `release.sh`'s direct push); a human co-author named Claude fails the check (accepted, solo repo); an indented `Co-authored-by:` line passes (git does not treat it as a trailer either).
+**Why:** C1/C2 pre-merge review of the AI-trailer and Tier 2 PR; none blocks. **Effort:** S · **Priority:** P3
 
 ### PR #122 review notes: adopt-local-skills M7 close-out (2026-12-16)
 **What:** LOWs, all in the archived plan (`.claude/dev/completed/adopt-local-skills/`): the Impact-Explained lines for README.md, pyproject.toml and VERSION explain the release commit 9a539f39, which is the close branch's merge-base and outside its diff (they cover the M7 window as a whole; L-087); the 7.2 Result Log says "## Unreleased has 0 bullets" while the CHANGELOG had no Unreleased heading at all (restored empty on 2026-12-16; `release.sh` still needs a bullet under it); the maintainer's first name appears in added plan lines (already public there); TODOS again names the commit-and-push porcelain quoting weakness (already public, tracked at P2 above).
@@ -871,6 +867,14 @@ path and a fixture path, before Deep is evaluated.
 **Why:** each fails closed or is a usability gap; none is a leak. **Effort:** M total · **Priority:** P3
 
 ## Completed
+
+### Reject AI co-author trailers before they reach main (2026-12-16)
+**What:** add a check that fails a commit or PR whose message carries a `Co-Authored-By: Claude …` trailer (any case, any model name): a commit-msg hook in `.pre-commit-config.yaml` for local commits, and a `touched`-style CI step over the PR's commit range for branches made outside the local hooks (cloud-session `claude/*` branches). Test-first: a commit with the trailer is refused; a commit without it passes.
+**Why:** the 2026-12-16 retro found 46 commits on main from the previous 7 days carrying the trailer (44 aa-ma-sync commits from `claude/*` branches, plus the squash messages of PRs #109 and #110), against the house rule; nothing caught them (L-088). Already on main and public; not rewritten. **Effort:** S · **Priority:** P2 · **Done 2026-12-16:** `scripts/check_ai_trailers.py` + CI job `ai-trailers` (PRs before merge; pushes to main flagged after they land) + committed `.claude/settings.json` with attribution off; a commit-msg hook was skipped (local sessions already set attribution).
+
+### Doc-drift Tier 2: count Unreleased bullets, not the heading (2026-12-16)
+**What:** Tier 2's "CHANGELOG Behind" check only asks whether a `## Unreleased` heading exists (`HAS_UNRELEASED`), so an empty heading silences it while `feat`/`fix` commits land with no bullet — `claude-code/skills/doc-drift-detection/references/detection-procedure.md:203`. Count the bullets under the heading instead, test-first. release.sh still refuses an empty section at release time, so this is early warning only.
+**Why:** C1 review of the PR that restored the empty `## Unreleased` heading after v0.21.0. **Effort:** S · **Priority:** P3 · **Done 2026-12-16:** Tier 2 counts `- ` entries, the rule release.sh applies.
 
 ### run-evals: case discovery walks nested worktrees under the repo
 **What:** `scripts/run-evals.sh` (`claude plugin eval . --eval-dir evals`) also ran the cases under `.worktrees/<branch>/evals/` — at 10.9 each `--case '<skill>-*'` run doubled (6 runs for 3 cases) with stale copies from `.worktrees/prototype/codemem-refresh-cap`. Exclude `.worktrees/` (or point the run at a path that cannot contain them) and add a bats case.

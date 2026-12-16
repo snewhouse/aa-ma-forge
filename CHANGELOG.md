@@ -7,7 +7,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Security
-- **No AI co-author trailers on main.** A new CI job (`ai-trailers`, PRs only) runs `scripts/check_ai_trailers.py` over the PR's commits, merge commits included, and fails when a message has a `Co-Authored-By:` trailer naming Claude or Anthropic. Cloud sessions and GitHub's merge button never run local hooks, which is how 46 such commits reached main. The project's `.claude/settings.json` is now committed with `attribution` turned off (`commit`, `pr` empty; `sessionUrl: false`), because cloud sessions read only the committed copy, never `~/.claude`.
+- **AI co-author trailers fail CI.** A new CI job (`ai-trailers`) runs `scripts/check_ai_trailers.py` and fails when a commit message, merge commits included, has a `Co-Authored-By:` trailer naming Claude or Anthropic. It checks a PR's commits before merge and each push to main after it lands (main has no branch protection, so a direct push is flagged, not blocked). Cloud sessions and GitHub's merge button never run local hooks, which is how 46 such commits reached main. The project's `.claude/settings.json` is now committed with `attribution` turned off (`commit`, `pr` empty; `sessionUrl: false`), because cloud sessions read only the committed copy, never `~/.claude`.
 
 ### Fixed
 - doc-drift Tier 2 "CHANGELOG Behind" now counts entries under `## Unreleased` instead of checking that the heading exists. An empty heading, as left after a release, no longer silences the warning while `feat`/`fix` commits have no entry.

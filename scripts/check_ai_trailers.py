@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Fail when a commit in a range carries an AI co-author trailer (L-088).
+"""Fail when a commit carries an AI co-author trailer (L-088).
 
-Usage: check_ai_trailers.py <rev-range>     e.g. origin/main..HEAD
+Usage: check_ai_trailers.py <rev-range>               e.g. origin/main..HEAD   (a PR)
+       check_ai_trailers.py --push <before> <sha>     a push event's two SHAs
 
 House rule: no commit attributes work to Claude, Anthropic or an AI. Cloud sessions and
-GitHub squash merges never run local hooks, so CI runs this over every PR's commits.
+GitHub's merge button never run local hooks, so CI runs this over every PR's commits and
+every push to main. A push only gets flagged after it lands: main has no branch protection.
+
+``--push``: checks ``before..sha``. When ``before`` is all zeros (a new branch) or not in the
+clone (a force-push), it checks the pushed head commit alone.
 
 stdout: one ``<sha12> <subject>`` line per offending commit (data).
 stderr: the summary or the error.
@@ -17,28 +22,48 @@ import subprocess
 import sys
 
 # A trailer line (start of line) naming Claude or Anthropic; a mention mid-sentence is prose.
+# A human co-author named Claude would also match: accepted for a solo-developer repo.
 TRAILER_RE = re.compile(
     r"^co-authored-by:.*\b(claude|anthropic)\b", re.IGNORECASE | re.MULTILINE
 )
-RECORD_SEP = (
-    "\x1e"  # ASCII record separator: cannot appear in a commit message we care about
-)
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+ZERO_SHA = "0" * 40
+
+
+def _git(*args: str) -> subprocess.CompletedProcess[str]:
+    # why: S603/S607 — fixed argv, git from PATH as in CI; revisions follow --end-of-options
+    return subprocess.run(["git", *args], capture_output=True, text=True)  # noqa: S603, S607
+
+
+def _push_range(before: str, sha: str) -> str | None:
+    """The range a push event covers, or None when either value is not a full SHA."""
+    if not (SHA_RE.match(before) and SHA_RE.match(sha)):
+        return None
+    known = _git("cat-file", "-e", f"{before}^{{commit}}").returncode == 0
+    return f"{before}..{sha}" if before != ZERO_SHA and known else f"{sha}^!"
 
 
 def main(argv: list[str]) -> int:
-    """Check every commit in ``argv[1]``; return the exit code above."""
-    if len(argv) != 2 or not argv[1]:
-        sys.stderr.write("usage: check_ai_trailers.py <rev-range>\n")
+    """Check the commits named by ``argv``; return the exit code above."""
+    if len(argv) == 4 and argv[1] == "--push":
+        rev_range = _push_range(argv[2], argv[3])
+    elif len(argv) == 2 and argv[1]:
+        rev_range = argv[1]
+    else:
+        rev_range = None
+    if rev_range is None:
+        sys.stderr.write(
+            "usage: check_ai_trailers.py <rev-range> | --push <before-sha> <sha>\n"
+        )
         return 2
+    # -z: NUL ends each record; a commit message cannot hold NUL, so it cannot fake a record.
     # --end-of-options: a range that starts with "-" is a revision, never a git option.
-    cmd = ["git", "log", f"--format=%H%n%s%n%B{RECORD_SEP}", "--end-of-options"]
-    # why: S603 — fixed argv (git from PATH, as in CI); the range is one argument
-    proc = subprocess.run([*cmd, argv[1], "--"], capture_output=True, text=True)  # noqa: S603
+    proc = _git("log", "-z", "--format=%H%n%s%n%B", "--end-of-options", rev_range, "--")
     if proc.returncode != 0:
         sys.stderr.write(f"check_ai_trailers: git log failed: {proc.stderr.strip()}\n")
         return 2
     bad = []
-    for record in proc.stdout.split(RECORD_SEP):
+    for record in proc.stdout.split("\0"):
         sha, _, rest = record.strip("\n").partition("\n")
         subject, _, body = rest.partition("\n")
         if sha and TRAILER_RE.search(body):

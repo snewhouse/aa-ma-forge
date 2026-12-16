@@ -178,7 +178,7 @@ def test_push_mode_rejects_a_non_sha(tmp_path: Path) -> None:
 
 def test_record_separator_in_a_message_cannot_hide_a_trailer(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
-    _commit(repo, "fix: sneaky\n\ntext\x1eCo-authored-by: claude")
+    _commit(repo, "fix: sneaky\n\ntext\x1e\nCo-authored-by: claude")
     assert _check(repo, "HEAD~1..HEAD").returncode == 1
 
 

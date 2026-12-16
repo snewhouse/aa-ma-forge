@@ -121,3 +121,74 @@ def test_dash_range_is_never_a_git_option(tmp_path: Path) -> None:
     out = _check(repo, f"--output={tmp_path / 'x'}")
     assert out.returncode == 2
     assert not (tmp_path / "x").exists()
+
+
+# --- C1 round 1: direct pushes to main (527781e3 arrived that way) and record splitting ---
+
+ZERO_SHA = "0" * 40
+
+
+def _check_push(repo: Path, before: str, sha: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # why: fixed argv, the repo's own script
+        [sys.executable, "-I", str(SCRIPT), "--push", before, sha],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_push_mode_checks_before_to_sha(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    before = _git(repo, "rev-parse", "HEAD")
+    _commit(repo, f"fix: pushed\n\n{AI_TRAILER}")
+    sha = _commit(repo, "docs: clean")
+    out = _check_push(repo, before, sha)
+    assert out.returncode == 1
+    assert "fix: pushed" in out.stdout
+
+
+def test_push_mode_clean_push_passes(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    before = _git(repo, "rev-parse", "HEAD")
+    sha = _commit(repo, "docs: clean")
+    assert _check_push(repo, before, sha).returncode == 0
+
+
+def test_push_mode_new_branch_checks_the_head_commit(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    sha = _commit(repo, f"fix: first push\n\n{AI_TRAILER}")
+    out = _check_push(repo, ZERO_SHA, sha)
+    assert out.returncode == 1
+    assert "fix: first push" in out.stdout
+
+
+def test_push_mode_unknown_before_checks_the_head_commit(tmp_path: Path) -> None:
+    # A force-push can name a `before` the clone never fetched.
+    repo = _repo(tmp_path)
+    sha = _commit(repo, f"fix: forced\n\n{AI_TRAILER}")
+    out = _check_push(repo, "1" * 40, sha)
+    assert out.returncode == 1
+    assert "fix: forced" in out.stdout
+
+
+def test_push_mode_rejects_a_non_sha(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    assert _check_push(repo, "--output=x", "HEAD").returncode == 2
+
+
+def test_record_separator_in_a_message_cannot_hide_a_trailer(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    _commit(repo, "fix: sneaky\n\ntext\x1eCo-authored-by: claude")
+    assert _check(repo, "HEAD~1..HEAD").returncode == 1
+
+
+def test_workflow_runs_the_check_on_prs_and_pushes_to_main() -> None:
+    import yaml
+
+    wf = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "security.yml"
+    job = yaml.safe_load(wf.read_text())["jobs"]["ai-trailers"]
+    assert "pull_request" in job["if"] and "push" in job["if"]
+    run = "\n".join(step.get("run", "") for step in job["steps"])
+    assert (
+        "--push" in run and "${{" not in run
+    )  # SHAs come in through env, never interpolated

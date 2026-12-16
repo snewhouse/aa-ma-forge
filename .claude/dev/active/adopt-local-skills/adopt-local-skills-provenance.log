@@ -142,3 +142,5 @@
 [2026-12-16T11:09:32+00:00] TESTS_VERIFIED — Milestone 7: M6 live + minor release — passed=4097 cmd=uv run pytest
 [2026-12-16T11:09:53+00:00] §6.8 POST_IMPL_REVIEW — Milestone 7: M6 live + minor release — Audit-Profile: infra — agents: code-reviewer, security-auditor, future-proofing-auditor — verdict: PASS_WITH_WARNINGS — findings: 0 CRITICAL / 2 WARNING / 7 INFO (W1 fixed, W2 explained)
 [2026-12-16T11:10:12+00:00] IMPACT_VERIFIED — Milestone 7: M6 live + minor release — changed=1 predicted=3 cochange=0 unexplained=0 api_diff=skipped(no aa_ma or codemem file changed)
+[2026-12-16T111027Z] DOUBLE_CHECK — status=Partially verified effort=quick report=.claude/reports/double-check/2026-12-16T111027Z-adopt-local-skills-milestone-7.md
+[2026-12-16T11:11:23+00:00] MILESTONE COMPLETE — Milestone 7: M6 live + minor release — HARD gate approved by Ste; v0.21.0 (tag on 9a539f39)

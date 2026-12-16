@@ -198,8 +198,9 @@ if [ -f "$PROJECT_ROOT/CHANGELOG.md" ] && [ -n "$LAST_TAG" ]; then
     UNRELEASED=$(awk 'tolower($0) ~ /^##[[:space:]]+\[?(unreleased|upcoming)/{on=1;next} /^##[[:space:]]/{on=0} on' \
         "$PROJECT_ROOT/CHANGELOG.md")
     # Entries, not the heading: an empty "## Unreleased" (restored after a release) is still behind.
+    # "- " only, the rule release.sh applies, so the two tools agree on what an entry is.
     # why: grep -c prints 0 and exits 1 on no match; `|| echo 0` would print a second 0
-    UNRELEASED_ENTRIES=$(printf '%s\n' "$UNRELEASED" | grep -c -E '^[-*][[:space:]]' || true)
+    UNRELEASED_ENTRIES=$(printf '%s\n' "$UNRELEASED" | grep -c -E '^- ' || true)
 
     if [ -n "$NOTABLE_COMMITS" ] && [ "$UNRELEASED_ENTRIES" -eq 0 ]; then
         COMMIT_COUNT=$(echo "$NOTABLE_COMMITS" | wc -l)

@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v0.21.0 (2026-12-16)
 
 ### Added
 - `/rigor` and `/double-check` skills, promoted from the maintainer's own `~/.claude` (ADR-0030). `/rigor [task]` applies the house rules for careful execution; `/double-check` runs an evidence-led review before a task is called done and writes a timestamped report. double-check is an Adaptation of a community command's idea, with no text copied (see `docs/ATTRIBUTION.md`). `/ops-mode` lists `/rigor` in its Quick Commands.

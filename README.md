@@ -16,7 +16,7 @@
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-**Current version:** v0.20.0 — aa-ma-sync: one call per sub-step
+**Current version:** v0.21.0 — local skills promoted into the forge: doc-sync, commit-and-push, git-status-smart, please-proceed and more
 
 ## The problem
 

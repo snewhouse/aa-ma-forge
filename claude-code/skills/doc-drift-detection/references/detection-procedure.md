@@ -197,13 +197,14 @@ if [ -f "$PROJECT_ROOT/CHANGELOG.md" ] && [ -n "$LAST_TAG" ]; then
     # The Unreleased (or Upcoming) section: from its heading to the next ## heading
     UNRELEASED=$(awk 'tolower($0) ~ /^##[[:space:]]+\[?(unreleased|upcoming)/{on=1;next} /^##[[:space:]]/{on=0} on' \
         "$PROJECT_ROOT/CHANGELOG.md")
+    # Entries, not the heading: an empty "## Unreleased" (restored after a release) is still behind.
     # why: grep -c prints 0 and exits 1 on no match; `|| echo 0` would print a second 0
-    HAS_UNRELEASED=$(grep -c -i -E '^##[[:space:]]+\[?(unreleased|upcoming)' "$PROJECT_ROOT/CHANGELOG.md" || true)
+    UNRELEASED_ENTRIES=$(printf '%s\n' "$UNRELEASED" | grep -c -E '^[-*][[:space:]]' || true)
 
-    if [ -n "$NOTABLE_COMMITS" ] && [ "$HAS_UNRELEASED" -eq 0 ]; then
+    if [ -n "$NOTABLE_COMMITS" ] && [ "$UNRELEASED_ENTRIES" -eq 0 ]; then
         COMMIT_COUNT=$(echo "$NOTABLE_COMMITS" | wc -l)
         echo "[WARNING] Tier 2: CHANGELOG Behind"
-        echo "  Finding: $COMMIT_COUNT feat/fix commits since $LAST_TAG and no Unreleased section in CHANGELOG.md"
+        echo "  Finding: $COMMIT_COUNT feat/fix commits since $LAST_TAG and no entries under Unreleased in CHANGELOG.md"
     fi
 
     # Documented = a heading or bullet that starts with "breaking" ("non-breaking" is not one)

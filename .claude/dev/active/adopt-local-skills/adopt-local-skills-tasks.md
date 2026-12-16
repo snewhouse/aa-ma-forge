@@ -71,6 +71,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - CRITICAL_PATH_REVIEW line for Milestone 1 in provenance
 - Impact-Explained: tests/skills/test_model_invocation_list.py — a Test row: run, not edited; EXPECTED is unchanged because neither skill sets the flag
 - Impact-Explained: tests/codemem/test_plugin_surface.py — a Test row: run, not edited; the golden it reads was regenerated
+- Impact-Explained: docs/lessons.md — L-086 recorded at the HARD gate (Ste: yes); no code
 - Impact-Explained: tests/test_doc_counts.py — a Test row: run, not edited; the count sites it reads were updated
 - Impact-Explained: TODOS.md — the PR #112 entry was added at 9c587e6e and removed in Step 1.3 once fixed, so the net diff is empty
 - Impact-Explained: docs/adr/0030-promote-local-skills.md — no change needed in M1; the ADR is Accepted at release (M7)
@@ -375,7 +376,7 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 ---
 
 ## Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed)
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 5
 - Gate: HARD
 - Audit-Profile: full

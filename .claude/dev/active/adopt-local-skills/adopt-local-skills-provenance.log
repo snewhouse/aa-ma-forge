@@ -129,3 +129,5 @@
 [2026-12-16T07:09:59+00:00] DIAGRAM_VERIFIED — Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed) — edges=1 checked=1 phantom=0 unknown=0
 [2026-12-16T07:12:23+00:00] TESTS_VERIFIED — Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed) — passed=4097 cmd=uv run pytest
 [2026-12-16T07:12:27+00:00] IMPACT_VERIFIED — Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed) — changed=21 predicted=25 cochange=3 unexplained=0 api_diff=skipped(no aa_ma or codemem file changed)
+[2026-12-16T071243Z] DOUBLE_CHECK — status=Partially verified effort=quick report=.claude/reports/double-check/2026-12-16T071243Z-adopt-local-skills-milestone-6.md
+[2026-12-16T07:16:00+00:00] MILESTONE_COMPLETE — Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed) — Gate: HARD, approved by Ste 2026-12-16; tests passed=4097; impact unexplained=0; §6.8 PASS_WITH_WARNINGS; L-086 recorded

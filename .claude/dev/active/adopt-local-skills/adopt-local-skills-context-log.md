@@ -171,3 +171,15 @@ Step 5.0 go-live done 2026-12-15. The installed skills point at ~/.local/share/c
 - `detect-checks.sh` without uv.lock prints `python -m <tool>` (W1).
 - `--full`'s doc gate is quick mode (Tier 1-2); the docs no longer claim it blocks on AA-MA (W4).
 - New guards: SKILL.md's stated order equals the script's emit order (test_adopted_skills); README's slash list equals the foundations slash table (test_doc_counts).
+
+## [2026-12-16] GATE APPROVAL: Milestone 6: M5 live + commit cluster (commit-and-push, git-status-smart, please-proceed)
+- Gate: HARD
+- Approved by: Ste (AskUserQuestion, 2026-12-16)
+- Criteria verified: 12/12 checkable before approval (this approval is the 13th)
+- Evidence: TESTS_VERIFIED passed=4097; IMPACT_VERIFIED unexplained=0; DIAGRAM_VERIFIED phantom=0; PROTOTYPE verdict-changes-plan NO; CRITICAL_PATH_REVIEW doc-count-drift; §6.8 PASS_WITH_WARNINGS (C1 fixed); double-check Partially verified (approval pending, hooks/cache exclusion accepted)
+- Accepted as is: /doc-fix grep excludes ~/.claude/hooks/cache (generated snapshots); round-2 fixes tested but not re-reviewed (two-round rule); CLAUDE.md:55 count stays manual
+- Decision: APPROVED
+
+## [2026-12-16] Milestone 6 COMPLETE
+- Ste approved at the HARD gate. Lesson L-086 recorded (HITL Result Logs never claim a review before it happens).
+- Next: Milestone 7 (M6 live + minor release). Dependencies: Milestone 6. Starts when Ste types /sole-dev-merge for feat/adopt-local-skills-m6.

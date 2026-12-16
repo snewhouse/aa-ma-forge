@@ -156,3 +156,58 @@ User Override Decisions:
 - Round-1 items: all CLOSED (both agents).
 - New WARNINGs, all fixed test-first (RED 3e0c8173, fix 5faa8700): tag name starting with `-` reached `git log` as an option (file write; pre-existing in the source); Tier 2 matched `type!:` on body lines; a body line `---END---` misnamed the commit; "non-breaking" in Unreleased hid a break; test docstring stale. CHANGELOG notes the Tier 6 `scripts/doc-counts.sh` removal (code-reviewer INFO).
 - INFO left as is: C1 (U+0080-009F) control chars pass the analyser strip (cosmetic); DOC_COUNTS_APPROVED is an env var (approval by convention, per-repo ask in prose); Tier 1 echoes matched markdown lines unstripped (pre-existing); `git rev-parse` failure exits with git's code, not 2.
+
+## Milestone 6 — round 1 (window 3202e408..e888ade2)
+
+Audit-Profile: full · unpredicted files (§6.3): none.
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 1 | 5 | 3 | BLOCKED |
+| security-auditor | 0 | 4 | 6 | WARN |
+| tdd-sequence-auditor | 0 | 0 | 1 | PASS (RED ccd911e7 57 s before 46adcad4) |
+| context7-evidence-auditor | 0 | 0 | 1 | PASS (no dependency change) |
+| future-proofing-auditor | 0 | 2 | 6 | WARN |
+| TOTAL | 1 | 11 | 17 | BLOCKED pending decision |
+
+### Findings (deduplicated)
+- C1 [CRITICAL, code + security W4] `/commit-and-push` step 2 runs `pre-commit run` before step 4 stages anything; with no `--files` pre-commit checks only staged files, so `--quick` checks nothing in a pre-commit repo such as this one — commit-and-push/SKILL.md:27-36, scripts/detect-checks.sh:56. Confirmed by reading pre-commit's default (staged files).
+- W1 [code + security + future-proofing] no `uv.lock` → `python ruff …` / `python pytest -q` (runs a repo file named `ruff`) — detect-checks.sh:61; bats covers only the uv.lock case.
+- W2 [security] default-branch guard fails open: no origin/HEAD and a default other than main/master → `default=no`, push without asking — branch-info.sh:23-29.
+- W3 [security] step 2 runs repo-defined make/npm/pre-commit commands without showing them first (untrusted clone) — SKILL.md:33-36.
+- W4 [code] `--full` doc gate is quick mode (Tier 1-2), yet CHECK-DEFINITIONS:181/:157 and python-quality-gates:35 say it blocks on AA-MA.
+- W5 [code] CHECK-DEFINITIONS skip rule 2 (Doc-Check-Skip logged) contradicts the amended rule 3 — :203/:205.
+- W6 [code] SKILL.md:11-12 says `--full` adds tests, but first-kind-only can skip them (here: pre-commit only, no pytest).
+- W7 [code] TODOS.md outside the Contract (explained at fence 4 via Impact-Explained).
+- W8 [future-proofing] CLAUDE.md:55 51/21 untested (local, gitignored); no slash-count test.
+- W9 [future-proofing] detection order written in script, SKILL.md and foundations.md with no test tying them.
+- INFO: package.json key match at any depth; `^target:` misses multi-target rules; `git commit -F` skips the signature hook (footer rests on the helper); target-name lists are the extension point; host list github/gitlab only; `<= 150` literal; staging exclusions rest on agent judgement; no injection into printed commands.
+
+### User Override Decisions (round 1)
+- C1: Ste — Accept, fix now. Fixed test-first: RED 5fdc4b9e, GREEN 935c94c9 (stage before checks; formatter edits re-staged on the same paths).
+- Warnings: Ste chose to fix all four groups before the gate — W1+W2 (script bugs), W3 (show commands, ask once), W4+W5+W6 (doc truth), W8+W9 (drift guards: SKILL.md order == script emit order; README slash list == foundations slash table). CLAUDE.md:55 stays a manual, local count (gitignored, as CLAUDE.md already notes).
+- W7 (TODOS.md outside the Contract): explained at fence 4 (Impact-Explained). INFOs: left as is.
+
+## Milestone 6 — round 2 (fix window e888ade2..935c94c9)
+
+| Agent | CRITICAL | WARNING | INFO |
+|---|:-:|:-:|:-:|
+| code-reviewer | 0 | 2 | 3 |
+| security-auditor | 0 | 2 | 2 |
+
+Round 1's C1 and W1–W6 were verified closed, except two incomplete fixes:
+- **python -m:** `python -m` still puts the cwd first on sys.path, so a repo `ruff.py` shadows the tool (reproduced). Fixed: `python -P -m`, re-verified here with Python 3.12: `-m` ran the planted file, `-P -m` ran ruff 0.15.4.
+- **Default branch:** with no origin/HEAD, a local main made `develop` report `default=no`. Fixed: `yes` only on main/master, otherwise `unknown`.
+
+The round-2 WARNINGs were also fixed:
+- **Fixing hook:** a pre-commit hook that fixes files exits non-zero and stopped the run before re-staging. Now the skill re-stages the changed staged files and runs the checks once more; it stops only if the second run fails.
+- **please-proceed:** its order sentence is updated.
+
+INFO items fixed:
+- re-stage only changed files that step 2 staged;
+- `--full` all-files edits outside the commit are left unstaged and named;
+- line wrap.
+
+Fix commits: RED 8ba5f75f, GREEN 8bf7bd97. No round 3, per the two-round rule. These fixes complete findings Ste accepted in round 1 (W1, W2, C1) and were not reviewed again.
+
+Verdict: PASS_WITH_WARNINGS. 0 CRITICAL open. Every WARNING across both rounds was fixed, except W7 (explained) and W8's local CLAUDE.md count (manual by design).

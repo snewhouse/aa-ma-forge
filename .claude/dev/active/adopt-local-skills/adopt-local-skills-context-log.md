@@ -164,3 +164,10 @@ Step 5.0 go-live done 2026-12-15. The installed skills point at ~/.local/share/c
 
 ## [2026-12-15] Step 6.1
 6.1 prototype verdict: detect-checks.sh keeps printing every kind in contract order; commit-and-push SKILL.md runs only the first kind's lines and lists the rest as information (Ste, 2026-12-15), because pre-commit commonly already wraps ruff and running every line duplicates work.
+
+## [2026-12-16] M6 §6.8 round 1 dispositions and a Contract clarification
+- C1 accepted (Ste): `/commit-and-push` now stages before it checks, because `pre-commit run` checks only staged files; formatter edits are re-staged on the same paths.
+- Contract clarification: `branch-info.sh` prints `default=<yes|no|unknown>` (was yes|no). Round 2 tightened it: with origin/HEAD unset, `yes` only on main or master and `unknown` on any other branch (a local main no longer hides a develop default); the skill asks before pushing on `yes` or `unknown` (W2, Ste chose to fix). Still never refuses a commit.
+- `detect-checks.sh` without uv.lock prints `python -m <tool>` (W1).
+- `--full`'s doc gate is quick mode (Tier 1-2); the docs no longer claim it blocks on AA-MA (W4).
+- New guards: SKILL.md's stated order equals the script's emit order (test_adopted_skills); README's slash list equals the foundations slash table (test_doc_counts).

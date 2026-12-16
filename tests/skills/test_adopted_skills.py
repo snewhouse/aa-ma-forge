@@ -134,3 +134,57 @@ def test_aa_ma_execution_names_please_proceed() -> None:
     text = _skill_text("aa-ma-execution")
     assert "/please-proceed" in text
     assert "please_proceed" not in text
+
+
+# M6 §6.8 C1: stage first, then check, so pre-commit (staged files by default) sees them.
+def test_commit_and_push_stages_before_it_checks() -> None:
+    text = _skill_text("commit-and-push")
+    assert text.index("Stage by name") < text.index("Run the repo's checks")
+    assert "re-stage" in text  # a formatter's edits go back into the commit
+
+
+# M6 §6.8 W2, W3, W6: unknown default asks; commands shown before running; skipped kinds named.
+def test_commit_and_push_asks_and_reports() -> None:
+    text = _skill_text("commit-and-push")
+    assert "default=unknown" in text
+    assert "ask once before running" in text
+    assert "not run" in text
+
+
+def _script_kind_order() -> list[str]:
+    script = (
+        SKILLS_DIR / "commit-and-push" / "scripts" / "detect-checks.sh"
+    ).read_text(encoding="utf-8")
+    kinds: list[str] = []
+    for k in re.findall(r'\bemit "?([a-z$-]+)', script):
+        k = "npm/pnpm/yarn" if k.startswith("$") else k
+        if k not in kinds:
+            kinds.append(k)
+    return kinds
+
+
+# M6 §6.8 W9: the order SKILL.md states is the order the script emits.
+def test_commit_and_push_order_matches_the_script() -> None:
+    stated = re.search(r"in the order ([a-z/ →-]+?)\.", _skill_text("commit-and-push"))
+    assert stated, "SKILL.md states no order"
+    assert [k.strip() for k in stated.group(1).split("→")] == _script_kind_order()
+
+
+# M6 §6.8 W4: --full's doc gate is quick mode (Tier 1-2); nothing may claim it blocks AA-MA.
+def test_commit_and_push_full_gate_claims_tier_1_2_only() -> None:
+    matrix = (SKILLS_DIR / "doc-drift-detection" / "CHECK-DEFINITIONS.md").read_text(
+        encoding="utf-8"
+    )
+    row = next(
+        line
+        for line in matrix.splitlines()
+        if line.startswith("| `/commit-and-push --full`")
+    )
+    cells = [c.strip() for c in row.strip("|").split("|")]
+    assert cells[1:3] == ["**Block**", "**Block**"]
+    assert set(cells[3:]) == {"Skip"}
+    pqg = _skill_text("python-quality-gates")
+    full_line = next(
+        line for line in pqg.splitlines() if "`/commit-and-push --full`" in line
+    )
+    assert "AA-MA" not in full_line

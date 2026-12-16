@@ -106,3 +106,14 @@ def test_no_doc_claims_a_command_count() -> None:
         [r"\b(\d+) (?:slash )?command(?: file)?s\b", r"\bCommands \((\d+)\)"],
     )
     assert claims == [], claims
+
+
+def test_slash_lists_agree() -> None:
+    """README's slash list and the foundations slash table name the same entry points."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("### All slash commands", 1)[1].split("\n### ", 1)[0]
+    readme_names = re.findall(r"^- `(/[a-z0-9-]+)`", section, re.MULTILINE)
+    found = (ROOT / "docs/spec/claude-code-foundations.md").read_text(encoding="utf-8")
+    table = found.split("### Slash commands", 1)[1].split("\n### ", 1)[0]
+    table_names = re.findall(r"^\| `(/[a-z0-9-]+)`", table, re.MULTILINE)
+    assert readme_names and sorted(readme_names) == sorted(table_names)

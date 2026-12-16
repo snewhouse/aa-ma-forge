@@ -40,7 +40,7 @@ When the phase is done:
 
 1. **Check it.** Every requirement met; the relevant tests run and pass (say which command
    and the counts); no stray debug output or unrelated edits.
-2. **Commit it.** Use `/commit-and-push`: it runs the repo's checks, stages files by name,
+2. **Commit it.** Use `/commit-and-push`: it stages files by name, runs the repo's checks,
    adds the AA-MA footer and pushes the branch.
 3. **Report.** One of:
    - done: what was delivered and the evidence;

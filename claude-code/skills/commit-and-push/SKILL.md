@@ -57,9 +57,12 @@ a usage error: stop.
 Name the other kinds' commands as **not run**, so a `--full` run that found tests only under
 a later kind says so rather than implying they ran.
 
-A check that rewrites files (a formatter) leaves its edits unstaged: show `git diff --stat`,
-then re-stage the same paths (`git add -- <the paths from step 2>`) so the commit holds the
-formatted version. Never add a path that step 2 did not stage.
+A check that only rewrites files (a formatter, or a pre-commit hook that exits non-zero
+after fixing them) leaves its edits unstaged. Show `git diff --stat`, re-stage the changed
+files among those step 2 staged (`git add -- <file>…`), then run the checks once more; stop
+only if that second run fails. Never add a file that step 2 did not stage.
+`--full` checks every file (`pre-commit run --all-files`), so it may also edit files outside
+this commit: leave those unstaged and name them.
 
 ## 4. Documentation check (`--full` only)
 
@@ -95,8 +98,8 @@ write the message to a temporary file and run `git commit -F <file>`.
 
 ## 6. Push
 
-If step 1 said `default=yes` or `default=unknown`, ask once before pushing (unknown may be
-the default branch), and give the host's usual route instead: GitHub `/sole-dev-merge` or `gh pr create`; GitLab
+If step 1 said `default=yes` or `default=unknown`, ask once before pushing (unknown may
+be the default branch), and give the host's usual route instead: GitHub `/sole-dev-merge` or `gh pr create`; GitLab
 `glab mr create`. Otherwise push without asking:
 
 ```bash

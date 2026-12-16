@@ -165,6 +165,24 @@ jobs:
           SKIP: gitleaks-system              # why: a staged-only scan; the gitleaks job scans full history
         run: uv run pre-commit run --from-ref "origin/${BASE_REF}" --to-ref HEAD --show-diff-on-failure
 
+  ai-trailers:
+    # L-088: no commit attributes work to Claude or Anthropic. Cloud sessions and GitHub's
+    # merge button never run local hooks, so every PR's commits are checked here.
+    name: No AI co-author trailers
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0              # the range needs both ends' history
+          persist-credentials: false
+
+      - name: Check the PR's commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}   # via env, never interpolated
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I scripts/check_ai_trailers.py "${BASE_SHA}..${HEAD_SHA}"
+
   bats:
     name: Bats (Hook + Command Tests)
     runs-on: ubuntu-latest

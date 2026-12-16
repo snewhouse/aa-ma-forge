@@ -9,6 +9,8 @@ CLAUDE.md
 # exclusions — excluding .claude/ wholesale blocks git from descending into it.
 .claude/*
 !.claude/dev/
+# Shared project settings: cloud sessions read only the committed copy (L-088).
+!.claude/settings.json
 .claude/projects/
 .claude/cache/
 .claude/memory/

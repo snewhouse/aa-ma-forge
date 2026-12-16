@@ -188,3 +188,16 @@ def test_commit_and_push_full_gate_claims_tier_1_2_only() -> None:
         line for line in pqg.splitlines() if "`/commit-and-push --full`" in line
     )
     assert "AA-MA" not in full_line
+
+
+# M6 §6.8 round 2: a fixing pre-commit hook exits non-zero; re-stage and re-run once.
+def test_commit_and_push_reruns_after_a_fixing_check() -> None:
+    text = _skill_text("commit-and-push")
+    assert "run the checks once more" in text
+    assert "`--full` checks every file" in text
+
+
+def test_please_proceed_describes_stage_then_check() -> None:
+    text = _skill_text("please-proceed")
+    assert "runs the repo's checks, stages" not in text
+    assert "stages files by name, runs the repo's checks" in text

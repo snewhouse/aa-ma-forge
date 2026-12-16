@@ -201,6 +201,33 @@ def test_tier2_warns_when_changelog_has_no_unreleased_section(tmp_path: Path) ->
     assert "[WARNING] Tier 2: CHANGELOG Behind" in out.stdout
 
 
+def test_tier2_warns_when_unreleased_heading_has_no_bullets(tmp_path: Path) -> None:
+    # An empty heading (restored after a release) must not silence the warning.
+    repo = _tagged_repo(tmp_path, "# Changelog\n\n## Unreleased\n\n## 0.1.0\n- first\n")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "feat: add a thing")
+    out = _run_steps(repo, *_step_blocks(3))
+    assert "integer expected" not in out.stderr, out.stderr
+    assert "[WARNING] Tier 2: CHANGELOG Behind" in out.stdout
+
+
+def test_tier2_is_quiet_when_unreleased_has_a_bullet(tmp_path: Path) -> None:
+    repo = _tagged_repo(
+        tmp_path, "# Changelog\n\n## Unreleased\n### Added\n- a thing\n"
+    )
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "feat: add a thing")
+    out = _run_steps(repo, *_step_blocks(3))
+    assert "CHANGELOG Behind" not in out.stdout
+
+
+def test_tier2_is_quiet_with_an_empty_heading_and_no_notable_commits(
+    tmp_path: Path,
+) -> None:
+    repo = _tagged_repo(tmp_path, "# Changelog\n\n## Unreleased\n\n## 0.1.0\n- first\n")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "chore: tidy")
+    out = _run_steps(repo, *_step_blocks(3))
+    assert "CHANGELOG Behind" not in out.stdout
+
+
 def test_tier2_sees_a_breaking_change_footer(tmp_path: Path) -> None:
     repo = _tagged_repo(tmp_path, "# Changelog\n\n## Unreleased\n- a thing\n")
     _git(

@@ -56,6 +56,13 @@ TAB=$'\t'
   [[ "$output" == *"uv${TAB}uv run pytest -q" ]]
 }
 
+@test "pyproject without uv.lock: tools run as python -m, never a repo file" {
+  mkrepo r; printf '[tool.ruff]\n[tool.pytest.ini_options]\n' > "$W/r/pyproject.toml"
+  run "$DETECT" --full "$W/r"
+  [ "$status" -eq 0 ]
+  [ "$output" = "uv${TAB}python -m ruff format ."$'\n'"uv${TAB}python -m ruff check --fix ."$'\n'"uv${TAB}python -m pytest -q" ]
+}
+
 @test "package.json: named scripts with the lockfile's package manager" {
   mkrepo r; printf '{"scripts":{"lint":"eslint .","test":"vitest","build":"tsc"}}\n' > "$W/r/package.json"
   touch "$W/r/pnpm-lock.yaml"
@@ -97,6 +104,15 @@ TAB=$'\t'
   git -C "$W/r" switch -q -c feat/x
   run "$INFO" "$W/r"
   [ "$output" = "default=no${TAB}host=unknown" ]
+}
+
+@test "no origin/HEAD and no main or master: default=unknown" {
+  mkdir -p "$W/r"
+  git -C "$W/r" init -q -b develop
+  git -C "$W/r" commit -q --allow-empty -m init
+  git -C "$W/r" remote add origin git@github.com:o/r.git
+  run "$INFO" "$W/r"
+  [ "$status" -eq 0 ]; [ "$output" = "default=unknown${TAB}host=github" ]
 }
 
 @test "origin/HEAD target is the default branch" {

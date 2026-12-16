@@ -491,9 +491,9 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
 - Result Log: Mode: HITL — Ste chose Proceed and typed /sole-dev-merge. M6 had already merged (PR #119), so this step merged feat/adopt-local-skills-m7 (7.0 evidence): PR #120, C1 0C/0H/1M/3L, C2 0C/0H/0M/1L (notes → TODOS), CI green, main fe6c9684 == origin/main. On main: uv run pytest 4097 passed rc 0; bats tests/hooks+tests/commands 1019 ok / 0 not ok; main CI (Security Scanning, Push on main) success on fe6c9684.
 
 ### Sub-step 7.2: Release dry run, review, real run
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 7.1
 - Acceptance Criteria:
   - the milestone criteria hold
-- Result Log:
+- Result Log: Mode: HITL — dry run approved by Ste (context-log RELEASE DRY-RUN REVIEWED, merged in PR #121 before the run); Ste then chose 'Yes — cut v0.21.0 with evals'. release.sh rc 0: bump commit 9a539f39, annotated tag v0.21.0 pushed, GitHub Release published (gh release view rc 0), ## Unreleased has 0 bullets, README Current version v0.21.0. Main CI green on 9a539f39. Evals advisory 30/31 (aa-ma-plan/artifact-names, flaky, pre-existing). Critical-path review entry written to provenance.

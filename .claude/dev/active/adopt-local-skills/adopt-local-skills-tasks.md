@@ -473,6 +473,10 @@ _Hierarchical Task Planning roadmap. The authority for every criterion is plan.m
   - RELEASE DRY-RUN REVIEWED — approved by Ste in context-log before the real run
   - git cat-file -t v0.21.0 = tag; gh release view v0.21.0 rc 0; ## Unreleased has no bullets
   - CRITICAL_PATH_REVIEW and GATE APPROVAL entries written
+- Impact-Explained: README.md — changed by release.sh in the bump commit 9a539f39 (Current version v0.21.0), which reached main before this window's merge-base; see the CRITICAL_PATH_REVIEW line
+- Impact-Explained: pyproject.toml — cz bump 0.20.0 → 0.21.0 in 9a539f39, on main before the merge-base (release.sh must run on main == origin/main)
+- Impact-Explained: VERSION — cz version_files bump to 0.21.0 in 9a539f39, on main before the merge-base
+- Impact-Explained: TODOS.md — /sole-dev-merge review notes for PR #120 and #121 (L-037) and the §6.8 W1 wording fix; no behaviour change
 
 ### Sub-step 7.0: M6 go-live; retire commit commands; patch local callers
 - Status: COMPLETE

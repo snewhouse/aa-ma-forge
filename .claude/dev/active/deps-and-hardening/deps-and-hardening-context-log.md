@@ -91,3 +91,11 @@ _This log will be updated via context compaction as the task progresses._
 - **Criterion deviation (maintainer decision):** server.py gains a 4-line `# why:` comment above the registration loop (inline execution, the thread-unsafe cold build, the ping/cancel cost). The criterion "git diff main -- server.py touches only the server.tool( calls and the run( line" no longer holds literally; the code change is still those three lines.
 - Deferred → TODOS (M4): the server.py loader is copied in 4 test files (test_mcp_server, _integration, test_doc_counts, test_fastmcp3_upgrade); lift one into tests/codemem/conftest.py. Also note for M4: fastmcp 3 rejects `timeout=` together with `run_in_thread=False`.
 - §6.7 fence 2 observation: after §6.0 `CODE_INTEL_REFRESH` reported codemem at 996463e0, `aa-ma-lint-views` still returned `index-unknown=16` ("6 file(s) changed since indexing", M1 files). A full `uv run codemem build` (1.3 s) cleared it: edges=16 checked=16 phantom=0. Refresh and lint disagree on what "indexed" means → TODOS candidate (M4).
+
+## [2026-12-17] GATE APPROVAL: Milestone 2: codemem on fastmcp 3.x; all three audit ignores removed
+- Gate: HARD
+- Approved by: Ste (AskUserQuestion, 2026-12-17)
+- Criteria verified: 11/11 checkable before approval (this approval is the 12th)
+- Evidence: TESTS_VERIFIED passed=4129 (re-run after 4a676c4d); IMPACT_VERIFIED changed=7 predicted=12 unexplained=0; DIAGRAM_VERIFIED edges=16 phantom=0; PROTOTYPE YES verdict-changes-plan YES (Angle 3 PASS WITH WARNINGS, applied a9a2665e); CRITICAL_PATH_REVIEW hook-modification (.github/dependabot.yml); OSV new-lock packages=137 vulns=0; §6.6 21 findings fixed/deferred; §6.8 PASS_WITH_WARNINGS (0 CRITICAL, 1 WARNING fixed 4a676c4d)
+- Accepted as is: server.py carries a 4-line why-comment beyond the tool/run lines (maintainer decision at §6.6); the PYSEC grep excludes .claude/dev/active (plan records); fastmcp 3.4.16 kept although uploaded 2026-12-15, inside Dependabot's 7-day cooldown (hashed, PyPI, known publisher; pip-audit and OSV clean); server.py loader DRY and the refresh/lint index mismatch go to M4 TODOS
+- Decision: APPROVED

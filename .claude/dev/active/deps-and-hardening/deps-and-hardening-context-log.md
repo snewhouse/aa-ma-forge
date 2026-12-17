@@ -37,4 +37,11 @@
 - Whether Dependabot's uv support edits workspace-member pins (`packages/codemem-mcp/pyproject.toml`) — observed during M3.
 - The user had one more item to add to the plan but could not recall it (2026-12-17); add it if it resurfaces.
 
+## [2026-12-17] Milestone 1 §6.6 review decisions
+
+- Reviews (reuse, quality, efficiency): 0 CRITICAL, 4 WARNING, 15 INFO. The maintainer chose "Fix now".
+- Fixed: U+FEFF had been written as an invisible literal in code and test (the Edit tool decodes `\ufeff`); now an escape, and removed anywhere in a line (a trailing mark also hid a term — RED f72646db). `repo` fixture installs the stub through `_claude_home_with_hook`. conftest uses `GIT_CONFIG_GLOBAL=os.devnull` (repo convention; no shared writable file). Comment fixes in sync.py.
+- Acknowledged: the security hook scans unstaged and untracked `.py` too (not only what `aa-ma-sync` commits), so a stray flagged file blocks every sync and >250 untracked `.py` refuses it; changing that is a hook-contract decision → TODOS entry in M4. The plan-named tests stay (one overlaps the fixture; one name is narrower than its two assertions).
+- Lesson candidate: Edit/Write tool parameters turn `\uXXXX` into the literal character; write escape sequences in source through a script.
+
 _This log will be updated via context compaction as the task progresses._

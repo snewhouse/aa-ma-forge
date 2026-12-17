@@ -12,7 +12,6 @@ import atexit
 import os
 import shutil
 import tempfile
-from pathlib import Path
 
 
 def pytest_configure(config) -> None:
@@ -24,8 +23,8 @@ def pytest_configure(config) -> None:
     os.environ["XDG_CACHE_HOME"] = cache
     atexit.register(shutil.rmtree, cache, True)
     # Git sees no developer or system config, as in CI: a global core.autocrlf=input made
-    # local runs fail where CI passed. A test that sets its own GIT_CONFIG_GLOBAL still wins.
-    gitconfig = Path(state) / "gitconfig"
-    gitconfig.touch()
-    os.environ["GIT_CONFIG_GLOBAL"] = str(gitconfig)
+    # local runs fail where CI passed. os.devnull, not a shared file: a stray `git config
+    # --global` fails loudly instead of leaking into later tests. A test that sets its own
+    # GIT_CONFIG_GLOBAL still wins.
+    os.environ["GIT_CONFIG_GLOBAL"] = os.devnull
     os.environ["GIT_CONFIG_NOSYSTEM"] = "1"

@@ -98,11 +98,9 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "init")
     _git(root, "push", "-q", "origin", "HEAD:refs/heads/main")
-    claude = tmp_path / "claude"
-    (claude / "hooks" / "lib").mkdir(parents=True)
-    hook = claude / "hooks" / "lib" / "security-static-check.sh"
-    hook.write_text(STUB_HOOK)
-    hook.chmod(0o755)
+    claude = _claude_home_with_hook(
+        root, "hooks/lib/security-static-check.sh", "claude"
+    )
     monkeypatch.setenv("CLAUDE_HOME", str(claude))
     monkeypatch.delenv("STUB_RC", raising=False)
     monkeypatch.delenv("AA_MA_HOOKS_DISABLE", raising=False)
@@ -877,9 +875,9 @@ def test_security_hook_gets_no_git_redirects(
     assert "GIT_INDEX_FILE=" not in env
 
 
-def _claude_home_with_hook(root: Path, rel: str) -> Path:
-    """A fresh CLAUDE_HOME holding the stub hook at ``rel`` only."""
-    claude = root.parent / f"claude-{rel.replace('/', '-')}"
+def _claude_home_with_hook(root: Path, rel: str, name: str) -> Path:
+    """A fresh CLAUDE_HOME ``root.parent/name`` holding the stub hook at ``rel`` only."""
+    claude = root.parent / name
     hook = claude / rel
     hook.parent.mkdir(parents=True)
     hook.write_text(STUB_HOOK)
@@ -891,7 +889,9 @@ def test_security_check_runs_hook_from_hooks_lib(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # install.sh links the hook into $CLAUDE_HOME/hooks/lib/ — that is where it must be found.
-    claude = _claude_home_with_hook(repo, "hooks/lib/security-static-check.sh")
+    claude = _claude_home_with_hook(
+        repo, "hooks/lib/security-static-check.sh", "claude-lib"
+    )
     monkeypatch.setenv("CLAUDE_HOME", str(claude))
     _stage_code(repo)
     assert _sync() == 0
@@ -902,7 +902,9 @@ def test_security_check_ignores_hook_outside_lib(
     repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # Only the installer's path counts: a hook left at $CLAUDE_HOME/hooks/ is not run.
-    claude = _claude_home_with_hook(repo, "hooks/security-static-check.sh")
+    claude = _claude_home_with_hook(
+        repo, "hooks/security-static-check.sh", "claude-old"
+    )
     monkeypatch.setenv("CLAUDE_HOME", str(claude))
     _stage_code(repo)
     assert _sync() == 0

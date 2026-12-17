@@ -14,10 +14,10 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Acceptance Criteria:
   - sync.py `_security_check` resolves only `$CLAUDE_HOME/hooks/lib/security-static-check.sh`; absent → the stderr "security check not run" line, continue
   - test_sync.py fixture at hooks/lib/; `test_security_check_ignores_hook_outside_lib` proves a hook only at hooks/ is not run
-  - `pytest_configure` sets GIT_CONFIG_GLOBAL (empty `gitconfig` in the codemem-test-state- dir) and GIT_CONFIG_NOSYSTEM=1; test overrides still win
+  - `pytest_configure` sets GIT_CONFIG_GLOBAL=os.devnull and GIT_CONFIG_NOSYSTEM=1; test overrides still win
   - `test_global_git_config_is_isolated` uses a monkeypatched HOME=tmp_path, never the real ~/.gitconfig
   - `uv run pytest -q` exits 0 as-is and with GIT_CONFIG_GLOBAL=/dev/null
-  - private_terms.py reads utf-8-sig and strips U+FEFF on every line; BOM test passes
+  - private_terms.py reads utf-8-sig and removes U+FEFF anywhere in a line; BOM test (leading and trailing mark, written as escapes) passes
   - RED commit touches only tests/ and precedes the fix (L-082)
   - CHANGELOG ### Fixed: 3 bullets, incl. the sync-can-be-refused + [security-bypass: <reason>] note
   - CRITICAL_PATH_REVIEW for this milestone naming claude-code/skills/sole-dev-merge/scripts/private_terms.py

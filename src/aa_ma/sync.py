@@ -33,7 +33,7 @@ from aa_ma.gitutil import GitError, git, split_z
 COMMIT_TIMEOUT_S = (
     300  # why: repo hooks run ruff, gitleaks, zizmor; signing may wait on an agent
 )
-HOOK_TIMEOUT_S = 120  # why: ruff + regex over up to 250 staged/modified/untracked .py (250 x 2.1k lines measured 30 s)
+HOOK_TIMEOUT_S = 120  # why: the hook runs ruff + regex over up to its MAX_PY_FILES .py; 30 s measured at that cap
 EXIT_REFUSED = 1  # why: refused before any write; nothing changed
 EXIT_FAILED = (
     3  # why: failed after writing; the sync files were restored unless HEAD moved

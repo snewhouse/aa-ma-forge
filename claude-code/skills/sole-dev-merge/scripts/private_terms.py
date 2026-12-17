@@ -131,8 +131,9 @@ def _load_terms() -> list[str] | None:
         raise TermsUnreadable(
             f"private-terms: {path} unreadable ({exc.__class__.__name__})"
         ) from exc
-    # why: U+FEFF is not whitespace to str.strip(); a stray mark anywhere in a line (e.g.
-    # from concatenated lists) would glue onto a term and silently stop it matching.
+    # why: utf-8-sig drops the standard file-start mark; U+FEFF is not whitespace to
+    # str.strip(), so a stray mark elsewhere in a line (e.g. from concatenated lists)
+    # would glue onto a term and silently stop it matching.
     stripped = (t.replace("\ufeff", "").strip() for t in lines)
     terms = [t.lower() for t in stripped if t and not t.startswith("#")]
     if not terms:

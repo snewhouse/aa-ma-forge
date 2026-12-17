@@ -1,5 +1,5 @@
 # Impl Review Report: deps-and-hardening / Milestone 1
-Generated: 2026-12-17T12:30:00Z | Audit-Profile: full | Budget: normal
+Generated: 2026-12-17T12:15:00Z | Audit-Profile: full | Budget: normal
 
 ## Summary
 - CRITICAL: 0 findings (0 accepted, 0 disputed, 0 deferred)

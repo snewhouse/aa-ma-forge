@@ -11,6 +11,14 @@ Pins what the upgrade must keep and what it must change:
 - a tool error is still an error dict, never an MCP error;
 - concurrent calls on a repo with no index build one valid index (tools run
   inline: codemem's cold build is not thread-safe within one process).
+
+``fixtures/tools_list_contract.json`` is the stdio ``tools/list`` result, keyed by
+tool name, each entry ``{inputSchema minus additionalProperties, outputSchema,
+description}``, ``json.dumps(..., indent=2, sort_keys=True)``. Adding, removing or
+renaming a tool or alias, or editing a tool's docstring or parameters, changes it:
+regenerate it from the new server with that shape (the tool-name and schema checks
+then fail only on unintended drift). Removing the ``blast_radius`` alias (TODOS)
+also removes its entry.
 """
 
 from __future__ import annotations
@@ -32,7 +40,8 @@ from mcp.client.stdio import stdio_client
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SERVER_PY = REPO_ROOT / "claude-code" / "codemem" / "mcp" / "server.py"
 SNAPSHOT = Path(__file__).parent / "fixtures" / "tools_list_contract.json"
-# First 3.x with no OSV advisory (3.4.9 has GHSA-7xgj-8392-5q4r).
+# First 3.x with no OSV advisory (3.4.9 has GHSA-7xgj-8392-5q4r). Moves with the
+# fastmcp floor in packages/codemem-mcp/pyproject.toml.
 MIN_FASTMCP = (3, 4, 10)
 ERROR_DICT_KEYS = {"error", "matches", "index_sha", "head_sha", "stale", "stale_reason"}
 BOX_DRAWING = range(0x2500, 0x2580)  # U+2500–U+257F: the banner's frame

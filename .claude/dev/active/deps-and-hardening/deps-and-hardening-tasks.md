@@ -132,7 +132,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. .pip-audit-ignore: header comments only (0 entries). dependabot.yml uv ecosystem ignores mcp + fastmcp semver-major (syntax from GitHub's options reference via Context7). CHANGELOG ### Security bullet names fastmcp 3.4.10 (advisories cited by GHSA alias). deps-audit tests 7 passed; CI deps step run locally under bash -eo pipefail: ignores=0, pip-audit 2.10.1 'No known vulnerabilities found' rc 0 (control on main's lock finds all three IDs). OSV re-check 137 packages, 0 vulns. PYSEC grep prints nothing once .claude/dev/active (plan records, history) is excluded — deviation in context-log. Dependabot critical-path review line in provenance. Local pip-audit runs on /usr/bin/python3 because the uv-managed CPython lacks venv (env defect, reference.md).
 
 ### Sub-step 2.5: HARD-gate approval
-- Status: PENDING
+- Status: IN_PROGRESS
 - Mode: HITL
 - Dependencies: Sub-step 2.4
 - Acceptance Criteria:

@@ -877,6 +877,39 @@ def test_security_hook_gets_no_git_redirects(
     assert "GIT_INDEX_FILE=" not in env
 
 
+def _claude_home_with_hook(root: Path, rel: str) -> Path:
+    """A fresh CLAUDE_HOME holding the stub hook at ``rel`` only."""
+    claude = root.parent / f"claude-{rel.replace('/', '-')}"
+    hook = claude / rel
+    hook.parent.mkdir(parents=True)
+    hook.write_text(STUB_HOOK)
+    hook.chmod(0o755)
+    return claude
+
+
+def test_security_check_runs_hook_from_hooks_lib(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # install.sh links the hook into $CLAUDE_HOME/hooks/lib/ — that is where it must be found.
+    claude = _claude_home_with_hook(repo, "hooks/lib/security-static-check.sh")
+    monkeypatch.setenv("CLAUDE_HOME", str(claude))
+    _stage_code(repo)
+    assert _sync() == 0
+    assert (claude / "hook-stdin").exists()
+
+
+def test_security_check_ignores_hook_outside_lib(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Only the installer's path counts: a hook left at $CLAUDE_HOME/hooks/ is not run.
+    claude = _claude_home_with_hook(repo, "hooks/security-static-check.sh")
+    monkeypatch.setenv("CLAUDE_HOME", str(claude))
+    _stage_code(repo)
+    assert _sync() == 0
+    assert not (claude / "hook-stdin").exists()
+    assert "security check not run" in capsys.readouterr().err
+
+
 def test_status_value_replaced_and_tail_kept() -> None:
     raw = TASKS_MD.replace(
         "### Sub-step 1.1: Do a thing\n- Status: PENDING",

@@ -126,6 +126,17 @@ def test_indented_comment_in_terms_file_is_not_a_term(tmp_path, monkeypatch) -> 
     assert scan([tmp_path / "skill"]) == []
 
 
+def test_bom_prefixed_terms_file_matches_first_term(tmp_path, monkeypatch) -> None:
+    # A byte-order mark (U+FEFF) is not whitespace to str.strip(); left on, it hides the
+    # term it is glued to while the summary still reports private=active (fail-open).
+    terms = tmp_path / "terms.txt"
+    terms.write_text("﻿acmecorp\n﻿project-zephyr\n", encoding="utf-8")
+    monkeypatch.setenv("AA_MA_PRIVATE_TERMS", str(terms))
+    _write(tmp_path, "SKILL.md", "Built for AcmeCorp's project-zephyr rollout.\n")
+    hits = scan([tmp_path / "skill"])
+    assert sorted(hit.term for hit in hits) == ["acmecorp", "project-zephyr"]
+
+
 def test_missing_scan_path_is_a_usage_error(tmp_path, terms_file, capsys) -> None:
     assert main([str(tmp_path / "typo")]) == 2
     assert "typo" in capsys.readouterr().err

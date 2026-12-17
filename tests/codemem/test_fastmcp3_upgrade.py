@@ -3,7 +3,7 @@
 Pins what the upgrade must keep and what it must change:
 
 - the lock resolves a fastmcp with no open advisory and no diskcache
-  (PYSEC-2026-2475/2476/2447 leave ``.pip-audit-ignore``);
+  (the two fastmcp advisories and the diskcache one leave ``.pip-audit-ignore``);
 - the stdio server writes no banner (``show_banner=False``; fastmcp's PyPI
   update check runs only inside the banner);
 - ``tools/list`` is unchanged against a snapshot recorded on fastmcp 2.14.7,

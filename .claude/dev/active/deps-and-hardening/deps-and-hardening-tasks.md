@@ -124,12 +124,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. server.py: both server.tool( calls pass run_in_thread=False; run(transport=stdio, show_banner=False); no other server.py change (diff = 3 lines). test_mcp_server.py: list_tools() iterated as a list. build_server callers: tests + __main__ only, signature unchanged (risk LOW). test_fastmcp3_upgrade.py 5/5 pass; cold-concurrency 5/5 repeats pass; tests/codemem 1206 passed / 0 failed; full suite 4129 passed / 2 skipped / 0 failed (172 s); uv.lock header still equal to main's. Only warning: anyio pytest-plugin CallSpec2 (unrelated).
 
 ### Sub-step 2.4: Remove the ignores; dependabot.yml; CHANGELOG
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.3
 - Acceptance Criteria:
   - deps-audit test and local pip-audit exit 0 with no ignores; OSV re-check line; PYSEC grep empty; CRITICAL_PATH_REVIEW written
-- Result Log: [placeholder]
+- Result Log: Mode: AFK — auto-dispatched. .pip-audit-ignore: header comments only (0 entries). dependabot.yml uv ecosystem ignores mcp + fastmcp semver-major (syntax from GitHub's options reference via Context7). CHANGELOG ### Security bullet names fastmcp 3.4.10 (advisories cited by GHSA alias). deps-audit tests 7 passed; CI deps step run locally under bash -eo pipefail: ignores=0, pip-audit 2.10.1 'No known vulnerabilities found' rc 0 (control on main's lock finds all three IDs). OSV re-check 137 packages, 0 vulns. PYSEC grep prints nothing once .claude/dev/active (plan records, history) is excluded — deviation in context-log. Dependabot critical-path review line in provenance. Local pip-audit runs on /usr/bin/python3 because the uv-managed CPython lacks venv (env defect, reference.md).
 
 ### Sub-step 2.5: HARD-gate approval
 - Status: PENDING

@@ -14,3 +14,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # deps-and-hardening M2: mcp 2.x needs a fastmcp 4.x the codemem server was never moved to
+    # (#105 locked both); fastmcp majors are a migration, not a bump. Minor and patch still flow.
+    ignore:
+      - dependency-name: mcp
+        update-types: ["version-update:semver-major"]
+      - dependency-name: fastmcp
+        update-types: ["version-update:semver-major"]

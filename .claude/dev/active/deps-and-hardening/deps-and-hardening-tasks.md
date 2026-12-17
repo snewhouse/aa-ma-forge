@@ -42,12 +42,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. RED committed alone in 9d08a8ec (tests/ only: test_sync.py, test_git_isolation.py new, test_private_terms_helper.py). Targeted: 4 failed, all AssertionError (hook not found at hooks/lib; hooks/ stub run; core.autocrlf=input leaked; BOM hid both terms). Full as-is suite: 5 failed (the 4 + test_crlf_preserved CalledProcessError), 4119 passed, 2 skipped. Fixture stays at hooks/ until GREEN.
 
 ### Sub-step 1.2: GREEN — the three fixes
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 1.1
 - Acceptance Criteria:
   - the 4 tests and test_crlf_preserved pass; test_sync.py fixture moved to hooks/lib/ in this commit
-- Result Log: [placeholder]
+- Result Log: Mode: AFK — auto-dispatched. GREEN: sync.py looks only in $CLAUDE_HOME/hooks/lib/; conftest pytest_configure sets GIT_CONFIG_GLOBAL (empty gitconfig in the codemem-test-state- dir) + GIT_CONFIG_NOSYSTEM=1; private_terms reads utf-8-sig and strips U+FEFF per line; test_sync.py fixture moved to hooks/lib/ in this commit. The 4 RED tests + test_crlf_preserved pass; 183 passed across test_sync, test_git_isolation, private_terms helper+range. ruff check/format clean. This sync is the first to run the real security hook from hooks/lib/.
 
 ### Sub-step 1.3: Suite twice, sdm bats, CHANGELOG, review line
 - Status: PENDING

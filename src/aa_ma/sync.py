@@ -419,7 +419,8 @@ def _refuse_index_state(run: _Run, *, aa_ma_only: bool) -> None:
 def _security_check(run: _Run, msgfile: str) -> None:
     """Step (f): the Claude-side security hook, run on a synthetic commit command."""
     home = os.environ.get("CLAUDE_HOME") or str(Path.home() / ".claude")
-    hook = Path(home) / "hooks" / "security-static-check.sh"
+    # why: install.sh links every hook into $CLAUDE_HOME/hooks/lib/; only that copy is trusted.
+    hook = Path(home) / "hooks" / "lib" / "security-static-check.sh"
     if not hook.is_file():
         sys.stderr.write(f"aa-ma-sync: security check not run: {hook} not found\n")
         return

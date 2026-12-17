@@ -62,7 +62,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. Full suite as-is 4124 passed / 0 failed; with GIT_CONFIG_GLOBAL=/dev/null 4124 passed / 0 failed; PATH=.venv/bin bats tests/commands/sdm/ 190/190 ok; git diff --quiet main -- uv.lock rc 0. env={ sites in tests/ without os.environ (7 grep hits): test_impact.py:855 (__import__('os').environ), test_check_conventions.py:150/187/199 (run_cli merges os.environ), test_grill_mode_resolver.py:153/162 (_run copies os.environ), test_extract_lessons_resolution.py:39 (HOME=tmp, no global config) — all safe. CHANGELOG ### Fixed +3 bullets. Critical-path review line for hook-modification in provenance.
 
 ## Milestone 2: codemem on fastmcp 3.x; all three audit ignores removed
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 1
 - Gate: HARD
 - Audit-Profile: full
@@ -72,6 +72,8 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Complexity: 65%
 - Effort: 4 h
 - Impact-Explained: tests/security/test_deps_audit.py — run unchanged as the deps gate
+- Impact-Explained: tests/codemem/test_mcp_server_integration.py — unchanged: prototype (a) shows get_tool/tool.run/structured_content unchanged on fastmcp 3.4.16 (passes as-is)
+- Impact-Explained: tests/codemem/test_x2_envelope.py — unchanged: prototype (a) shows get_tool/tool.run/structured_content unchanged on fastmcp 3.4.16 (passes as-is)
 - Acceptance Criteria:
   - prototype measured (a)-(e); PROTOTYPE line for this milestone with verdict-changes-plan
   - packages/codemem-mcp/pyproject.toml `fastmcp>=3.4.10,<4`; root mcp dev pin unchanged
@@ -86,14 +88,14 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - CRITICAL_PATH_REVIEW naming .github/dependabot.yml; GATE APPROVAL in context-log
 
 ### Sub-step 2.0: M1 go-live; branch; prototype in a worktree (HITL verdict)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - M1 merged via /sole-dev-merge, latest main CI success, install.sh exit 0, recorded
   - deps/fastmcp-3 cut; prototype in worktree ../aa-ma-forge-proto on prototype/fastmcp-3 (never merged)
   - PROTOTYPE line + (a)-(e) measurements with command output in context-log; maintainer sees the verdict
-- Result Log: [placeholder]
+- Result Log: Mode: HITL — maintainer approved start; verdict shown and accepted. M1 PR #129 MERGED 13:29Z; main d32733ba CI Security Scanning + CodeQL success; install.sh exit 0. Branch deps/fastmcp-3 from d32733ba. Prototype on prototype/fastmcp-3 (8cf5ff50, local, never merged; worktree removed with the maintainer's yes): fastmcp 3.4.16; tests/codemem 1200 passed / 1 failed (get_tools, planned); 16 stdio tools same as main; show_banner=False leaves no banner; run_in_thread=False accepted, 40/40 concurrent cold+warm ok vs default thread 0/10 cold (disk I/O error / FileNotFoundError). Verdict YES, changes plan: lock with local uv + uv 0.12.3 lock --check/sync --locked (0.12.3 lock rewrites revision 5 to 3); concurrency test asserts error is None; Impact-Explained for integration + x2 rows. (a)-(e) in context-log.
 
 ### Sub-step 2.1: The five tests, committed alone
 - Status: PENDING

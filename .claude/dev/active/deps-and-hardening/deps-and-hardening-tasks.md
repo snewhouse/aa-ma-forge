@@ -71,6 +71,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Mode: AFK
 - Complexity: 65%
 - Effort: 4 h
+- Result Log: HARD gate approved by the maintainer (2026-12-17). 11/11 criteria verified before approval (server.py why-comment and the PYSEC-grep exclusion of .claude/dev/active recorded as deviations). fastmcp 3.4.16 locked (local uv; uv 0.12.3 lock --check/sync --locked rc 0; header unchanged); diskcache/pydocket/fakeredis/redis gone; .pip-audit-ignore empty, pip-audit + OSV (137 packages) clean. Tools inline (run_in_thread=False), banner off. Fences diagram/tests (4129)/impact (unexplained=0) pass; §6.8 PASS WITH WARNINGS (0 CRITICAL, 1 WARNING fixed). Merges at Step 3.0 via /sole-dev-merge.
 - Impact-Explained: tests/security/test_deps_audit.py — run unchanged as the deps gate
 - Impact-Explained: tests/codemem/test_mcp_server_integration.py — unchanged: prototype (a) shows get_tool/tool.run/structured_content unchanged on fastmcp 3.4.16 (passes as-is)
 - Impact-Explained: tests/codemem/test_x2_envelope.py — unchanged: prototype (a) shows get_tool/tool.run/structured_content unchanged on fastmcp 3.4.16 (passes as-is)

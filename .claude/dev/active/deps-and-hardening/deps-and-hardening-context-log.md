@@ -99,3 +99,10 @@ _This log will be updated via context compaction as the task progresses._
 - Evidence: TESTS_VERIFIED passed=4129 (re-run after 4a676c4d); IMPACT_VERIFIED changed=7 predicted=12 unexplained=0; DIAGRAM_VERIFIED edges=16 phantom=0; PROTOTYPE YES verdict-changes-plan YES (Angle 3 PASS WITH WARNINGS, applied a9a2665e); CRITICAL_PATH_REVIEW hook-modification (.github/dependabot.yml); OSV new-lock packages=137 vulns=0; §6.6 21 findings fixed/deferred; §6.8 PASS_WITH_WARNINGS (0 CRITICAL, 1 WARNING fixed 4a676c4d)
 - Accepted as is: server.py carries a 4-line why-comment beyond the tool/run lines (maintainer decision at §6.6); the PYSEC grep excludes .claude/dev/active (plan records); fastmcp 3.4.16 kept although uploaded 2026-12-15, inside Dependabot's 7-day cooldown (hashed, PyPI, known publisher; pip-audit and OSV clean); server.py loader DRY and the refresh/lint index mismatch go to M4 TODOS
 - Decision: APPROVED
+
+## [2026-12-17] Milestone Completion: Milestone 2: codemem on fastmcp 3.x; all three audit ignores removed
+- Status: COMPLETE (pending the maintainer's approval at §7.3; merge at Step 3.0)
+- Key outcome: codemem's MCP server runs on fastmcp 3.4.16 with tools still run one at a time and no banner; the lock no longer contains diskcache, and pip-audit passes with no ignores.
+- Artifacts: packages/codemem-mcp/pyproject.toml, uv.lock, claude-code/codemem/mcp/server.py, tests/codemem/test_mcp_server.py, tests/codemem/test_fastmcp3_upgrade.py (new), tests/codemem/fixtures/tools_list_contract.json (new), .pip-audit-ignore, .github/dependabot.yml, CHANGELOG.md, impl-review.md (M2 section); prototype on local branch prototype/fastmcp-3 (8cf5ff50).
+- Tests: full suite 4129 passed / 0 failed; tests/codemem 1206 passed; fences diagram/tests/impact pass; §6.8 PASS WITH WARNINGS.
+- Lesson candidates (need the maintainer's approval via /extract-lessons): L-069 narrowing (lock with local uv, prove with CI's uv `lock --check`); aa-ma-sync refuses Result Logs containing gate tokens (already in reference, M1).

@@ -11,6 +11,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Mode: AFK
 - Complexity: 35%
 - Effort: 1.3 h
+- Impact-Explained: claude-code/skills/sole-dev-merge/scripts/sdm.sh — co-change partner of private_terms.py; left unchanged on purpose: the BOM fix is internal to _load_terms and sdm.sh only passes the terms path (bats tests/commands/sdm/ 190/190 ok)
 - Acceptance Criteria:
   - sync.py `_security_check` resolves only `$CLAUDE_HOME/hooks/lib/security-static-check.sh`; absent → the stderr "security check not run" line, continue
   - test_sync.py fixture at hooks/lib/; `test_security_check_ignores_hook_outside_lib` proves a hook only at hooks/ is not run

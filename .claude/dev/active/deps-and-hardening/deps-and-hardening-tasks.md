@@ -169,12 +169,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: HITL — maintainer approved; scope: #132 replaces #108, #131 (textual 0.89→8.2) out of M3, #105 comment approved. M2 go-live: PR #130 MERGED → main a3ee7fd0; main CI Security Scanning (incl. deps job, empty ignores) + CodeQL success; install.sh exit 0 (maintainer); live initialize via the plugin worktree → serverInfo.name codemem, version 3.4.16, no banner. #105 already CLOSED by Dependabot (ignore rule); comment naming #130 posted. Log branch chore/deps-and-hardening-m3-log cut from a3ee7fd0 (retro-impact base). #102: @dependabot rebase got no response in 25 min; @dependabot recreate (approved) gave head d39befe0; first diff-check line written (files=security.yml, pin ok, CI green). Extra (maintainer request): uv-managed CPython 3.13.5/3.11.13 reinstalled — venv restored, uv run pip-audit rc 0.
 
 ### Sub-step 3.1: Merge the five small PRs one at a time
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 3.0
 - Acceptance Criteria:
   - five DIFF-CHECK and five STATUS: OK lines in provenance
-- Result Log: [placeholder]
+- Result Log: Mode: HITL — maintainer approved the sequence and cleanup. #102 (setup-uv 10.4.2, via @dependabot recreate) merged → 190b4dbd; #103 (setup-node 7.2.0, via recreate) merged → 8f8c160f; both pins equal the upstream tag commits. Dependabot did not act on rebase/recreate for the uv PRs (#106: nothing in 35 min) → maintainer chose an own branch: PR #133 (griffe 2.4.1, commitizen 4.20.1, hypothesis 6.170.40; local uv lock, uv 0.12.3 lock --check/sync --locked rc 0, header unchanged, 91/91 hashes match PyPI, full suite 4129 passed) merged → 2fda0b4a, main CI green; #106 #107 #132 closed with a comment naming #133. Three diff-check and three STATUS: OK lines (not five: three PRs replace five). #131 out of scope (maintainer). Pre-existing slow-test failure found: test_bench_harness e2e (codemem intel does not build a missing index under an empty XDG cache) → M4 TODOS.
 
 ### Sub-step 3.2: #104 ruff gate, then merge or redo
 - Status: PENDING

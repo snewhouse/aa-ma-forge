@@ -33,7 +33,7 @@ from aa_ma.gitutil import GitError, git, split_z
 COMMIT_TIMEOUT_S = (
     300  # why: repo hooks run ruff, gitleaks, zizmor; signing may wait on an agent
 )
-HOOK_TIMEOUT_S = 120  # why: the security check runs ruff on every staged .py file
+HOOK_TIMEOUT_S = 120  # why: ruff + regex over up to 250 staged/modified/untracked .py (250 x 2.1k lines measured 30 s)
 EXIT_REFUSED = 1  # why: refused before any write; nothing changed
 EXIT_FAILED = (
     3  # why: failed after writing; the sync files were restored unless HEAD moved
@@ -419,7 +419,7 @@ def _refuse_index_state(run: _Run, *, aa_ma_only: bool) -> None:
 def _security_check(run: _Run, msgfile: str) -> None:
     """Step (f): the Claude-side security hook, run on a synthetic commit command."""
     home = os.environ.get("CLAUDE_HOME") or str(Path.home() / ".claude")
-    # why: install.sh links every hook into $CLAUDE_HOME/hooks/lib/; only that copy is trusted.
+    # why: install.sh links hooks only into $CLAUDE_HOME/hooks/lib/, where settings.json runs them.
     hook = Path(home) / "hooks" / "lib" / "security-static-check.sh"
     if not hook.is_file():
         sys.stderr.write(f"aa-ma-sync: security check not run: {hook} not found\n")

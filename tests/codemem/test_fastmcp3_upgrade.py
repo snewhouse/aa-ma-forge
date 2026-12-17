@@ -32,13 +32,13 @@ from mcp.client.stdio import stdio_client
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SERVER_PY = REPO_ROOT / "claude-code" / "codemem" / "mcp" / "server.py"
 SNAPSHOT = Path(__file__).parent / "fixtures" / "tools_list_contract.json"
-MIN_FASTMCP = (
-    3,
-    4,
-    10,
-)  # first 3.x with no OSV advisory (3.4.9 has GHSA-7xgj-8392-5q4r)
+# First 3.x with no OSV advisory (3.4.9 has GHSA-7xgj-8392-5q4r).
+MIN_FASTMCP = (3, 4, 10)
 ERROR_DICT_KEYS = {"error", "matches", "index_sha", "head_sha", "stale", "stale_reason"}
 BOX_DRAWING = range(0x2500, 0x2580)  # U+2500–U+257F: the banner's frame
+# A stdio session (spawn, initialize, list, one cold-build call) takes about 1 s; 60 s
+# turns a hung server into a failure instead of a CI job stuck until its own timeout.
+STDIO_TIMEOUT_S = 60
 
 
 def _git_repo(root: Path) -> Path:
@@ -63,11 +63,18 @@ def _stdio(
     params = StdioServerParameters(
         command=sys.executable,
         args=[str(SERVER_PY)],
+        # No FASTMCP_* (FASTMCP_SHOW_SERVER_BANNER=false would pass the banner test without
+        # show_banner=False) and no CODEMEM_DB (it would point at a real index).
         env={
-            **os.environ,
+            **{
+                k: v
+                for k, v in os.environ.items()
+                if not k.startswith("FASTMCP_") and k != "CODEMEM_DB"
+            },
             "CODEMEM_REPO_ROOT": str(repo),
             "XDG_CACHE_HOME": str(cache),
         },
+        cwd=repo,  # fastmcp settings also read a .env in the working directory
     )
 
     async def run() -> tuple[list[Any], Any]:
@@ -81,7 +88,7 @@ def _stdio(
             return tools, result
 
     with (cache / "stderr.txt").open("w+") as errlog:
-        tools, result = asyncio.run(run())
+        tools, result = asyncio.run(asyncio.wait_for(run(), STDIO_TIMEOUT_S))
         errlog.seek(0)
         return tools, result, errlog.read()
 
@@ -130,7 +137,9 @@ def test_error_dict_convention(repo_and_cache: tuple[Path, Path]) -> None:
     _, result, _ = _stdio(*repo_and_cache, call=("search_symbols", {"query": "a;b"}))
     assert result.isError is False
     assert set(result.structuredContent) == ERROR_DICT_KEYS
-    assert result.structuredContent["error"]
+    # The input-validation rejection, not the wrapper's "query failed" dict.
+    assert "no SQL/regex/shell metachars" in result.structuredContent["error"]
+    assert result.structuredContent["matches"] == []
 
 
 def test_concurrent_cold_calls_build_one_valid_index(
@@ -147,6 +156,10 @@ def test_concurrent_cold_calls_build_one_valid_index(
     server_mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(server_mod)
     server = server_mod.build_server()
+    # Deterministic guard: every tool runs inline. The gather below only fails when
+    # the thread race fires (it did in 10/10 prototype runs, but a race is a race).
+    tools = asyncio.run(server.list_tools())
+    assert {t.name: t.run_in_thread for t in tools} == {t.name: False for t in tools}
 
     async def call() -> dict:
         tool = await server.get_tool("search_symbols")
@@ -161,3 +174,4 @@ def test_concurrent_cold_calls_build_one_valid_index(
     assert [r["error"] for r in pair] == [None, None]
     assert third["error"] is None
     assert third["stale"] is False
+    assert [m["name"] for m in third["matches"]] == ["spike_target"]

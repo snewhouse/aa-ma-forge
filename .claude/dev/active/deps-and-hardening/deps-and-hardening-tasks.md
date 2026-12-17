@@ -3,7 +3,7 @@
 _Hierarchical Task Planning roadmap. plan.md is the authority for every criterion; this file tracks state. Sub-step N.0 of each milestone after the first takes the previous milestone live (merge via /sole-dev-merge, install.sh, post-merge checks)._
 
 ## Milestone 1: Three silent-failure fixes (sync hook path, test git-config isolation, BOM)
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: None
 - Gate: SOFT
 - Audit-Profile: full
@@ -11,6 +11,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Mode: AFK
 - Complexity: 35%
 - Effort: 1.3 h
+- Result Log: Approved by the maintainer at §7.3 (2026-12-17). 9/9 criteria verified; fences diagram/tests (4124)/impact (unexplained=0) PASS; §6.8 PASS WITH WARNINGS (0 CRITICAL, 1 WARNING fixed); §6.6 19 findings, fixes applied (BOM escape + strip anywhere, os.devnull, fixture DRY). Merges at Step 2.0 via /sole-dev-merge.
 - Impact-Explained: claude-code/skills/sole-dev-merge/scripts/sdm.sh — co-change partner of private_terms.py; left unchanged on purpose: the BOM fix is internal to _load_terms and sdm.sh only passes the terms path (bats tests/commands/sdm/ 190/190 ok)
 - Acceptance Criteria:
   - sync.py `_security_check` resolves only `$CLAUDE_HOME/hooks/lib/security-static-check.sh`; absent → the stderr "security check not run" line, continue

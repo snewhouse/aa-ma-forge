@@ -98,14 +98,14 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: HITL — maintainer approved start; verdict shown and accepted. M1 PR #129 MERGED 13:29Z; main d32733ba CI Security Scanning + CodeQL success; install.sh exit 0. Branch deps/fastmcp-3 from d32733ba. Prototype on prototype/fastmcp-3 (8cf5ff50, local, never merged; worktree removed with the maintainer's yes): fastmcp 3.4.16; tests/codemem 1200 passed / 1 failed (get_tools, planned); 16 stdio tools same as main; show_banner=False leaves no banner; run_in_thread=False accepted, 40/40 concurrent cold+warm ok vs default thread 0/10 cold (disk I/O error / FileNotFoundError). Verdict YES, changes plan: lock with local uv + uv 0.12.3 lock --check/sync --locked (0.12.3 lock rewrites revision 5 to 3); concurrency test asserts error is None; Impact-Explained for integration + x2 rows. (a)-(e) in context-log.
 
 ### Sub-step 2.1: The five tests, committed alone
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.0
 - Acceptance Criteria:
   - tools/list snapshot recorded from main into tests/codemem/fixtures/tools_list_contract.json
   - on fastmcp 2.14.7: lock, banner and contract tests fail with AssertionError; error-dict and cold-concurrency tests pass
   - commit touches only tests/
-- Result Log: [placeholder]
+- Result Log: Mode: AFK — auto-dispatched. RED committed alone in 5356d6a1 (tests/ only: test_fastmcp3_upgrade.py, fixtures/tools_list_contract.json). Snapshot recorded from main over stdio on fastmcp 2.14.7: 16 tools, no additionalProperties key. On 2.14.7: 3 failed with AssertionError (lock: locked fastmcp 2.14.7; banner: FastMCP banner on stderr; contract: snapshot equal, additionalProperties None not False); error-dict and cold-concurrency pass as guards. ruff clean; private-terms scan 0 hits.
 
 ### Sub-step 2.2: Pin and re-lock with CI's uv
 - Status: PENDING

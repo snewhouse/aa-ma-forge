@@ -50,14 +50,14 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. GREEN: sync.py looks only in $CLAUDE_HOME/hooks/lib/; conftest pytest_configure sets GIT_CONFIG_GLOBAL (empty gitconfig in the codemem-test-state- dir) + GIT_CONFIG_NOSYSTEM=1; private_terms reads utf-8-sig and strips U+FEFF per line; test_sync.py fixture moved to hooks/lib/ in this commit. The 4 RED tests + test_crlf_preserved pass; 183 passed across test_sync, test_git_isolation, private_terms helper+range. ruff check/format clean. This sync is the first to run the real security hook from hooks/lib/.
 
 ### Sub-step 1.3: Suite twice, sdm bats, CHANGELOG, review line
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 1.2
 - Acceptance Criteria:
   - both suite runs exit 0; `PATH=.venv/bin:$PATH bats tests/commands/sdm/` exits 0; `git diff --quiet main -- uv.lock` exits 0
   - Result Log lists each `env={` site in tests/ lacking os.environ and why it is safe
   - CRITICAL_PATH_REVIEW line present
-- Result Log: [placeholder]
+- Result Log: Mode: AFK — auto-dispatched. Full suite as-is 4124 passed / 0 failed; with GIT_CONFIG_GLOBAL=/dev/null 4124 passed / 0 failed; PATH=.venv/bin bats tests/commands/sdm/ 190/190 ok; git diff --quiet main -- uv.lock rc 0. env={ sites in tests/ without os.environ (7 grep hits): test_impact.py:855 (__import__('os').environ), test_check_conventions.py:150/187/199 (run_cli merges os.environ), test_grill_mode_resolver.py:153/162 (_run copies os.environ), test_extract_lessons_resolution.py:39 (HOME=tmp, no global config) — all safe. CHANGELOG ### Fixed +3 bullets. Critical-path review line for hook-modification in provenance.
 
 ## Milestone 2: codemem on fastmcp 3.x; all three audit ignores removed
 - Status: PENDING

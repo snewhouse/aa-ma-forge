@@ -160,13 +160,13 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - retro aa-ma-impact --milestone 3 unexplained=0 in provenance; Impact-Explained lines for the Contract rows
 
 ### Sub-step 3.0: M2 go-live; log branch; rebase requests
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - M2 merged, live initialize response carries serverInfo.name == "codemem", #105 CLOSED
   - log branch checked out; first PR's DIFF-CHECK line written
-- Result Log: [placeholder]
+- Result Log: Mode: HITL — maintainer approved; scope: #132 replaces #108, #131 (textual 0.89→8.2) out of M3, #105 comment approved. M2 go-live: PR #130 MERGED → main a3ee7fd0; main CI Security Scanning (incl. deps job, empty ignores) + CodeQL success; install.sh exit 0 (maintainer); live initialize via the plugin worktree → serverInfo.name codemem, version 3.4.16, no banner. #105 already CLOSED by Dependabot (ignore rule); comment naming #130 posted. Log branch chore/deps-and-hardening-m3-log cut from a3ee7fd0 (retro-impact base). #102: @dependabot rebase got no response in 25 min; @dependabot recreate (approved) gave head d39befe0; first diff-check line written (files=security.yml, pin ok, CI green). Extra (maintainer request): uv-managed CPython 3.13.5/3.11.13 reinstalled — venv restored, uv run pip-audit rc 0.
 
 ### Sub-step 3.1: Merge the five small PRs one at a time
 - Status: PENDING

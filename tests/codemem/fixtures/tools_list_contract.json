@@ -1,0 +1,406 @@
+{
+  "aa_ma_context": {
+    "description": "Validate an AA-MA task; assemble a code-intel context pack.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "task_name": {
+          "type": "string"
+        },
+        "write": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "task_name"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "blast_radius": {
+    "description": "Deprecated: use callees; removed after v0.18.x. Same payload, plus ``downstream``.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "max_depth": {
+          "default": 3,
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "callees": {
+    "description": "Return the symbols a symbol calls, transitively (downstream).",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "max_depth": {
+          "default": 3,
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "co_changes": {
+    "description": "Files co-changing with ``file_path`` that lack an import edge.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "file_path": {
+          "type": "string"
+        },
+        "threshold": {
+          "default": 3,
+          "type": "integer"
+        },
+        "top_n": {
+          "default": 50,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file_path"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "dead_code": {
+    "description": "Return function/method symbols with zero incoming call edges.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "dependency_chain": {
+    "description": "Shortest call-graph path from ``source`` to ``target``.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "max_depth": {
+          "default": 5,
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "diagram": {
+    "description": "Mermaid flowchart of the code graph at L0-L3, sized to ``budget`` tokens.\n\nOver budget it collapses to a coarser level (``collapsed_from``) while that\nlevel still has edges, else truncates; ``dropped`` counts edges not drawn.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "hops": {
+          "default": 1,
+          "type": "integer"
+        },
+        "level": {
+          "default": "L2",
+          "type": "string"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "file_summary": {
+    "description": "List symbols in a file, ordered by source line.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "find_dead_code": {
+    "description": "Return function/method symbols with zero incoming call edges.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "find_references": {
+    "description": "Return callers of a symbol (upstream traversal).\n\n``name`` may also be a plugin node (skill/command/agent/rule/hook stem, or\n``<kind>:<stem>``). Code callers come first as ``{name, kind, file, line}``;\nplugin callers follow with ``via: \"plugin_edges\"``, ``file`` = the caller's\nnode id (e.g. ``skill:gamma``) and ``line: null``.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "max_depth": {
+          "default": 3,
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "hot_spots": {
+    "description": "Top-N files by (commits in window) \u00d7 (function_count).",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "top_n": {
+          "default": 10,
+          "type": "integer"
+        },
+        "window_days": {
+          "default": 90,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "layers": {
+    "description": "Bucket files into core/middle/periphery by in-degree; render onion.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "owners": {
+    "description": "Per-author line-count percentages for a file or directory.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        },
+        "refresh": {
+          "default": false,
+          "type": "boolean"
+        },
+        "skip": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "search_symbols": {
+    "description": "Substring name search (exact > prefix > contains ranking).",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "symbol_history": {
+    "description": "``git log -L:<name>:<file>`` summary per file containing ``name``.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "file_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "who_calls": {
+    "description": "Return callers of a symbol (upstream traversal).\n\n``name`` may also be a plugin node (skill/command/agent/rule/hook stem, or\n``<kind>:<stem>``). Code callers come first as ``{name, kind, file, line}``;\nplugin callers follow with ``via: \"plugin_edges\"``, ``file`` = the caller's\nnode id (e.g. ``skill:gamma``) and ``line: null``.",
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "max_depth": {
+          "default": 3,
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# deps-and-hardening Provenance Log
+
+[2026-12-17T11:08:40+00:00] Task initialized via /aa-ma-plan (slug re-findings-above-lets-20261217095823)
+[2026-12-17T11:08:40+00:00] Commit: 48bf3c8d — Phase: Planning
+[2026-12-17T11:08:40+00:00] ENG_STANDARDS_DECLARED: themes=[1,2,3,4,5,6] prototype=M2
+[2026-12-17T11:08:40+00:00] RESEARCH: 2 aa-ma-researcher agents (docs/research/deps-and-hardening-*.md); context7_calls=2
+[2026-12-17T11:08:40+00:00] VERIFICATION: 6 angles + 2 re-verify loops — final PASS WITH WARNINGS (warnings applied); report deps-and-hardening-verification.md
+[2026-12-17T11:08:40+00:00] AA-MA artifacts created

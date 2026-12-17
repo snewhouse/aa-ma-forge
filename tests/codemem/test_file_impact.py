@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from codemem.storage import apply_schema, connect, migrate, transaction
 
 _SWEEP_FILLERS = [f"s{i}.md" for i in range(10)]

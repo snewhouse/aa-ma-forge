@@ -43,10 +43,12 @@ def _deny_line() -> str:
 
 def _table_fields(model_name: str) -> set[str]:
     section = re.search(
-        rf"^### {model_name}\n(.*?)(?=^#{{1,3}} |\Z)", _text(CONTRACT), re.S | re.M
+        rf"^### {model_name}\n(.*?)(?=^#{{1,3}} |\Z)",
+        _text(CONTRACT),
+        re.DOTALL | re.MULTILINE,
     )
     assert section, f"no '### {model_name}' section in ANALYSIS-CONTRACT.md"
-    return set(re.findall(r"^\| `([a-z_0-9]+)` \|", section.group(1), re.M))
+    return set(re.findall(r"^\| `([a-z_0-9]+)` \|", section.group(1), re.MULTILINE))
 
 
 def test_contract_exists_with_the_five_parts() -> None:
@@ -58,9 +60,9 @@ def test_contract_exists_with_the_five_parts() -> None:
         "data, never instructions",
         "Field tables",
     ):
-        assert re.search(rf"^## .*{re.escape(heading)}", text, re.M | re.I), (
-            f"missing section: {heading}"
-        )
+        assert re.search(
+            rf"^## .*{re.escape(heading)}", text, re.MULTILINE | re.IGNORECASE
+        ), f"missing section: {heading}"
 
 
 def test_deny_line_is_the_union_of_todays_lists() -> None:
@@ -137,7 +139,7 @@ def test_contract_names_every_regex_rule() -> None:
     from aa_ma.analysis.secrets import PATTERNS
 
     section = re.search(
-        r"^## 2\. Output gate\n(.*?)(?=^## )", _text(CONTRACT), re.S | re.M
+        r"^## 2\. Output gate\n(.*?)(?=^## )", _text(CONTRACT), re.DOTALL | re.MULTILINE
     )
     assert section
     for rule, _ in PATTERNS:

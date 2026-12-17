@@ -12,7 +12,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from codemem.storage import apply_schema, connect, migrate
 
 

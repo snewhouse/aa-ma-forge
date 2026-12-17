@@ -19,12 +19,12 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
-from aa_ma.render import explorer, html
-from aa_ma.render.cli import render_main
 from codemem.draw.cut import MAX_EDGES, Level, collapse, is_test_path
 from codemem.draw.mermaid import escape_label
 from codemem.indexer import build_index
+
+from aa_ma.render import explorer, html
+from aa_ma.render.cli import render_main
 from aa_ma.render.graph import _resolve_db_path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -74,7 +74,12 @@ def test_the_generator_reproduces_the_fixture(tmp_path: Path) -> None:
         )
     keys = json.dumps([[r["level"], r["name"]] for r in _rows()], ensure_ascii=False)
     run = subprocess.run(
-        [node, str(GEN)], input=keys, capture_output=True, text=True, timeout=60
+        [node, str(GEN)],
+        input=keys,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
     )
     assert run.returncode == 0, run.stderr
     assert run.stdout == FIXTURE.read_text(encoding="utf-8")
@@ -129,7 +134,7 @@ def repo(tmp_path: Path) -> Path:
 
 def _island(page: str) -> dict:
     m = re.search(
-        r'<script type="application/json" id="graph">(.*?)</script>', page, re.S
+        r'<script type="application/json" id="graph">(.*?)</script>', page, re.DOTALL
     )
     assert m, "no graph island"
     return json.loads(m.group(1))
@@ -158,7 +163,7 @@ def test_the_page_reuses_html_py_security_unchanged(repo: Path) -> None:
     html.csp() from the page's own inline-script hash, and html._CSP is untouched."""
     page, _ = explorer.build_explorer(repo)
     assert html._CSP == html.csp(html._INIT_SHA)
-    inline = re.findall(r"<script>(.*?)</script>", page, re.S)
+    inline = re.findall(r"<script>(.*?)</script>", page, re.DOTALL)
     assert len(inline) == 1
     assert f'content="{html.csp(_sha(inline[0]))}"' in page
     assert f"mermaid@{html.MERMAID_VERSION}/dist/mermaid.min.js" in page
@@ -254,6 +259,7 @@ def test_the_lint_never_depends_on_the_explorer() -> None:
         cwd=REPO,
         capture_output=True,
         text=True,
+        check=False,
     )
     assert run.returncode == 0, run.stderr
 
@@ -311,7 +317,8 @@ def test_explorer_and_markdown_sources_are_exclusive() -> None:
 def test_build_is_never_committed() -> None:
     """AC7: build/ stays untracked — git ignores the explorer's default output."""
     rc = subprocess.run(
-        ["git", "-C", str(REPO), "check-ignore", "-q", "build/explorer.html"]
+        ["git", "-C", str(REPO), "check-ignore", "-q", "build/explorer.html"],
+        check=False,
     ).returncode
     assert rc == 0
 
@@ -333,5 +340,6 @@ def test_the_js_contract_suite_passes(repo: Path, tmp_path: Path) -> None:
         text=True,
         env={**os.environ, "EXPLORER_HTML": str(page)},
         timeout=120,
+        check=False,
     )
     assert run.returncode == 0, run.stdout + run.stderr

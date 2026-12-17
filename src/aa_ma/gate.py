@@ -50,10 +50,10 @@ from aa_ma.enforce import (
     read_tasks_text,
 )
 from aa_ma.grammar import (
-    own_text,
     STEP_RE,
     Block,
     has_unterminated_fence,
+    own_text,
     sanitize,
     split_milestones,
     split_steps,
@@ -135,6 +135,8 @@ GATE_JSON_SCHEMA: dict = {
 
 @dataclass(frozen=True)
 class MilestoneRead:
+    """The gate's strict read of one milestone's fields."""
+
     number: str
     title: str
     heading: str  # verbatim text after `## ` — what §7.1 greps for
@@ -148,9 +150,12 @@ class MilestoneRead:
 
 @dataclass(frozen=True)
 class StepRead:
-    """One sub-step, for §5.3 Mode dispatch. `mode` is resolved: the step's
+    """One sub-step, for §5.3 Mode dispatch.
+
+    `mode` is resolved: the step's
     own, else its milestone's, else HITL — the documented rule. `Mode: TYPO`
-    never reaches here; the file is refused first (contract row 13)."""
+    never reaches here; the file is refused first (contract row 13).
+    """
 
     number: str
     heading: str
@@ -161,12 +166,15 @@ class StepRead:
 
 @dataclass(frozen=True)
 class GateAnswer:
+    """The gate's answer: exit code, the milestone and step reads, and any errors."""
+
     exit_code: int
     milestone: MilestoneRead | None
     errors: tuple[str, ...]
     step: StepRead | None = None
 
     def to_json(self) -> dict:
+        """Return the answer as the JSON envelope (schema JSON_SCHEMA_ID)."""
         return {
             "schema": JSON_SCHEMA_ID,
             "exit_code": self.exit_code,
@@ -176,13 +184,13 @@ class GateAnswer:
         }
 
     def to_kv(self) -> str:
-        """`key=value` lines for the bash callers, which have no JSON parser.
+        r"""`key=value` lines for the bash callers, which have no JSON parser.
 
         The value is everything after the first `=`, verbatim — a heading may
-        itself contain `=`, `\\` or `"`, and this is how it reaches §7.1's
+        itself contain `=`, `\` or `"`, and this is how it reaches §7.1's
         approval grep byte-exact. Headings and field values are single lines
         by construction; error strings embed a *path* and an exception text,
-        which are not, so every value has `\\n` escaped — one value, one line,
+        which are not, so every value has `\n` escaped — one value, one line,
         or a crafted path could emit a forged `exit_code=` line. Booleans are
         YES/NO, null is empty.
         """
@@ -253,14 +261,17 @@ def _read_milestone(block: Block, errors: list[str]) -> MilestoneRead:
 
 @dataclass(frozen=True)
 class StepsRead:
-    """What the answered milestone's sub-steps contribute: the PENDING count
+    """What the answered milestone's sub-steps contribute to the gate.
+
+    The PENDING count
     (Q3), whether any of them declares ``Prototype-Required: YES`` (Q6
     roll-up), and their ``Critical-Path`` value (Q5 roll-up — the milestone's
     own value wins; sub-steps that disagree with each other are a refusal,
     since the gate cannot know which review to demand). An invalid or empty
     token on any sub-step is a refusal, exactly as at milestone level — the
     blank ``- **Prototype-Required:**`` slot the old tasks-template emitted is
-    ``empty value``, not ``NO``."""
+    ``empty value``, not ``NO``.
+    """
 
     pending: int
     prototype_required: bool
@@ -335,7 +346,7 @@ def _read_step(
     )
 
 
-def answer(
+def answer(  # noqa: C901  # why: pre-existing complexity, not changed by the ruff 0.17 adoption
     path: Path, number: str | None = None, step: str | None = None
 ) -> GateAnswer:
     """Answer the gate questions for the ACTIVE milestone, or by `number`.
@@ -450,6 +461,7 @@ JSON is always written to stdout, including on refusal; `errors` says why.
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the aa-ma-gate CLI and return its exit code."""
     parser = argparse.ArgumentParser(
         prog="aa-ma-gate",
         description="Answer the /execute-aa-ma-milestone gate questions from tasks.md.",
@@ -476,7 +488,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--step requires --milestone")
     try:
         result = answer(Path(args.tasks_md), args.milestone, args.step)
-    except Exception as exc:  # noqa: BLE001 — last resort: the envelope contract holds even here
+    except Exception as exc:
         # why: broad on purpose — a gate fails closed with a JSON envelope, never a bare
         # traceback; the traceback stays recoverable at DEBUG for whoever configures logging.
         logger.debug("aa-ma-gate internal error", exc_info=True)

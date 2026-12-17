@@ -9,7 +9,6 @@ detect_renames=False escape hatch, and mass-refactor determinism.
 from __future__ import annotations
 
 import pytest
-
 from codemem.diff.symbol_diff import (
     ChangeKind,
     DiffResult,
@@ -18,8 +17,14 @@ from codemem.diff.symbol_diff import (
 from codemem.parser.python_ast import Symbol
 
 
-def _sym(name: str, *, kind: str = "function", line: int = 1,
-         signature: str | None = "()", parent: str | None = None) -> Symbol:
+def _sym(
+    name: str,
+    *,
+    kind: str = "function",
+    line: int = 1,
+    signature: str | None = "()",
+    parent: str | None = None,
+) -> Symbol:
     """Small helper for building Symbol fixtures."""
     return Symbol(
         scip_id=f"codemem . /x.py#{name}",
@@ -36,6 +41,7 @@ def _sym(name: str, *, kind: str = "function", line: int = 1,
 # ---------------------------------------------------------------------
 # Direct-match classification (name+kind exact)
 # ---------------------------------------------------------------------
+
 
 class TestExactMatch:
     def test_same_name_same_signature_unchanged(self):
@@ -78,6 +84,7 @@ class TestExactMatch:
 # ---------------------------------------------------------------------
 # Rename detection via signature Jaccard (AC-required)
 # ---------------------------------------------------------------------
+
 
 class TestRenameDetection:
     def test_same_signature_different_name_above_threshold_renamed(self):
@@ -144,6 +151,7 @@ class TestRenameDetection:
 # detect_renames=False escape hatch
 # ---------------------------------------------------------------------
 
+
 class TestNoRenameDetection:
     def test_disabled_treats_everything_as_added_removed(self):
         old = [_sym("x", signature="(a)")]
@@ -157,6 +165,7 @@ class TestNoRenameDetection:
 # ---------------------------------------------------------------------
 # Data-class contract
 # ---------------------------------------------------------------------
+
 
 class TestDataTypes:
     def test_changekind_values(self):

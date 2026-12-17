@@ -1,5 +1,8 @@
-"""The human-readable report.md: ratings, findings, baseline, tool coverage, and what the target
-did to its scanners. Rendered by finalize from the already-redacted outputs, then gated again."""
+"""The human-readable report.md, rendered from the already-redacted outputs.
+
+Ratings, findings, baseline, tool coverage, and what the target
+did to its scanners. Rendered by finalize from the already-redacted outputs, then gated again.
+"""
 
 from __future__ import annotations
 
@@ -15,10 +18,12 @@ ORDER = {s: i for i, s in enumerate(Severity)}
 SCOPE = [
     "## Scope",
     "",
-    "The repository was treated as untrusted content: its own git config, scanner configs and "
-    "symlinks were checked, not obeyed or followed. Not covered: a process changing the "
-    "repository while the analysis runs, and any approved test, build or lint command, which "
-    "runs the repository's code by design.",
+    (
+        "The repository was treated as untrusted content: its own git config, scanner configs and "
+        "symlinks were checked, not obeyed or followed. Not covered: a process changing the "
+        "repository while the analysis runs, and any approved test, build or lint command, which "
+        "runs the repository's code by design."
+    ),
     "",
 ]
 
@@ -86,6 +91,7 @@ def _where(f: Finding) -> str:
 
 
 def render(summary: Summary, findings: list[Finding]) -> str:
+    """Render report.md from the summary and its findings."""
     s = summary.stamp
     lines = [
         f"# Codebase assessment — {report_name(s.sha12, s.dirty)}",

@@ -1,17 +1,20 @@
-"""The machine-readable outputs. These pydantic models ARE the schemas: the golden JSON Schemas in
+"""The machine-readable outputs of aa-ma-analysis.
+
+These pydantic models ARE the schemas: the golden JSON Schemas in
 tests/golden/analysis/ are generated from them (`python -m aa_ma.analysis.models --write-schemas`).
 
 Validate files with `model_validate_json`: strict mode takes enum values from JSON strings but
-would refuse plain strings from Python dicts."""
+would refuse plain strings from Python dicts.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
-import re
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -40,7 +43,9 @@ SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 def _not_bool(value: object) -> object:
     # pydantic 2.12 lets JSON `true` through Literal[1] even in strict mode (bool is an int).
     if isinstance(value, bool):
-        raise ValueError("schema_version must be the integer 1, not a boolean")
+        raise ValueError(  # noqa: TRY004  # why: a pydantic BeforeValidator must raise ValueError to yield a ValidationError
+            "schema_version must be the integer 1, not a boolean"
+        )
     return value
 
 
@@ -50,27 +55,27 @@ SchemaVersion = Annotated[Literal[1], BeforeValidator(_not_bool)]
 SectionName = Annotated[str, Field(pattern=r"^[0-9]{2}-[a-z0-9-]+\.md$")]
 
 
-class ToolStatus(StrEnum):
+class ToolStatus(StrEnum):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     RAN = "ran"
     ABSENT = "absent"
     UNKNOWN = "unknown"
     SKIPPED = "skipped"  # not allowed at this tier
 
 
-class Rating(StrEnum):
+class Rating(StrEnum):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     STRONG = "strong"
     ADEQUATE = "adequate"
     WEAK = "weak"
     UNKNOWN = "unknown"
 
 
-class Confidence(StrEnum):
+class Confidence(StrEnum):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     HIGH = "high"
     MED = "med"
     LOW = "low"
 
 
-class Severity(StrEnum):
+class Severity(StrEnum):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     CRITICAL = "critical"
     HIGH = "high"
     MEDIUM = "medium"
@@ -78,19 +83,19 @@ class Severity(StrEnum):
     INFO = "info"
 
 
-class Origin(StrEnum):
+class Origin(StrEnum):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     MEASURED = "measured"
     JUDGED = "judged"
 
 
-class Refutation(StrEnum):
+class Refutation(StrEnum):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     SURVIVED = "survived"
     REFUTED = "refuted"
     NOT_REQUIRED = "not_required"
     PENDING = "pending"
 
 
-class Dimension(StrEnum):
+class Dimension(StrEnum):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     ARCHITECTURE = "architecture"
     MAINTAINABILITY = "maintainability"
     SECURITY = "security"
@@ -124,7 +129,7 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
 
 
-class Stamp(_Model):
+class Stamp(_Model):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     date_utc: AwareDatetime
     sha12: str = Field(pattern=rf"^[0-9a-f]{{{HEX12}}}$")
     dirty: bool
@@ -147,13 +152,13 @@ class Stamp(_Model):
         return value.isoformat().replace("+00:00", "Z")
 
 
-class LedgerEntry(_Model):
+class LedgerEntry(_Model):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     path: str
     status: Literal["assessed", "set_aside"]
     reason: str
 
 
-class DimensionResult(_Model):
+class DimensionResult(_Model):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     dimension: Dimension
     rating: Rating
     confidence: Confidence
@@ -161,7 +166,7 @@ class DimensionResult(_Model):
     capped: bool
 
 
-class Counts(_Model):
+class Counts(_Model):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     findings: NonNegativeInt = 0
     refuted: NonNegativeInt = 0
     redacted: NonNegativeInt = 0
@@ -172,13 +177,13 @@ class Counts(_Model):
     info: NonNegativeInt = 0
 
 
-class Baseline(_Model):
+class Baseline(_Model):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     new: NonNegativeInt = 0
     persisting: NonNegativeInt = 0
     fixed: NonNegativeInt = 0
 
 
-class Summary(_Model):
+class Summary(_Model):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     schema_version: SchemaVersion
     stamp: Stamp
     dimensions: list[DimensionResult]
@@ -236,7 +241,8 @@ class JudgedFinding(_FindingFields):
 
     A judge never decides refutation (critical/high are pending for the refuter, the rest
     not_required) and uses only its dimension's rule prefix — `validate` and finalize both
-    enforce it here. The messages are constants: they never quote the input."""
+    enforce it here. The messages are constants: they never quote the input.
+    """
 
     origin: Literal["judged"]
 
@@ -279,13 +285,13 @@ class RefuterVerdict(_Model):
     reason: str = Field(min_length=1, max_length=EVIDENCE_MAX)
 
 
-class CommandCheck(_Model):
+class CommandCheck(_Model):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     command: str
     status: Literal["verified", "failed", "timeout", "not_run", "refused"]
     note: str = Field(max_length=NOTE_MAX)  # last 40 output lines, secret-redacted
 
 
-class Onboarding(_Model):
+class Onboarding(_Model):  # noqa: D101  # why: a model docstring becomes the JSON Schema description and would change the golden schemas
     schema_version: SchemaVersion
     stamp: Stamp
     commands: list[CommandCheck]
@@ -316,6 +322,7 @@ EXPORTED: dict[str, type[_Model]] = {
 
 
 def write_schemas(out_dir: Path) -> None:
+    """Write each exported model's JSON Schema to out_dir as <kind>.schema.json."""
     out_dir.mkdir(parents=True, exist_ok=True)
     for kind, model in EXPORTED.items():
         text = json.dumps(model.model_json_schema(), indent=2, sort_keys=True) + "\n"

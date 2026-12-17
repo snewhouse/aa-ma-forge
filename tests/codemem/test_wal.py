@@ -12,7 +12,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from codemem.journal.wal import (
     ENTRY_SCHEMA_VERSION,
     ReplayConflict,
@@ -25,10 +24,10 @@ from codemem.journal.wal import (
 )
 from codemem.storage import db
 
-
 # ---------------------------------------------------------------------
 # Entry schema + append contract
 # ---------------------------------------------------------------------
+
 
 class TestEntrySchema:
     def test_append_intent_returns_uuid(self, tmp_path: Path):
@@ -55,8 +54,15 @@ class TestEntrySchema:
         entries = list(read_entries(wal))
         assert len(entries) == 1
         entry = entries[0]
-        for field in ("id", "ts", "op", "args", "prev_user_version",
-                      "content_sha", "schema_version"):
+        for field in (
+            "id",
+            "ts",
+            "op",
+            "args",
+            "prev_user_version",
+            "content_sha",
+            "schema_version",
+        ):
             assert field in entry, f"entry missing field: {field}"
         assert entry["schema_version"] == ENTRY_SCHEMA_VERSION
 
@@ -73,8 +79,11 @@ class TestEntrySchema:
         wal = tmp_path / "wal.jsonl"
         ids = [
             append_intent(
-                wal, op="file_upsert", args={"i": i},
-                prev_user_version=1, content_sha=f"h{i}",
+                wal,
+                op="file_upsert",
+                args={"i": i},
+                prev_user_version=1,
+                content_sha=f"h{i}",
             )
             for i in range(5)
         ]
@@ -86,11 +95,16 @@ class TestEntrySchema:
 # Ordering: intent → commit → ack
 # ---------------------------------------------------------------------
 
+
 class TestOrdering:
     def test_ack_follows_intent_in_file(self, tmp_path: Path):
         wal = tmp_path / "wal.jsonl"
         eid = append_intent(
-            wal, op="file_upsert", args={}, prev_user_version=1, content_sha="x",
+            wal,
+            op="file_upsert",
+            args={},
+            prev_user_version=1,
+            content_sha="x",
         )
         append_ack(wal, eid)
         # The file should have TWO lines: intent then ack.
@@ -107,18 +121,25 @@ class TestOrdering:
 # Read helpers
 # ---------------------------------------------------------------------
 
+
 class TestReadHelpers:
     def test_read_entries_ignores_acks(self, tmp_path: Path):
         wal = tmp_path / "wal.jsonl"
-        eid_a = append_intent(wal, op="o", args={}, prev_user_version=1, content_sha="a")
-        eid_b = append_intent(wal, op="o", args={}, prev_user_version=1, content_sha="b")
+        eid_a = append_intent(
+            wal, op="o", args={}, prev_user_version=1, content_sha="a"
+        )
+        eid_b = append_intent(
+            wal, op="o", args={}, prev_user_version=1, content_sha="b"
+        )
         append_ack(wal, eid_a)
         entries = list(read_entries(wal))
         assert [e["id"] for e in entries] == [eid_a, eid_b]  # both intents returned
 
     def test_read_acked_ids(self, tmp_path: Path):
         wal = tmp_path / "wal.jsonl"
-        eid_a = append_intent(wal, op="o", args={}, prev_user_version=1, content_sha="a")
+        eid_a = append_intent(
+            wal, op="o", args={}, prev_user_version=1, content_sha="a"
+        )
         append_intent(wal, op="o", args={}, prev_user_version=1, content_sha="b")
         append_ack(wal, eid_a)
         assert read_acked_ids(wal) == {eid_a}
@@ -132,6 +153,7 @@ class TestReadHelpers:
 # ---------------------------------------------------------------------
 # Replay state diagram
 # ---------------------------------------------------------------------
+
 
 def _fresh_db(tmp_path: Path) -> Path:
     db_path = tmp_path / "index.db"
@@ -162,9 +184,13 @@ class TestReplayStateDiagram:
         eid = append_intent(
             wal,
             op="file_upsert",
-            args={"path": "a.py", "lang": "python",
-                  "content_hash_before": None, "content_hash_after": "h1",
-                  "parse_result": {"symbols": [], "edges": [], "imports": []}},
+            args={
+                "path": "a.py",
+                "lang": "python",
+                "content_hash_before": None,
+                "content_hash_after": "h1",
+                "parse_result": {"symbols": [], "edges": [], "imports": []},
+            },
             prev_user_version=1,
             content_sha="h1",
         )
@@ -187,7 +213,8 @@ class TestReplayStateDiagram:
                 "lang": "python",
                 "content_hash_before": None,
                 "content_hash_after": "h1",
-                "mtime": 0, "size": 10,
+                "mtime": 0,
+                "size": 10,
                 "parse_result": {"symbols": [], "edges": [], "imports": []},
             },
             # _fresh_db now lands at CURRENT_SCHEMA_VERSION (v2+) via
@@ -236,7 +263,8 @@ class TestReplayStateDiagram:
                 "lang": "python",
                 "content_hash_before": None,
                 "content_hash_after": "h1",
-                "mtime": 0, "size": 10,
+                "mtime": 0,
+                "size": 10,
                 "parse_result": {"symbols": [], "edges": [], "imports": []},
             },
             prev_user_version=1,
@@ -253,6 +281,7 @@ class TestReplayStateDiagram:
 # ---------------------------------------------------------------------
 # Crash injection — kill between intent append and commit
 # ---------------------------------------------------------------------
+
 
 class TestCrashInjection:
     def test_kill_between_intent_and_commit_replay_recovers(self, tmp_path: Path):
@@ -271,7 +300,8 @@ class TestCrashInjection:
                 "lang": "python",
                 "content_hash_before": None,
                 "content_hash_after": "h_crash",
-                "mtime": 0, "size": 5,
+                "mtime": 0,
+                "size": 5,
                 "parse_result": {"symbols": [], "edges": [], "imports": []},
             },
             # Match the DB's actual user_version after ensure_schema (L-253).
@@ -281,9 +311,12 @@ class TestCrashInjection:
 
         # Pre-replay: DB has no crashed.py row
         with db.connect(db_path, read_only=True) as conn:
-            assert conn.execute(
-                "SELECT COUNT(*) FROM files WHERE path = 'crashed.py'"
-            ).fetchone()[0] == 0
+            assert (
+                conn.execute(
+                    "SELECT COUNT(*) FROM files WHERE path = 'crashed.py'"
+                ).fetchone()[0]
+                == 0
+            )
 
         # Replay recovers
         stats = replay_wal(wal, db_path)
@@ -305,6 +338,7 @@ class TestCrashInjection:
 # ReplayConflict — prev_user_version mismatch
 # ---------------------------------------------------------------------
 
+
 class TestReplayConflict:
     def test_schema_version_mismatch_raises(self, tmp_path: Path):
         wal = tmp_path / "wal.jsonl"
@@ -315,9 +349,12 @@ class TestReplayConflict:
             wal,
             op="file_upsert",
             args={
-                "path": "x.py", "lang": "python",
-                "content_hash_before": None, "content_hash_after": "h",
-                "mtime": 0, "size": 0,
+                "path": "x.py",
+                "lang": "python",
+                "content_hash_before": None,
+                "content_hash_after": "h",
+                "mtime": 0,
+                "size": 0,
                 "parse_result": {"symbols": [], "edges": [], "imports": []},
             },
             prev_user_version=999,
@@ -332,11 +369,17 @@ class TestReplayConflict:
 # WALEntry dataclass contract
 # ---------------------------------------------------------------------
 
+
 class TestWALEntry:
     def test_wal_entry_fields(self):
         e = WALEntry(
-            id="abc", ts="2026-04-14T12:00:00", op="file_upsert", args={},
-            prev_user_version=1, content_sha="h", schema_version=1,
+            id="abc",
+            ts="2026-04-14T12:00:00",
+            op="file_upsert",
+            args={},
+            prev_user_version=1,
+            content_sha="h",
+            schema_version=1,
         )
         assert e.id == "abc"
         assert e.op == "file_upsert"

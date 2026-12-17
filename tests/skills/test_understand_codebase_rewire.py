@@ -144,7 +144,9 @@ def test_write_footprint_is_declared_up_front() -> None:
 def _living_doc_fence() -> str:
     text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     m = re.search(
-        r"^#### Living architecture doc\b.*?^```bash\n(.*?)^```$", text, re.S | re.M
+        r"^#### Living architecture doc\b.*?^```bash\n(.*?)^```$",
+        text,
+        re.DOTALL | re.MULTILINE,
     )
     assert m, (
         "SKILL.md must carry the Deep tier's `#### Living architecture doc` bash fence"
@@ -199,6 +201,7 @@ def _run_fence(repo: Path, aa_ma_root: Path = ROOT) -> subprocess.CompletedProce
         capture_output=True,
         text=True,
         timeout=300,
+        check=False,
     )
 
 
@@ -342,7 +345,7 @@ def _lines(needle: str) -> list[tuple[str, str]]:
 
 def _section(text: str, heading: str) -> str:
     start = text.index(heading)
-    nxt = re.search(r"^#{2,3} ", text[start + len(heading) :], re.M)
+    nxt = re.search(r"^#{2,3} ", text[start + len(heading) :], re.MULTILINE)
     return text[start : start + len(heading) + (nxt.start() if nxt else len(text))]
 
 

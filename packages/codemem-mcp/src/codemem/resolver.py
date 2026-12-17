@@ -22,9 +22,8 @@ against that target file's symbol names; one edge is emitted per match.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
-
 
 __all__ = ["build_import_map", "resolve_cross_file_edges"]
 
@@ -58,8 +57,10 @@ def _resolve_import(
     import_map: dict[str, str],
     known_files: set[str],
 ) -> str | None:
-    """Return the target file path for ``imp`` imported by ``source_path``,
-    or ``None`` when no strategy resolves."""
+    """Return the target file path for ``imp`` imported by ``source_path``.
+
+    ``None`` when no strategy resolves.
+    """
     # Strategy 1 — direct
     target = import_map.get(imp)
     if target and target in known_files and target != source_path:
@@ -82,11 +83,7 @@ def _resolve_import(
     # Strategy 4 — suffix match
     suffix = f".{imp}"
     for dotted, mapped in import_map.items():
-        if (
-            dotted.endswith(suffix)
-            and mapped in known_files
-            and mapped != source_path
-        ):
+        if dotted.endswith(suffix) and mapped in known_files and mapped != source_path:
             return mapped
 
     return None
@@ -120,28 +117,36 @@ def _package_dir(
 def _submodule(pkg_dir: str, name: str, known_files: set[str]) -> str | None:
     prefix = f"{pkg_dir}/" if pkg_dir not in ("", ".") else ""
     return next(
-        (p for p in (f"{prefix}{name}.py", f"{prefix}{name}/__init__.py") if p in known_files), None
+        (
+            p
+            for p in (f"{prefix}{name}.py", f"{prefix}{name}/__init__.py")
+            if p in known_files
+        ),
+        None,
     )
 
 
 def _lookup_name(callee: str, qualified_heads: set[str]) -> str | None:
-    """Symbol name to match for ``callee``, or ``None`` if it is too
-    ambiguous to resolve. ``helper`` and ``mod.helper`` match ``helper``
+    """Symbol name to match for ``callee``, or ``None`` if it is too ambiguous to resolve.
+
+    ``helper`` and ``mod.helper`` match ``helper``
     (single-Name receiver, as before dotted callees were kept); a deeper
     chain matches only when its receiver is an imported module
     (``os.path.join``), so ``self.conn.execute`` never binds to an
-    unrelated ``execute``."""
+    unrelated ``execute``.
+    """
     head, dot, name = callee.rpartition(".")
     if not dot or "." not in head or head in qualified_heads:
         return name
     return None
 
 
-def _persist_import_edges(
+def _persist_import_edges(  # noqa: C901  # why: pre-existing complexity, not changed by the ruff 0.17 adoption
     conn: sqlite3.Connection, parses: list
 ) -> tuple[dict[str, set[str]], dict[str, dict[str, str]]]:
-    """Replace each parsed file's ``file_edges`` import rows; return
-    ``{source_path: {resolved target paths}}`` and ``{source_path: {local name:
+    """Replace each parsed file's ``file_edges`` import rows and return the resolution maps.
+
+    Returns ``{source_path: {resolved target paths}}`` and ``{source_path: {local name:
     submodule path}}`` for call-edge resolution.
 
     Resolves against EVERY indexed path, not just ``parses``: an
@@ -201,14 +206,14 @@ def _persist_import_edges(
     return targets, submodules
 
 
-def resolve_cross_file_edges(
+def resolve_cross_file_edges(  # noqa: C901  # why: pre-existing complexity, not changed by the ruff 0.17 adoption
     conn: sqlite3.Connection,
     *,
     parses: list,  # list[codemem.indexer._FileParse]; typed loosely to avoid circular import
 ) -> dict[str, int]:
-    """Emit edges for each file's ``unresolved_edges`` by resolving
-    callees against imported target files. Returns stats:
-    ``{"resolved": N, "unresolved": N}``.
+    """Emit edges for each file's ``unresolved_edges`` by resolving callees against imported files.
+
+    Returns stats: ``{"resolved": N, "unresolved": N}``.
     """
     targets_by_file, submodules_by_file = _persist_import_edges(conn, parses)
 
@@ -235,7 +240,9 @@ def resolve_cross_file_edges(
     for fp in parses:
         resolved_targets = targets_by_file[fp.rel_to_repo]
         submodules = submodules_by_file.get(fp.rel_to_repo, {})
-        qualified_heads = set(fp.result.imports) | set(fp.result.import_aliases.values())
+        qualified_heads = set(fp.result.imports) | set(
+            fp.result.import_aliases.values()
+        )
         for ue in fp.result.unresolved_edges:
             src_id = src_scip_to_id.get(ue.src_scip_id)
             if src_id is None:

@@ -43,7 +43,6 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-
 CODEMEM_DOC_GLOB = (
     "claude-code/codemem/README.md",
     "docs/codemem/*.md",
@@ -201,7 +200,9 @@ def check_tier_2_changelog_completeness(repo_root: Path) -> list[Finding]:  # no
             return
         # Check conventional commit type.
         if not re.match(
-            r"^(feat|fix)(\([^)]*\))?:|BREAKING CHANGE", current_subject or "", re.I
+            r"^(feat|fix)(\([^)]*\))?:|BREAKING CHANGE",
+            current_subject or "",
+            re.IGNORECASE,
         ):
             return
         # Did this commit touch any codemem path?

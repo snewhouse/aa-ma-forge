@@ -147,8 +147,8 @@ def _cmd_refresh_commits(args: argparse.Namespace) -> int:
     import sqlite3
 
     from .analysis.git_mining import GitMiner
-    from .safety import UnsafeRepo, check_db_path
     from .journal.lock import acquire_writer_lock
+    from .safety import UnsafeRepo, check_db_path
     from .storage import db as storage_db
 
     db_path = _db_path(args)
@@ -398,9 +398,11 @@ def _impact_brief(r: dict) -> str:
     )
     lines = [
         f"impact: {r['file']}",
-        f"callers: {_count(len(ext - plugin), 'file')} + "
-        f"{_count(len(plugin), 'plugin node')} + {_count(len(test_files), 'test file')}; "
-        f"top: {_names(r['external_callers'], 'file')}",
+        (
+            f"callers: {_count(len(ext - plugin), 'file')} + "
+            f"{_count(len(plugin), 'plugin node')} + {_count(len(test_files), 'test file')}; "
+            f"top: {_names(r['external_callers'], 'file')}"
+        ),
         f"tests: {_names(r['test_callers'], 'file')}",
         f"co-changed (of {_count(r['target_commits'], 'commit')}): {co or '-'}",
     ]

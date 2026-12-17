@@ -18,21 +18,40 @@ from __future__ import annotations
 
 import ast
 import hashlib
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable
 
-
-__all__ = ["Symbol", "CallEdge", "ParseResult", "extract_python_signatures"]
+__all__ = ["CallEdge", "ParseResult", "Symbol", "extract_python_signatures"]
 
 
 # Builtins and common stdlib shims that would otherwise drown real edges.
 # Matches ``/index``'s exclusion list verbatim.
 _CALL_EXCLUDE: frozenset[str] = frozenset(
     {
-        "print", "len", "str", "int", "float", "bool", "list", "dict",
-        "set", "tuple", "type", "isinstance", "issubclass", "super",
-        "range", "enumerate", "zip", "map", "filter", "sorted",
-        "reversed", "open", "input", "eval",
+        "print",
+        "len",
+        "str",
+        "int",
+        "float",
+        "bool",
+        "list",
+        "dict",
+        "set",
+        "tuple",
+        "type",
+        "isinstance",
+        "issubclass",
+        "super",
+        "range",
+        "enumerate",
+        "zip",
+        "map",
+        "filter",
+        "sorted",
+        "reversed",
+        "open",
+        "input",
+        "eval",
     }
 )
 
@@ -57,9 +76,10 @@ class Symbol:
 
 @dataclass(eq=True)
 class CallEdge:
-    """Intra-file directed edge. ``dst_scip_id`` is always set for edges
-    produced by this parser; cross-file unresolved edges come from the
-    cross-file resolver (Task 1.6).
+    """Intra-file directed edge.
+
+    ``dst_scip_id`` is always set for edges produced by this parser;
+    cross-file unresolved edges come from the cross-file resolver (Task 1.6).
     """
 
     src_scip_id: str
@@ -70,6 +90,8 @@ class CallEdge:
 
 @dataclass
 class ParseResult:
+    """Everything parsed from one Python file: symbols, edges and imports."""
+
     symbols: list[Symbol]
     edges: list[CallEdge]
     # Module names imported at file-top (Task 1.6 cross-file resolver input).
@@ -86,14 +108,17 @@ class ParseResult:
     # ``from <module> import <name> [as <local>]`` exactly as written: (module or None,
     # relative level, [(name, local)]). A name may itself be a submodule; the resolver
     # decides that from the module's own resolution (diagram-generation M8).
-    from_imports: list[tuple[str | None, int, list[tuple[str, str]]]] = field(default_factory=list)
+    from_imports: list[tuple[str | None, int, list[tuple[str, str]]]] = field(
+        default_factory=list
+    )
 
 
 # ---------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------
 
-def extract_python_signatures(
+
+def extract_python_signatures(  # noqa: C901  # why: pre-existing complexity, not changed by the ruff 0.17 adoption
     source: str,
     *,
     package: str,
@@ -153,13 +178,15 @@ def extract_python_signatures(
         marker = "." if is_method else "/"
         scip_id = f"codemem {package} {marker}{file_rel}#{symbol_path}"
         base_kind = "method" if is_method else "function"
-        kind = f"async_{base_kind}" if isinstance(node, ast.AsyncFunctionDef) else base_kind
+        kind = (
+            f"async_{base_kind}"
+            if isinstance(node, ast.AsyncFunctionDef)
+            else base_kind
+        )
 
         signature = _build_signature(node)
         signature_hash = (
-            hashlib.sha256(signature.encode("utf-8")).hexdigest()
-            if signature
-            else None
+            hashlib.sha256(signature.encode("utf-8")).hexdigest() if signature else None
         )
 
         raw_doc = ast.get_docstring(node)
@@ -265,11 +292,12 @@ def extract_python_signatures(
 # Helpers
 # ---------------------------------------------------------------------
 
+
 def _unparse(node: ast.AST) -> str:
     """Best-effort ast.unparse; empty string on any failure."""
     try:
         return ast.unparse(node)
-    except Exception:
+    except Exception:  # noqa: BLE001  # why: best-effort by contract; any unparse failure degrades to an empty string
         return ""
 
 
@@ -287,7 +315,7 @@ def _decorator_name(dec: ast.AST) -> str:
     return _unparse(dec)
 
 
-def _build_signature(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+def _build_signature(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:  # noqa: C901  # why: pre-existing complexity, not changed by the ruff 0.17 adoption
     """Canonicalized signature for display + M2 diff hashing.
 
     Format::
@@ -391,7 +419,9 @@ def _extract_call_names(
             if n in resolvable:
                 intra.add(n)
             else:
-                extra.add(import_aliases.get(n, n))  # `from subprocess import run` -> subprocess.run
+                extra.add(
+                    import_aliases.get(n, n)
+                )  # `from subprocess import run` -> subprocess.run
         elif isinstance(func, ast.Attribute):
             n = func.attr
             if n in resolvable:

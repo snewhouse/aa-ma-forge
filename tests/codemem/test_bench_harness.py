@@ -20,8 +20,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
-from bench_codemem_vs_aider import (  # noqa: E402
+from bench_codemem_vs_aider import (
     _build_report,
     _extract_repomix_file_paths,
     _extract_yek_filenames,
@@ -208,9 +207,9 @@ class TestMeasureOutput:
         just comparability via type + non-negativity.
         """
         aider_tokens = measure_output(golden_text, 0)["tiktoken_tokens"]
-        codemem_tokens = measure_output(
-            CODEMEM_INTEL_FIXTURE.read_text(), 0
-        )["tiktoken_tokens"]
+        codemem_tokens = measure_output(CODEMEM_INTEL_FIXTURE.read_text(), 0)[
+            "tiktoken_tokens"
+        ]
         jcm_tokens = measure_output(JCM_SYNTHETIC_MCP_TEXT, 0)["tiktoken_tokens"]
         for count in (aider_tokens, codemem_tokens, jcm_tokens):
             assert isinstance(count, int)
@@ -244,16 +243,22 @@ class TestHarnessIntegration:
         out_path = tmp_path / "bench-integration.json"
         result = subprocess.run(
             [
-                "uv", "run", "python",
+                "uv",
+                "run",
+                "python",
                 "scripts/bench_codemem_vs_aider.py",
-                "--repo", str(_PROJECT_ROOT),
-                "--requested-budget", "1024",
-                "--out", str(out_path),
+                "--repo",
+                str(_PROJECT_ROOT),
+                "--requested-budget",
+                "1024",
+                "--out",
+                str(out_path),
             ],
             cwd=_PROJECT_ROOT,
             capture_output=True,
             text=True,
             timeout=300,
+            check=False,
         )
         assert result.returncode == 0, (
             f"harness failed (exit {result.returncode}): "
@@ -332,6 +337,7 @@ class TestSweepAggregate:
 
     def _import(self):
         from bench_sweep import _median_int, aggregate
+
         return _median_int, aggregate
 
     def test_median_int_empty(self) -> None:
@@ -353,10 +359,18 @@ class TestSweepAggregate:
 
     def test_aggregate_single_run_passes_through(self) -> None:
         _, aggregate = self._import()
-        runs = [{"tools": {
-            "codemem": {"status": "ok", "raw_bytes": 100,
-                        "tiktoken_tokens": 25, "symbol_count": 5},
-        }}]
+        runs = [
+            {
+                "tools": {
+                    "codemem": {
+                        "status": "ok",
+                        "raw_bytes": 100,
+                        "tiktoken_tokens": 25,
+                        "symbol_count": 5,
+                    },
+                }
+            }
+        ]
         out = aggregate(runs)
         assert out["codemem"]["status"] == "ok"
         assert out["codemem"]["raw_bytes"] == 100
@@ -367,12 +381,36 @@ class TestSweepAggregate:
     def test_aggregate_three_runs_picks_median(self) -> None:
         _, aggregate = self._import()
         runs = [
-            {"tools": {"codemem": {"status": "ok", "raw_bytes": 90,
-                                   "tiktoken_tokens": 20, "symbol_count": 4}}},
-            {"tools": {"codemem": {"status": "ok", "raw_bytes": 100,
-                                   "tiktoken_tokens": 25, "symbol_count": 5}}},
-            {"tools": {"codemem": {"status": "ok", "raw_bytes": 110,
-                                   "tiktoken_tokens": 30, "symbol_count": 6}}},
+            {
+                "tools": {
+                    "codemem": {
+                        "status": "ok",
+                        "raw_bytes": 90,
+                        "tiktoken_tokens": 20,
+                        "symbol_count": 4,
+                    }
+                }
+            },
+            {
+                "tools": {
+                    "codemem": {
+                        "status": "ok",
+                        "raw_bytes": 100,
+                        "tiktoken_tokens": 25,
+                        "symbol_count": 5,
+                    }
+                }
+            },
+            {
+                "tools": {
+                    "codemem": {
+                        "status": "ok",
+                        "raw_bytes": 110,
+                        "tiktoken_tokens": 30,
+                        "symbol_count": 6,
+                    }
+                }
+            },
         ]
         out = aggregate(runs)
         assert out["codemem"]["raw_bytes"] == 100
@@ -384,12 +422,36 @@ class TestSweepAggregate:
         """Any run with status=error drags the cell to error."""
         _, aggregate = self._import()
         runs = [
-            {"tools": {"codemem": {"status": "ok", "raw_bytes": 100,
-                                   "tiktoken_tokens": 25, "symbol_count": 5}}},
-            {"tools": {"codemem": {"status": "error", "raw_bytes": 0,
-                                   "tiktoken_tokens": 0, "symbol_count": 0}}},
-            {"tools": {"codemem": {"status": "ok", "raw_bytes": 100,
-                                   "tiktoken_tokens": 25, "symbol_count": 5}}},
+            {
+                "tools": {
+                    "codemem": {
+                        "status": "ok",
+                        "raw_bytes": 100,
+                        "tiktoken_tokens": 25,
+                        "symbol_count": 5,
+                    }
+                }
+            },
+            {
+                "tools": {
+                    "codemem": {
+                        "status": "error",
+                        "raw_bytes": 0,
+                        "tiktoken_tokens": 0,
+                        "symbol_count": 0,
+                    }
+                }
+            },
+            {
+                "tools": {
+                    "codemem": {
+                        "status": "ok",
+                        "raw_bytes": 100,
+                        "tiktoken_tokens": 25,
+                        "symbol_count": 5,
+                    }
+                }
+            },
         ]
         out = aggregate(runs)
         assert out["codemem"]["status"] == "error"
@@ -398,10 +460,26 @@ class TestSweepAggregate:
         """If no errors but at least one skipped → skipped (not ok)."""
         _, aggregate = self._import()
         runs = [
-            {"tools": {"jcodemunch": {"status": "ok", "raw_bytes": 1,
-                                      "tiktoken_tokens": 1, "symbol_count": 1}}},
-            {"tools": {"jcodemunch": {"status": "skipped", "raw_bytes": 0,
-                                      "tiktoken_tokens": 0, "symbol_count": 0}}},
+            {
+                "tools": {
+                    "jcodemunch": {
+                        "status": "ok",
+                        "raw_bytes": 1,
+                        "tiktoken_tokens": 1,
+                        "symbol_count": 1,
+                    }
+                }
+            },
+            {
+                "tools": {
+                    "jcodemunch": {
+                        "status": "skipped",
+                        "raw_bytes": 0,
+                        "tiktoken_tokens": 0,
+                        "symbol_count": 0,
+                    }
+                }
+            },
         ]
         out = aggregate(runs)
         assert out["jcodemunch"]["status"] == "skipped"
@@ -479,9 +557,6 @@ class TestRepomixAdapter:
         assert sq_result in ([], ["src/main.py"]), (
             f"unexpected behaviour on single quotes: {sq_result}"
         )
-
-
-
 
 
 class TestJCodeMunchAdapter:
@@ -587,12 +662,16 @@ class TestRBOMetric:
           total = 0.271 + 0.729 = 1.0
         """
         result = rbo_at_10(["a", "b", "c"], ["a", "b", "c"], p=0.9, k=3)
-        assert result == pytest.approx(1.0, abs=1e-9), f"identical → {result}, expected 1.0"
+        assert result == pytest.approx(1.0, abs=1e-9), (
+            f"identical → {result}, expected 1.0"
+        )
 
     def test_disjoint_lists_returns_zero(self) -> None:
         """RBO of disjoint lists = 0.0 (no agreement at any depth)."""
         result = rbo_at_10(["a", "b", "c"], ["d", "e", "f"], p=0.9, k=3)
-        assert result == pytest.approx(0.0, abs=1e-9), f"disjoint → {result}, expected 0.0"
+        assert result == pytest.approx(0.0, abs=1e-9), (
+            f"disjoint → {result}, expected 0.0"
+        )
 
     def test_reversed_lists_hand_computed(self) -> None:
         """[a,b,c] vs [c,b,a] hand-computation k=3, p=0.9:
@@ -606,7 +685,9 @@ class TestRBOMetric:
         total = 0.126 + 0.729                     = 0.855
         """
         result = rbo_at_10(["a", "b", "c"], ["c", "b", "a"], p=0.9, k=3)
-        assert result == pytest.approx(0.855, abs=1e-3), f"reversed → {result}, expected 0.855"
+        assert result == pytest.approx(0.855, abs=1e-3), (
+            f"reversed → {result}, expected 0.855"
+        )
 
     def test_output_in_unit_interval_for_random_input(self) -> None:
         """RBO output must always be in [0, 1] regardless of input shape."""
@@ -672,6 +753,7 @@ class TestAiderModelOverride:
                 returncode = 0
                 stdout = ""
                 stderr = ""
+
             return Result()
 
         monkeypatch.setattr("bench_codemem_vs_aider.subprocess.run", fake_run)
@@ -693,6 +775,7 @@ class TestAiderModelOverride:
                 returncode = 0
                 stdout = ""
                 stderr = ""
+
             return Result()
 
         monkeypatch.setattr("bench_codemem_vs_aider.subprocess.run", fake_run)
@@ -720,6 +803,7 @@ class TestAiderModelOverride:
                 returncode = 0
                 stdout = ""
                 stderr = ""
+
             return Result()
 
         monkeypatch.setattr("bench_codemem_vs_aider.subprocess.run", fake_run)
@@ -729,9 +813,7 @@ class TestAiderModelOverride:
         assert "--show-repo-map" in args
         assert "--map-tokens" in args
         idx = args.index("--map-tokens")
-        assert args[idx + 1] == "1024", (
-            f"--map-tokens value not propagated: {args}"
-        )
+        assert args[idx + 1] == "1024", f"--map-tokens value not propagated: {args}"
 
 
 class TestYekAdapter:
@@ -784,9 +866,7 @@ class TestYekAdapter:
         """Yek emits nested paths like 'rules/bash.yml' relative to input dir."""
         names = _extract_yek_filenames(YEK_FIXTURE.read_text())
         nested = [n for n in names if "/" in n]
-        assert nested, (
-            f"expected at least one nested path; got: {names}"
-        )
+        assert nested, f"expected at least one nested path; got: {names}"
 
     def test_extract_filenames_skips_malformed_records(self) -> None:
         """Records without a string ``filename`` field are skipped, not raised."""
@@ -816,7 +896,9 @@ class TestFileListFromSymbols:
             ("src/b.py", "fn5"),  # dup file, later position
         ]
         assert _file_list_from_symbols(symbols) == [
-            "src/a.py", "src/b.py", "src/c.py",
+            "src/a.py",
+            "src/b.py",
+            "src/c.py",
         ]
 
     def test_empty_input_returns_empty(self) -> None:
@@ -870,13 +952,14 @@ class TestFiveToolOverlap:
             assert "jaccard" in pair_data
             assert "rbo_at_10" in pair_data
 
-    def test_five_tool_full_panel_has_10_pairs_with_level_annotation(
-        self, tmp_path
-    ):
+    def test_five_tool_full_panel_has_10_pairs_with_level_annotation(self, tmp_path):
         """All 5 tools → 10 pairs (C(5,2)). 3 are symbol-level, 7 are file-level."""
-        cm = self._stub_symbol_tool([
-            ("src/a.py", "fn1"), ("src/b.py", "fn2"),
-        ])
+        cm = self._stub_symbol_tool(
+            [
+                ("src/a.py", "fn1"),
+                ("src/b.py", "fn2"),
+            ]
+        )
         ai = self._stub_symbol_tool([("src/a.py", "fn1")])
         jcm = self._stub_symbol_tool([("src/c.py", "fn3")])
         rpx = self._stub_file_tool(["src/a.py", "src/d.py"])
@@ -903,7 +986,9 @@ class TestFiveToolOverlap:
         assert len(report["overlap"]) == 10
 
         symbol_pairs = {
-            "codemem_vs_aider", "codemem_vs_jcodemunch", "aider_vs_jcodemunch",
+            "codemem_vs_aider",
+            "codemem_vs_jcodemunch",
+            "aider_vs_jcodemunch",
         }
         for key, data in report["overlap"].items():
             expected_level = "symbol" if key in symbol_pairs else "file"
@@ -924,17 +1009,18 @@ class TestFiveToolOverlap:
         assert "repomix_vs_yek" not in report["overlap"]
         assert "codemem_vs_yek" not in report["overlap"]
 
-    def test_codemem_vs_repomix_jaccard_matches_file_intersection(
-        self, tmp_path
-    ):
+    def test_codemem_vs_repomix_jaccard_matches_file_intersection(self, tmp_path):
         """File-level Jaccard for codemem vs repomix on hand-computed input.
 
         codemem files: {a.py, b.py}; repomix files: {a.py, c.py}.
         Intersection: {a.py} (1). Union: {a.py, b.py, c.py} (3). Jaccard: 1/3.
         """
-        cm = self._stub_symbol_tool([
-            ("a.py", "fn1"), ("b.py", "fn2"),
-        ])
+        cm = self._stub_symbol_tool(
+            [
+                ("a.py", "fn1"),
+                ("b.py", "fn2"),
+            ]
+        )
         ai = self._stub_symbol_tool([])
         jcm = self._stub_symbol_tool([])
         rpx = self._stub_file_tool(["a.py", "c.py"])
@@ -942,4 +1028,3 @@ class TestFiveToolOverlap:
         assert report["overlap"]["codemem_vs_repomix"]["jaccard"] == pytest.approx(
             1.0 / 3.0
         )
-

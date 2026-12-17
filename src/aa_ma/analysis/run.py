@@ -23,8 +23,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import secrets
-from .stamp import absolute_path
 from .models import NOTE_MAX, CommandCheck
+from .stamp import absolute_path
 
 RUN_TIMEOUT_S = 300
 KILL_GRACE_S = 5
@@ -46,11 +46,51 @@ PASS_THROUGH = ("PATH", "HOME", "LANG", "TMPDIR")
 # `&&` is split into parts; anything else a shell would interpret means "run it by hand".
 COMPOUND = ("|", ";", ">", "<", "`", "$(", "&", "\n")
 # argv[0] names refused whatever follows: shells, launchers that run another argv, fetchers.
-REFUSED_ALWAYS = set(
-    "env sudo doas su sh bash zsh dash fish ksh busybox timeout nice nohup setsid stdbuf xargs "
-    "find chroot ionice taskset exec command eval watch script awk gawk mawk nawk curl wget npx "
-    "uvx pipx bunx conda gem bundle composer apt apt-get brew".split()
-)
+REFUSED_ALWAYS = {
+    "env",
+    "sudo",
+    "doas",
+    "su",
+    "sh",
+    "bash",
+    "zsh",
+    "dash",
+    "fish",
+    "ksh",
+    "busybox",
+    "timeout",
+    "nice",
+    "nohup",
+    "setsid",
+    "stdbuf",
+    "xargs",
+    "find",
+    "chroot",
+    "ionice",
+    "taskset",
+    "exec",
+    "command",
+    "eval",
+    "watch",
+    "script",
+    "awk",
+    "gawk",
+    "mawk",
+    "nawk",
+    "curl",
+    "wget",
+    "npx",
+    "uvx",
+    "pipx",
+    "bunx",
+    "conda",
+    "gem",
+    "bundle",
+    "composer",
+    "apt",
+    "apt-get",
+    "brew",
+}
 PIP = re.compile(r"(ensure)?pip[0-9.]*")
 INTERPRETER = re.compile(
     r"(python|pypy)[0-9.]*(-dbg)?|node(js)?|deno|bun|perl|ruby|php|lua|Rscript"
@@ -112,12 +152,12 @@ PYTEST = _Form(
     ),
     valued=_F({"-k", "-m"}),
 )
-CARGO_BUILD = dict(
-    flags=_F({"--all-features", "--workspace", "--release", "-q"}),
-    valued=_F({"--features"}),
-    paths=False,
-)
-GO = dict(flags=_F({"-v", "-race", "-short"}), valued=_F({"-run", "-count"}))
+CARGO_BUILD = {
+    "flags": _F({"--all-features", "--workspace", "--release", "-q"}),
+    "valued": _F({"--features"}),
+    "paths": False,
+}
+GO = {"flags": _F({"-v", "-race", "-short"}), "valued": _F({"-run", "-count"})}
 PM_FORMS = _forms(
     _Form(("test",), paths=False), _Form(("run",), paths=False, script=True)
 )
@@ -391,7 +431,7 @@ def _scrub(checks: list[CommandCheck]) -> list[CommandCheck]:
                 c.model_copy(update={"command": withheld, "note": withheld})
                 for c in checks
             ]
-        read = lambda name: (root / name).read_text(encoding="utf-8")  # noqa: E731
+        read = lambda name: (root / name).read_text(encoding="utf-8")
         return [
             c.model_copy(
                 update={

@@ -42,7 +42,7 @@ def _deny_line() -> str:
 
 
 def _fences(text: str, lang: str) -> list[str]:
-    return re.findall(rf"^```{lang}\n(.*?)^```", text, re.S | re.M)
+    return re.findall(rf"^```{lang}\n(.*?)^```", text, re.DOTALL | re.MULTILINE)
 
 
 def _block(marker: str) -> str:
@@ -128,7 +128,7 @@ def test_every_placeholder_is_listed_and_the_refuter_gets_references_only() -> N
     ]
     used = set(re.findall(r"\{([A-Z_]+)\}", text))
     assert used and all(f"{{{u}}}" in listed_para for u in used), used
-    refuter = [b for b in _fences(text, "text") if not b.startswith("Judge ")][0]
+    refuter = next(b for b in _fences(text, "text") if not b.startswith("Judge "))
     assert (
         "{PENDING_REFS}" in refuter and "exactly one file" not in refuter
     )  # SEC-W4, CR-5
@@ -139,10 +139,12 @@ def test_each_dimension_brief_names_its_rule_prefix() -> None:
     text = _text(PROMPTS)
     for dim in models.Dimension:
         section = re.search(
-            rf"^## [^\n]*`{dim.value}`\n(.*?)(?=^## |\Z)", text, re.S | re.M
+            rf"^## [^\n]*`{dim.value}`\n(.*?)(?=^## |\Z)",
+            text,
+            re.DOTALL | re.MULTILINE,
         )
         assert section and re.search(
-            r"rule prefix `[a-z]+\.`", section.group(1), re.I
+            r"rule prefix `[a-z]+\.`", section.group(1), re.IGNORECASE
         ), dim
     assert "last-touch age" not in text  # CR-4: name metrics as measure emits them
 
@@ -150,8 +152,8 @@ def test_each_dimension_brief_names_its_rule_prefix() -> None:
 def test_prompts_cover_every_dimension_and_the_refuter() -> None:
     text = _text(PROMPTS)
     for dim in models.Dimension:
-        assert re.search(rf"^## .*`{dim.value}`", text, re.M), dim
-    assert re.search(r"^## .*[Rr]efuter", text, re.M)
+        assert re.search(rf"^## .*`{dim.value}`", text, re.MULTILINE), dim
+    assert re.search(r"^## .*[Rr]efuter", text, re.MULTILINE)
     assert "judged.jsonl" not in text, (
         "judges return lines; the main thread writes and gates them"
     )
@@ -161,7 +163,7 @@ def test_prompts_cover_every_dimension_and_the_refuter() -> None:
 
 
 def test_every_cli_subcommand_named_exists() -> None:
-    choices = set(next(a.choices for a in cli._parser()._actions if a.choices))  # noqa: SLF001
+    choices = set(next(a.choices for a in cli._parser()._actions if a.choices))
     named = set(re.findall(r"aa-ma-analysis ([a-z][a-z-]+)", _text(SKILL_MD)))
     assert {"stamp", "fresh", "measure", "finalize", "scan-secrets", "run"} <= named
     assert named <= choices, named - choices
@@ -175,7 +177,7 @@ def test_every_cli_invocation_parses() -> None:
             1:
         ]
         try:
-            cli._parser().parse_args(argv)  # noqa: SLF001
+            cli._parser().parse_args(argv)
         except SystemExit:
             pytest.fail(f"does not parse: {call}")
 
@@ -256,7 +258,9 @@ def test_rating_md_ties_complexity_to_the_measure_constants() -> None:
 def test_rating_md_mirrors_core_inputs() -> None:
     text = _text(RATING)
     for dim, tools in models.CORE_INPUTS.items():
-        section = re.search(rf"^## `{dim.value}`\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+        section = re.search(
+            rf"^## `{dim.value}`\n(.*?)(?=^## |\Z)", text, re.DOTALL | re.MULTILINE
+        )
         assert section, dim
         for tool in tools:
             assert tool in section.group(1), (dim, tool)
@@ -413,7 +417,9 @@ def test_each_brief_rule_prefix_is_one_finalize_accepts_for_its_dimension() -> N
     text = _text(PROMPTS)
     for dim in models.Dimension:
         section = re.search(
-            rf"^## [^\n]*`{dim.value}`\n(.*?)(?=^## |\Z)", text, re.S | re.M
+            rf"^## [^\n]*`{dim.value}`\n(.*?)(?=^## |\Z)",
+            text,
+            re.DOTALL | re.MULTILINE,
         )
         assert section, dim
         (prefix,) = re.findall(r"[Rr]ule prefix `([a-z_]+)\.`", section.group(1))

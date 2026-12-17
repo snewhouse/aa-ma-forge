@@ -12,15 +12,17 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from aa_ma.render.mermaid_lint import render_check
-
 from codemem.cli import main
 from codemem.draw.cut import MAX_EDGES, Cut, Level, node_id
 from codemem.draw.mermaid import escape_label, to_mermaid
 from codemem.storage.db import connect, ensure_schema
 
+from aa_ma.render.mermaid_lint import render_check
 
-def _cut(names: list[tuple[str, str, str]], level: Level = Level.L2, dropped: int = 0) -> Cut:
+
+def _cut(
+    names: list[tuple[str, str, str]], level: Level = Level.L2, dropped: int = 0
+) -> Cut:
     ids = {n: node_id(n, level) for a, b, _ in names for n in (a, b)}
     return Cut(
         nodes={i: n for n, i in ids.items()},
@@ -78,7 +80,7 @@ def test_empty_cut_is_valid_header_only() -> None:
 
 
 def test_render_never_fails_on_hostile_labels() -> None:
-    hostile = SAMPLE + [("x\"y#z<w>.py", "é/😀.py", "import")]
+    hostile = SAMPLE + [('x"y#z<w>.py', "é/😀.py", "import")]
     text = to_mermaid(_cut(hostile))
     assert render_check([text]) != "FAIL", text
 
@@ -87,14 +89,22 @@ def test_render_never_fails_on_hostile_labels() -> None:
 # `codemem draw` CLI — exit 0 ok / 1 no graph / 2 usage
 # ---------------------------------------------------------------------
 
+
 @pytest.fixture
 def db(tmp_path: Path) -> Path:
     p = tmp_path / "idx.db"
     conn = connect(p)
     ensure_schema(conn)
-    a, b = (conn.execute("INSERT INTO files(path, lang, last_indexed) VALUES (?, 'python', 0)",
-                         (f,)).lastrowid for f in ("src/a.py", "lib/b.py"))
-    conn.execute("INSERT INTO file_edges(src_file_id, dst_file_id, kind) VALUES (?, ?, 'import')", (a, b))
+    a, b = (
+        conn.execute(
+            "INSERT INTO files(path, lang, last_indexed) VALUES (?, 'python', 0)", (f,)
+        ).lastrowid
+        for f in ("src/a.py", "lib/b.py")
+    )
+    conn.execute(
+        "INSERT INTO file_edges(src_file_id, dst_file_id, kind) VALUES (?, ?, 'import')",
+        (a, b),
+    )
     conn.commit()
     conn.close()
     return p
@@ -138,6 +148,7 @@ def test_cli_usage_error_exits_2(db: Path) -> None:
 # §6.8 review fixes (M3)
 # ---------------------------------------------------------------------
 
+
 def test_directive_injection_is_inert() -> None:
     """A file name carrying `%%{init}%%` must not become a mermaid directive
     (security review: it could restyle the diagram and beacon via themeCSS)."""
@@ -149,10 +160,13 @@ def test_directive_injection_is_inert() -> None:
     assert render_check([text]) != "FAIL"
 
 
-@pytest.mark.parametrize("argv", [
-    ["draw", "--hops", "-1"],
-    ["draw", "--level", "L3", "--kind", "import"],
-])
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["draw", "--hops", "-1"],
+        ["draw", "--level", "L3", "--kind", "import"],
+    ],
+)
 def test_cli_rejects_invalid_combinations_with_exit_2(db: Path, argv, capsys) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["--db", str(db), *argv])

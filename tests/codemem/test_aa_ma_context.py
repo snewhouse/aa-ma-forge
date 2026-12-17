@@ -12,9 +12,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-
 from codemem.storage import apply_schema, connect, migrate, transaction
-
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "aa_ma_context"
 

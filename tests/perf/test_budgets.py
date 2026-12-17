@@ -18,11 +18,9 @@ import time
 from pathlib import Path
 
 import pytest
-
 from codemem.indexer import build_index
 from codemem.mcp_tools import who_calls
 from codemem.pagerank import write_project_intel
-
 
 # ---------------------------------------------------------------------
 # Budget constants — mirror docs/codemem/performance-slo.md
@@ -42,13 +40,16 @@ AA_MA_FORGE_ROOT = Path(__file__).resolve().parent.parent.parent
 # Fixtures
 # ---------------------------------------------------------------------
 
+
 @pytest.fixture
 def index_repo_snapshot(tmp_path: Path) -> Path:
     """Snapshot ``~/.claude-code-project-index/scripts/`` into a scratch
     git repo. Skips cleanly if the reference tree isn't available
     (e.g. CI without that checkout)."""
     if not INDEX_REPO.exists():
-        pytest.skip(f"{INDEX_REPO} missing — install /index locally to exercise perf gates")
+        pytest.skip(
+            f"{INDEX_REPO} missing — install /index locally to exercise perf gates"
+        )
     scratch = tmp_path / "index-scratch"
     shutil.copytree(INDEX_REPO / "scripts", scratch / "scripts")
     (scratch / ".gitignore").write_text(".codemem/\n")
@@ -79,6 +80,7 @@ def aa_ma_forge_indexed(tmp_path: Path) -> Path:
 # ---------------------------------------------------------------------
 # Build-time budgets
 # ---------------------------------------------------------------------
+
 
 @pytest.mark.perf
 def test_cold_build_under_30s(benchmark, index_repo_snapshot, tmp_path):
@@ -117,6 +119,7 @@ def test_warm_build_under_5s(benchmark, index_repo_snapshot, tmp_path):
 # Query-time budgets
 # ---------------------------------------------------------------------
 
+
 @pytest.mark.perf
 def test_who_calls_anchor_under_100ms(benchmark, index_repo_snapshot, tmp_path):
     """AC: who_calls("extract_python_signatures") < 100ms."""
@@ -147,6 +150,7 @@ def test_who_calls_anchor_under_100ms(benchmark, index_repo_snapshot, tmp_path):
 # ---------------------------------------------------------------------
 # Output-size budgets
 # ---------------------------------------------------------------------
+
 
 @pytest.mark.perf
 def test_project_intel_size_under_5kb(aa_ma_forge_indexed, tmp_path):

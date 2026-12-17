@@ -29,13 +29,9 @@ REPORT_NAME = re.compile(rf"[0-9a-f]{{{HEX12}}}(-dirty)?")
 class NotAGitRepo(Exception):
     """The target is not a git repo with at least one commit, or git status failed on it."""
 
-    pass
-
 
 class UnsafePath(Exception):
     """A path that would leave the repo or pass through a symlink or non-directory."""
-
-    pass
 
 
 class UnsafeRepo(Exception):

@@ -11,7 +11,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from codemem import mcp_tools
 from codemem.draw.plugin_surface import extract
 from codemem.draw.surface_allowlist import HOOK_TABLE

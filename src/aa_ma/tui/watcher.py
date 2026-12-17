@@ -26,7 +26,6 @@ from watchfiles import Change, DefaultFilter, awatch
 
 from aa_ma.tui.parser import AAMA_FILE_SUFFIXES
 
-
 # -----------------------------------------------------------------------------
 # AAMAFilter — only AA-MA artifact files trigger the watcher
 # -----------------------------------------------------------------------------
@@ -43,6 +42,7 @@ class AAMAFilter(DefaultFilter):
     """
 
     def __call__(self, change: Change, path: str) -> bool:
+        """Accept a change only if the default filter does and the path is an AA-MA file."""
         if not super().__call__(change, path):
             return False
         return any(path.endswith(suf) for suf in AAMA_FILE_SUFFIXES)

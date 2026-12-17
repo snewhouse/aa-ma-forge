@@ -6,7 +6,7 @@ Used by `conftest.py::static_tasks` fixture AND by snapshot fixture apps
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from aa_ma.tui.model import (
@@ -22,7 +22,7 @@ from aa_ma.tui.model import (
 
 def make_static_tasks() -> list[Task]:
     """Return three deterministic Tasks with a fixed last_modified timestamp."""
-    fixed_dt = datetime(2026, 5, 1, 12, 0, 0, tzinfo=timezone.utc)
+    fixed_dt = datetime(2026, 5, 1, 12, 0, 0, tzinfo=UTC)
 
     alpha = Task(
         name="alpha-task",
@@ -42,8 +42,18 @@ def make_static_tasks() -> list[Task]:
                 mode=Mode.AFK,
                 complexity=20,
                 steps=[
-                    Step(number="1.1", title="install deps", status=StepStatus.COMPLETE, result_log="installed"),
-                    Step(number="1.2", title="scaffold", status=StepStatus.COMPLETE, result_log="ok"),
+                    Step(
+                        number="1.1",
+                        title="install deps",
+                        status=StepStatus.COMPLETE,
+                        result_log="installed",
+                    ),
+                    Step(
+                        number="1.2",
+                        title="scaffold",
+                        status=StepStatus.COMPLETE,
+                        result_log="ok",
+                    ),
                 ],
             ),
             Milestone(
@@ -54,8 +64,18 @@ def make_static_tasks() -> list[Task]:
                 mode=Mode.AFK,
                 complexity=45,
                 steps=[
-                    Step(number="2.1", title="run tests", status=StepStatus.COMPLETE, result_log="all green"),
-                    Step(number="2.2", title="release", status=StepStatus.COMPLETE, result_log="v1.0 shipped"),
+                    Step(
+                        number="2.1",
+                        title="run tests",
+                        status=StepStatus.COMPLETE,
+                        result_log="all green",
+                    ),
+                    Step(
+                        number="2.2",
+                        title="release",
+                        status=StepStatus.COMPLETE,
+                        result_log="v1.0 shipped",
+                    ),
                 ],
             ),
         ],
@@ -75,8 +95,18 @@ def make_static_tasks() -> list[Task]:
                 mode=Mode.AFK,
                 complexity=30,
                 steps=[
-                    Step(number="1.1", title="design", status=StepStatus.COMPLETE, result_log="approved"),
-                    Step(number="1.2", title="prototype", status=StepStatus.COMPLETE, result_log="working"),
+                    Step(
+                        number="1.1",
+                        title="design",
+                        status=StepStatus.COMPLETE,
+                        result_log="approved",
+                    ),
+                    Step(
+                        number="1.2",
+                        title="prototype",
+                        status=StepStatus.COMPLETE,
+                        result_log="working",
+                    ),
                 ],
             ),
             Milestone(
@@ -87,8 +117,18 @@ def make_static_tasks() -> list[Task]:
                 mode=Mode.AFK,
                 complexity=70,
                 steps=[
-                    Step(number="2.1", title="code", status=StepStatus.COMPLETE, result_log="merged"),
-                    Step(number="2.2", title="test", status=StepStatus.IN_PROGRESS, result_log="writing"),
+                    Step(
+                        number="2.1",
+                        title="code",
+                        status=StepStatus.COMPLETE,
+                        result_log="merged",
+                    ),
+                    Step(
+                        number="2.2",
+                        title="test",
+                        status=StepStatus.IN_PROGRESS,
+                        result_log="writing",
+                    ),
                     Step(number="2.3", title="docs", status=StepStatus.PENDING),
                 ],
             ),
@@ -109,7 +149,12 @@ def make_static_tasks() -> list[Task]:
                 mode=Mode.AFK,
                 complexity=15,
                 steps=[
-                    Step(number="1.1", title="literature review", status=StepStatus.COMPLETE, result_log="20 papers found"),
+                    Step(
+                        number="1.1",
+                        title="literature review",
+                        status=StepStatus.COMPLETE,
+                        result_log="20 papers found",
+                    ),
                 ],
             ),
             Milestone(
@@ -120,8 +165,18 @@ def make_static_tasks() -> list[Task]:
                 mode=Mode.HITL,
                 complexity=80,
                 steps=[
-                    Step(number="2.1", title="prototype", status=StepStatus.COMPLETE, result_log="working"),
-                    Step(number="2.2", title="upstream-validation", status=StepStatus.BLOCKED, result_log="vendor API down since 2026-04-30"),
+                    Step(
+                        number="2.1",
+                        title="prototype",
+                        status=StepStatus.COMPLETE,
+                        result_log="working",
+                    ),
+                    Step(
+                        number="2.2",
+                        title="upstream-validation",
+                        status=StepStatus.BLOCKED,
+                        result_log="vendor API down since 2026-04-30",
+                    ),
                 ],
             ),
         ],

@@ -11,14 +11,13 @@ the fingerprint check for that phase.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
 # These imports will fail until Task 1.5 implements the fingerprint matcher.
 from aa_ma.plan_markers.fingerprint import ToolCall, correlate, load_tool_calls
 from aa_ma.plan_markers.parser import Marker
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -27,7 +26,7 @@ from aa_ma.plan_markers.parser import Marker
 
 def _marker(phase: str, status: str = "DONE", **payload: str) -> Marker:
     return Marker(
-        timestamp=datetime(2026, 5, 11, 12, 0, 0, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 5, 11, 12, 0, 0, tzinfo=UTC),
         phase_id=phase,
         status=status,  # type: ignore[arg-type]
         payload=payload,

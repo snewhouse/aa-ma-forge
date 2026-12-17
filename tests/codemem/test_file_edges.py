@@ -14,12 +14,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from codemem.incremental import refresh_index
 from codemem.indexer import build_index
+from codemem.paths import default_db_path
 from codemem.storage import db
 from codemem.storage.db import apply_schema, connect, ensure_schema, migrate
-from codemem.paths import default_db_path
 
 
 def _git(root: Path, *args: str) -> None:
@@ -279,11 +278,11 @@ class TestDrawSeamParity:
     (aa_ma may not import codemem — ADR-0014). They must agree on one real index."""
 
     def test_draw_l2_matches_render_graph(self, import_repo) -> None:
-        from aa_ma.render.graph import call_edges, import_edges, open_graph
-
         from codemem.draw.cut import Level, cut
 
-        root, db_path = import_repo
+        from aa_ma.render.graph import call_edges, import_edges, open_graph
+
+        root, _db_path = import_repo
         h = open_graph(root)
         c = cut(h.conn, Level.L2, include_tests=True)
         drawn = {(c.nodes[a], c.nodes[b], k) for a, b, k in c.edges}

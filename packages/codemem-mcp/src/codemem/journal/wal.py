@@ -34,23 +34,23 @@ import os
 import sqlite3
 import time
 import uuid
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from ..storage import db
 
-
 __all__ = [
     "ENTRY_SCHEMA_VERSION",
-    "ROTATION_THRESHOLD_BYTES",
     "ROTATION_RETAIN_COUNT",
-    "WALEntry",
+    "ROTATION_THRESHOLD_BYTES",
     "ReplayConflict",
-    "append_intent",
+    "WALEntry",
     "append_ack",
-    "read_entries",
+    "append_intent",
     "read_acked_ids",
+    "read_entries",
     "replay_wal",
     "rotate_if_needed",
 ]
@@ -68,6 +68,8 @@ ROTATION_RETAIN_COUNT = 3
 
 @dataclass
 class WALEntry:
+    """One WAL intent record as written to ``wal.jsonl``."""
+
     id: str
     ts: str
     op: str
@@ -78,17 +80,22 @@ class WALEntry:
 
 
 class ReplayConflict(RuntimeError):
-    """Raised when an entry's ``prev_user_version`` doesn't match the
-    current DB schema version. Signals a non-recoverable replay state."""
+    """Raised when an entry's ``prev_user_version`` doesn't match the current DB schema version.
+
+    Signals a non-recoverable replay state.
+    """
 
 
 # ---------------------------------------------------------------------
 # Append primitives — O_APPEND-safe JSON-line writes
 # ---------------------------------------------------------------------
 
+
 def _append_line(path: Path, payload: dict) -> None:
-    """Append one JSON line atomically via O_APPEND. Creates parent
-    dirs and the file itself if missing."""
+    """Append one JSON line atomically via O_APPEND.
+
+    Creates parent dirs and the file itself if missing.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     line = json.dumps(payload, separators=(",", ":"), sort_keys=True) + "\n"
     encoded = line.encode("utf-8")
@@ -137,6 +144,7 @@ def append_ack(wal_path: Path, entry_id: str) -> None:
 # Read helpers
 # ---------------------------------------------------------------------
 
+
 def _iter_lines_in(opener) -> Iterator[dict]:
     """Parse JSONL lines from a file-like, tolerating truncated tails."""
     for raw in opener:
@@ -152,8 +160,10 @@ def _iter_lines_in(opener) -> Iterator[dict]:
 
 
 def _rotated_archive_paths(wal_path: Path) -> list[Path]:
-    """Return ``wal.jsonl.N.gz`` archive paths that currently exist,
-    ordered oldest → newest (highest N first)."""
+    """Return the ``wal.jsonl.N.gz`` archive paths that currently exist.
+
+    Ordered oldest → newest (highest N first).
+    """
     archives: list[Path] = []
     for n in range(ROTATION_RETAIN_COUNT, 0, -1):
         candidate = wal_path.with_name(f"{wal_path.name}.{n}.gz")
@@ -163,8 +173,10 @@ def _rotated_archive_paths(wal_path: Path) -> list[Path]:
 
 
 def _iter_lines(wal_path: Path) -> Iterator[dict]:
-    """Walk every WAL entry across rotated archives + live file,
-    oldest-first so replay semantics are preserved across rotation."""
+    """Walk every WAL entry across rotated archives + live file.
+
+    Oldest-first, so replay semantics are preserved across rotation.
+    """
     # Archives first (.3.gz → .2.gz → .1.gz) — oldest to newest.
     for archive in _rotated_archive_paths(wal_path):
         with gzip.open(archive, "rt", encoding="utf-8") as fh:
@@ -195,6 +207,7 @@ def read_acked_ids(wal_path: Path) -> set[str]:
 # ---------------------------------------------------------------------
 # Rotation (M2 Task 2.8)
 # ---------------------------------------------------------------------
+
 
 def rotate_if_needed(
     wal_path: Path,
@@ -254,8 +267,11 @@ def rotate_if_needed(
 # Replay — the state diagram
 # ---------------------------------------------------------------------
 
+
 def replay_wal(wal_path: Path, db_path: Path) -> dict[str, int]:
-    """Apply any intent that lacks an ack. Returns stats::
+    """Apply any intent that lacks an ack. Returns stats.
+
+    Shape::
 
         {
             "total": N,
@@ -320,9 +336,11 @@ def replay_wal(wal_path: Path, db_path: Path) -> dict[str, int]:
 # Op dispatch
 # ---------------------------------------------------------------------
 
+
 def _is_idempotent(conn: sqlite3.Connection, entry: dict) -> bool:
-    """Check whether the current DB state already matches the entry's
-    target state. Used to detect the crash-after-commit-before-ack window.
+    """Check whether the current DB state already matches the entry's target state.
+
+    Used to detect the crash-after-commit-before-ack window.
     """
     op = entry.get("op")
     args = entry.get("args", {})
@@ -335,9 +353,7 @@ def _is_idempotent(conn: sqlite3.Connection, entry: dict) -> bool:
         return row is not None and row[0] == target_hash
     if op == "file_delete":
         path = args.get("path")
-        row = conn.execute(
-            "SELECT 1 FROM files WHERE path = ?", (path,)
-        ).fetchone()
+        row = conn.execute("SELECT 1 FROM files WHERE path = ?", (path,)).fetchone()
         return row is None
     return False
 
@@ -350,18 +366,17 @@ def _apply_op(conn: sqlite3.Connection, entry: dict) -> None:
         if op == "file_upsert":
             _apply_file_upsert(conn, args)
         elif op == "file_delete":
-            conn.execute(
-                "DELETE FROM files WHERE path = ?", (args.get("path"),)
-            )
+            conn.execute("DELETE FROM files WHERE path = ?", (args.get("path"),))
         else:
             raise ReplayConflict(f"unknown op: {op!r}")
 
 
 def _apply_file_upsert(conn: sqlite3.Connection, args: dict) -> None:
-    """Restore a file row + its symbols + its intra-file edges from the
-    WAL entry. Replay is file-atomic: we delete any prior rows for
-    this path (CASCADE cleans symbols+edges) and re-insert from the
-    serialised ``parse_result``.
+    """Restore a file row + its symbols + its intra-file edges from the WAL entry.
+
+    Replay is file-atomic: we delete any prior rows for this path
+    (CASCADE cleans symbols+edges) and re-insert from the serialised
+    ``parse_result``.
     """
     now = int(time.time())
     path = args.get("path")
@@ -384,9 +399,7 @@ def _apply_file_upsert(conn: sqlite3.Connection, args: dict) -> None:
             now,
         ),
     )
-    file_id = conn.execute(
-        "SELECT id FROM files WHERE path = ?", (path,)
-    ).fetchone()[0]
+    file_id = conn.execute("SELECT id FROM files WHERE path = ?", (path,)).fetchone()[0]
 
     parse_result = args.get("parse_result") or {}
     symbols = parse_result.get("symbols", [])

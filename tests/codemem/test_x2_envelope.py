@@ -16,7 +16,6 @@ import textwrap
 from pathlib import Path
 
 import pytest
-
 from codemem.indexer import build_index
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

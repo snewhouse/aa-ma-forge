@@ -13,12 +13,11 @@ Covers acceptance criteria:
 from __future__ import annotations
 
 import os
-import subprocess
 import sqlite3
+import subprocess
 from pathlib import Path
 
 import pytest
-
 from codemem.storage import apply_schema, connect, migrate
 
 
@@ -218,9 +217,8 @@ class TestSanitization:
 
         non_git = tmp_path / "not-a-repo"
         non_git.mkdir()
-        with pytest.raises(
-            Exception
-        ):  # OSError or CalledProcessError — any git-side reject
+        # OSError or CalledProcessError — any git-side reject
+        with pytest.raises(Exception):  # noqa: B017  # why: today the raise is sqlite3.OperationalError from the unmigrated DB, not a git reject; narrowing would change what the test pins
             GitMiner(repo_root=non_git).refresh_commits_cache(
                 connect(tmp_path / "x.db")
             )

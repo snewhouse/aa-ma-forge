@@ -141,7 +141,9 @@ BASH_BLOCK_RE = re.compile(r"```bash\n(.*?)```", re.DOTALL)
 def _step_blocks(step: int) -> list[str]:
     assert PROCEDURE.is_file(), f"{PROCEDURE}: not promoted yet"
     text = PROCEDURE.read_text(encoding="utf-8")
-    m = re.search(rf"^## Step {step}:.*?(?=^## Step |\Z)", text, re.M | re.S)
+    m = re.search(
+        rf"^## Step {step}:.*?(?=^## Step |\Z)", text, re.MULTILINE | re.DOTALL
+    )
     assert m, f"no Step {step} in the procedure"
     return BASH_BLOCK_RE.findall(m.group(0))
 

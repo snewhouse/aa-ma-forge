@@ -14,7 +14,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft4Validator
 
-from aa_ma.analysis import cli, finalize as finalize_mod
+from aa_ma.analysis import cli
+from aa_ma.analysis import finalize as finalize_mod
 from aa_ma.analysis.finalize import FinalizeError, finalize
 from aa_ma.analysis.ids import compare
 from aa_ma.analysis.measure import measure
@@ -67,7 +68,11 @@ def ratings(**by_dim: str) -> list[dict]:
     ]
 
 
-def verdict(line: int, verdict: str = "refuted", reason: str = "guarded upstream at src/calc.py:1") -> str:
+def verdict(
+    line: int,
+    verdict: str = "refuted",
+    reason: str = "guarded upstream at src/calc.py:1",
+) -> str:
     return json.dumps({"line": line, "verdict": verdict, "reason": reason})
 
 
@@ -254,20 +259,33 @@ def test_refuted_findings_are_kept_with_their_reason_but_never_counted_or_shippe
     )
     assert got["kept"].refutation_reason is None
     s = summary(report)
-    live_high = [f for f in findings(report) if f.severity == "high" and f.refutation != "refuted"]
+    live_high = [
+        f
+        for f in findings(report)
+        if f.severity == "high" and f.refutation != "refuted"
+    ]
     assert s.counts.refuted == 1 and s.counts.high == len(live_high)
     assert s.counts.findings == len(findings(report)) - 1
     assert s.baseline.new == s.counts.findings  # refuted is outside the baseline
-    shipped = [r["fingerprints"]["aaMaFindingId/v1"] for r in sarif(report)["runs"][0]["results"]]
+    shipped = [
+        r["fingerprints"]["aaMaFindingId/v1"]
+        for r in sarif(report)["runs"][0]["results"]
+    ]
     assert got["refuted one"].id not in shipped and got["kept"].id in shipped
     md = (report / "report.md").read_text()
     refuted = md.split("## Refuted", 1)[1]
     assert "refuted one" in refuted and "guarded upstream" in refuted
 
 
-def test_a_survived_verdict_ships_the_finding_with_its_reason(target: Path, lizard: Path) -> None:
+def test_a_survived_verdict_ships_the_finding_with_its_reason(
+    target: Path, lizard: Path
+) -> None:
     lines = [json.dumps(judged(severity="critical", refutation="pending"))]
-    report = run(target, judged_lines=lines, verdicts=[verdict(1, "survived", "no guard on any caller")])
+    report = run(
+        target,
+        judged_lines=lines,
+        verdicts=[verdict(1, "survived", "no guard on any caller")],
+    )
     (f,) = [f for f in findings(report) if f.origin == "judged"]
     assert (f.refutation, f.refutation_reason) == ("survived", "no guard on any caller")
     assert summary(report).counts.critical == 1
@@ -281,7 +299,11 @@ def test_a_judge_cannot_decide_its_own_refutation(
     target: Path, lizard: Path, severity: str, written: str
 ) -> None:
     # M3 §6.8 SEC-W1: critical/high are written pending (the refuter decides), the rest not_required.
-    lines = [json.dumps(judged(severity=severity, refutation=written, title="SECRET-TITLE-TEXT"))]
+    lines = [
+        json.dumps(
+            judged(severity=severity, refutation=written, title="SECRET-TITLE-TEXT")
+        )
+    ]
     with pytest.raises(FinalizeError, match=r"judged\.jsonl:1: .*pending") as exc:
         run(target, judged_lines=lines, verdicts=[])
     assert "SECRET-TITLE-TEXT" not in str(exc.value)
@@ -305,9 +327,15 @@ def test_bad_verdicts_are_refused_naming_the_line(
         run(target, judged_lines=lines, verdicts=verdicts)
 
 
-def test_a_secret_in_a_refutation_reason_is_redacted(target: Path, lizard: Path) -> None:
+def test_a_secret_in_a_refutation_reason_is_redacted(
+    target: Path, lizard: Path
+) -> None:
     lines = [json.dumps(judged(severity="high", refutation="pending"))]
-    report = run(target, judged_lines=lines, verdicts=[verdict(1, reason=f"key {FAKE_TOKEN} is a fixture")])
+    report = run(
+        target,
+        judged_lines=lines,
+        verdicts=[verdict(1, reason=f"key {FAKE_TOKEN} is a fixture")],
+    )
     blob = "".join(p.read_text() for p in report.iterdir())
     assert FAKE_TOKEN not in blob
     (f,) = [f for f in findings(report) if f.origin == "judged"]
@@ -317,14 +345,22 @@ def test_a_secret_in_a_refutation_reason_is_redacted(target: Path, lizard: Path)
 def test_redacted_counts_live_findings_only(target: Path, lizard: Path) -> None:
     # M3 merge review LOW: counts.redacted sits beside counts.findings, which excludes refuted.
     lines = [json.dumps(judged(severity="high", refutation="pending"))]
-    report = run(target, judged_lines=lines, verdicts=[verdict(1, reason=f"key {FAKE_TOKEN} is a fixture")])
+    report = run(
+        target,
+        judged_lines=lines,
+        verdicts=[verdict(1, reason=f"key {FAKE_TOKEN} is a fixture")],
+    )
     live = [f for f in findings(report) if f.refutation != "refuted"]
     assert summary(report).counts.redacted == sum(f.redacted for f in live)
 
 
 def test_a_refutation_reason_is_inert_in_report_md(target: Path, lizard: Path) -> None:
     lines = [json.dumps(judged(severity="high", refutation="pending"))]
-    report = run(target, judged_lines=lines, verdicts=[verdict(1, reason="<img src=x> | [link](http://a) # h")])
+    report = run(
+        target,
+        judged_lines=lines,
+        verdicts=[verdict(1, reason="<img src=x> | [link](http://a) # h")],
+    )
     refuted = (report / "report.md").read_text().split("## Refuted", 1)[1]
     assert "<img" not in refuted and "](http" not in refuted
 
@@ -345,7 +381,9 @@ def test_judged_medium_and_low_confidence_is_capped_at_med(
     ]
     got = {
         f.severity: f.confidence
-        for f in findings(run(target, judged_lines=lines, verdicts=[verdict(2, "survived")]))
+        for f in findings(
+            run(target, judged_lines=lines, verdicts=[verdict(2, "survived")])
+        )
         if f.origin == "judged"
     }
     assert got == {"low": "med", "high": "high"}
@@ -401,9 +439,16 @@ def test_an_escalated_live_secret_goes_through_the_refuter(
     work = prepare(target, judged_lines=[json.dumps(live)])
     assert cli.main(["finalize", "--repo", str(target), "--work", str(work)]) == 1
     assert "pending" in capsys.readouterr().err
-    report = run(target, judged_lines=[json.dumps(live)], verdicts=[verdict(1, "survived", "loaded at import")])
+    report = run(
+        target,
+        judged_lines=[json.dumps(live)],
+        verdicts=[verdict(1, "survived", "loaded at import")],
+    )
     got = {f.rule: f for f in findings(report) if f.path == "src/config.py"}
-    assert (got["security.live-secret"].severity, got["security.live-secret"].refutation) == (
+    assert (
+        got["security.live-secret"].severity,
+        got["security.live-secret"].refutation,
+    ) == (
         "high",
         "survived",
     )
@@ -833,7 +878,9 @@ def test_a_quick_report_says_what_only_deep_can_rate(
 @pytest.mark.parametrize("rule", [
     "x\n\n## PWNED [click](https://evil.example) |", "Arch.Layering", "arch", "arch. spaced", "arch.<b>",
 ])  # fmt: skip
-def test_a_judged_rule_that_is_not_a_plain_id_is_refused(target: Path, lizard: Path, rule: str) -> None:
+def test_a_judged_rule_that_is_not_a_plain_id_is_refused(
+    target: Path, lizard: Path, rule: str
+) -> None:
     with pytest.raises(FinalizeError, match=r"judged\.jsonl:1: invalid") as exc:
         run(target, judged_lines=[json.dumps(judged(rule=rule))])
     assert "PWNED" not in str(exc.value)
@@ -850,18 +897,27 @@ def test_a_judged_rule_prefix_must_match_its_dimension(
 
 
 def test_every_measured_rule_matches_its_dimension_prefix() -> None:
-    src = Path(finalize_mod.__file__).with_name("measure.py").read_text(encoding="utf-8")
+    src = (
+        Path(finalize_mod.__file__).with_name("measure.py").read_text(encoding="utf-8")
+    )
     from aa_ma.analysis.models import RULE_PREFIXES
 
-    for rule in set(re.findall(r'"((?:maint|security|deps|arch|tests)\.[a-z_]+)"', src)):
-        assert any(rule.startswith(p + ".") for ps in RULE_PREFIXES.values() for p in ps), rule
+    for rule in set(
+        re.findall(r'"((?:maint|security|deps|arch|tests)\.[a-z_]+)"', src)
+    ):
+        assert any(
+            rule.startswith(p + ".") for ps in RULE_PREFIXES.values() for p in ps
+        ), rule
 
 
 def test_bidi_controls_never_reach_report_md(target: Path, lizard: Path) -> None:
     title = "safe \u202egnp.exe\u202c title \u2066x\u2069"
     report = run(target, judged_lines=[json.dumps(judged(title=title))])
     md = (report / "report.md").read_text()
-    assert not any(ch in md for ch in "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u200e\u200f\u061c")
+    assert not any(
+        ch in md
+        for ch in "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u200e\u200f\u061c"
+    )
 
 
 def test_the_findings_header_says_listed_below_only_when_something_was_refuted(

@@ -34,6 +34,7 @@ def _check(repo: Path, rev_range: str) -> subprocess.CompletedProcess[str]:
         cwd=repo,
         capture_output=True,
         text=True,
+        check=False,
     )
 
 
@@ -91,6 +92,7 @@ def test_missing_argument_is_a_usage_error(tmp_path: Path) -> None:
         cwd=_repo(tmp_path),
         capture_output=True,
         text=True,
+        check=False,
     )
     assert out.returncode == 2
 
@@ -134,6 +136,7 @@ def _check_push(repo: Path, before: str, sha: str) -> subprocess.CompletedProces
         cwd=repo,
         capture_output=True,
         text=True,
+        check=False,
     )
 
 

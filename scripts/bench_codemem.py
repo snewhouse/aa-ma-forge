@@ -36,7 +36,6 @@ from pathlib import Path
 
 from codemem.paths import default_db_path
 
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INDEX_SCRIPT = (
     Path.home() / ".claude-code-project-index" / "scripts" / "project_index.py"
@@ -226,8 +225,7 @@ def main() -> int:
     # Ratio (codemem / /index). Target: ≤ 1.5.
     build_ratio = (
         results["codemem_cold"] / results["index_cold"]
-        if results["index_cold"]
-        and not (results["index_cold"] != results["index_cold"])
+        if results["index_cold"] and results["index_cold"] == results["index_cold"]
         else float("nan")
     )
 

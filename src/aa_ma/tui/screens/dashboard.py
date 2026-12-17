@@ -15,9 +15,10 @@ or as a separate footer indicator (M5 polish).
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import ClassVar
 
 from textual.app import ComposeResult
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 from textual.containers import Horizontal
 from textual.screen import Screen
 
@@ -33,7 +34,7 @@ class DashboardScreen(Screen):
         enter → drill in to TaskDetailScreen for `current_task`
     """
 
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         Binding("enter", "drill_in", "Open task", priority=True),
     ]
 
@@ -49,6 +50,7 @@ class DashboardScreen(Screen):
         )
 
     def compose(self) -> ComposeResult:
+        """Lay out one kanban column per board status."""
         yield Horizontal(
             *(KanbanColumn(status, self.dashboard_tasks) for status in BOARD_COLUMNS)
         )

@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from aa_ma.enforce import STEP_STATUSES
 from aa_ma import sync
+from aa_ma.enforce import STEP_STATUSES
 from aa_ma.sync import _parser
 
 ROOT = Path(__file__).resolve().parents[1]

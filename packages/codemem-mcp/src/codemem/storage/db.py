@@ -23,10 +23,10 @@ from __future__ import annotations
 import logging
 import os
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
 from importlib.resources import files as _pkg_files
 from pathlib import Path
-from typing import Iterator
 
 from ..safety import UnsafeDbPath, UntrustedIndex, check_db_path, is_trusted, stamp
 
@@ -57,8 +57,8 @@ __all__ = [
     "UntrustedIndex",
     "apply_schema",
     "connect",
-    "index_trusted",
     "ensure_schema",
+    "index_trusted",
     "migrate",
 ]
 

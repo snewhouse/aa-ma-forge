@@ -18,7 +18,6 @@ from textual.widgets import Static, Tree
 
 from aa_ma.tui.screens.task_detail import TaskDetailScreen
 
-
 # -----------------------------------------------------------------------------
 # Construction & compose structure
 # -----------------------------------------------------------------------------
@@ -44,7 +43,9 @@ def test_task_detail_compose_yields_header_horizontal_provtail(static_tasks) -> 
 
 def test_task_detail_header_includes_name_and_status(static_tasks) -> None:
     screen = TaskDetailScreen(static_tasks[1])  # beta IN_PROGRESS
-    header = next(w for w in screen.compose() if getattr(w, "id", None) == "detail-header")
+    header = next(
+        w for w in screen.compose() if getattr(w, "id", None) == "detail-header"
+    )
     rendered = str(header.renderable)
     assert "beta-task" in rendered
     assert "IN_PROGRESS" in rendered
@@ -68,7 +69,9 @@ def test_task_detail_result_log_preview_default_placeholder(static_tasks) -> Non
     screen = TaskDetailScreen(static_tasks[0])
     horizontal = next(w for w in screen.compose() if isinstance(w, Horizontal))
     preview = next(
-        c for c in horizontal._pending_children if getattr(c, "id", None) == "result-log-preview"
+        c
+        for c in horizontal._pending_children
+        if getattr(c, "id", None) == "result-log-preview"
     )
     assert "select a step" in str(preview.renderable).lower()
 

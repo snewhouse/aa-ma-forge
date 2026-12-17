@@ -15,11 +15,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from hypothesis import HealthCheck, given, settings, strategies as st
-
 from codemem.indexer import build_index
 from codemem.journal.wal import replay_wal
 from codemem.storage import db
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
 
 
 def _db_snapshot(db_path: Path) -> dict:
@@ -83,14 +83,14 @@ def _build_then_replay(repo_root: Path, workspace: Path) -> tuple[dict, dict]:
 # Fixed fixtures — fast deterministic coverage
 # ---------------------------------------------------------------------
 
+
 class TestFixedRoundtrip:
     def test_single_file_roundtrip(self, tmp_path: Path):
         repo = tmp_path / "repo"
         repo.mkdir()
         (repo / ".gitignore").write_text(".codemem/\n")
         (repo / "a.py").write_text(
-            "def foo():\n    return 1\n"
-            "def bar():\n    return foo()\n"
+            "def foo():\n    return 1\ndef bar():\n    return foo()\n"
         )
         workspace = tmp_path / "work"
         workspace.mkdir()
@@ -114,10 +114,7 @@ class TestFixedRoundtrip:
             "        return self.helper()\n"
         )
         (repo / "client.py").write_text(
-            "from module import Child\n"
-            "\n"
-            "def main():\n"
-            "    return Child().action()\n"
+            "from module import Child\n\ndef main():\n    return Child().action()\n"
         )
         workspace = tmp_path / "work"
         workspace.mkdir()
@@ -132,9 +129,15 @@ class TestFixedRoundtrip:
         # what's in parse_result (intra-file), so we compare those.
         # Relaxed comparison: every intra-file edge built must also be
         # in replayed.
-        built_intra = {e for e in built["edges"] if e[0] is not None and e[1] is not None}
-        replayed_intra = {e for e in replayed["edges"] if e[0] is not None and e[1] is not None}
-        assert built_intra.issubset(replayed_intra) or replayed_intra.issubset(built_intra)
+        built_intra = {
+            e for e in built["edges"] if e[0] is not None and e[1] is not None
+        }
+        replayed_intra = {
+            e for e in replayed["edges"] if e[0] is not None and e[1] is not None
+        }
+        assert built_intra.issubset(replayed_intra) or replayed_intra.issubset(
+            built_intra
+        )
 
 
 # ---------------------------------------------------------------------
@@ -144,7 +147,8 @@ class TestFixedRoundtrip:
 # Strategy: generate random Python file contents with 1-5 functions.
 _func_names = st.text(
     alphabet=st.characters(whitelist_categories=("Ll",)),
-    min_size=1, max_size=8,
+    min_size=1,
+    max_size=8,
 ).filter(lambda s: s.isidentifier() and not s.startswith("_"))
 
 
@@ -166,9 +170,7 @@ def _build_source(funcs: list[str]) -> str:
     deadline=None,
     suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture],
 )
-@given(
-    funcs=st.lists(_func_names, min_size=1, max_size=5, unique=True)
-)
+@given(funcs=st.lists(_func_names, min_size=1, max_size=5, unique=True))
 def test_property_roundtrip(funcs, tmp_path_factory):
     tmp_path = tmp_path_factory.mktemp("roundtrip")
     repo = tmp_path / "repo"
@@ -181,9 +183,7 @@ def test_property_roundtrip(funcs, tmp_path_factory):
     built, replayed = _build_then_replay(repo, workspace)
 
     # Files + symbols must round-trip exactly.
-    assert built["files"] == replayed["files"], (
-        f"files mismatch for funcs={funcs}"
-    )
+    assert built["files"] == replayed["files"], f"files mismatch for funcs={funcs}"
     assert built["symbols"] == replayed["symbols"], (
         f"symbols mismatch for funcs={funcs}"
     )
@@ -192,6 +192,7 @@ def test_property_roundtrip(funcs, tmp_path_factory):
 # ---------------------------------------------------------------------
 # Empty-WAL no-op
 # ---------------------------------------------------------------------
+
 
 class TestEmptyWAL:
     def test_replay_missing_wal_is_noop(self, tmp_path: Path):
@@ -202,13 +203,19 @@ class TestEmptyWAL:
 
         stats = replay_wal(tmp_path / "nope.jsonl", db_path)
         assert stats == {
-            "total": 0, "applied": 0,
-            "skipped_already_acked": 0, "skipped_idempotent": 0,
+            "total": 0,
+            "applied": 0,
+            "skipped_already_acked": 0,
+            "skipped_idempotent": 0,
         }
 
 
 @pytest.mark.slow
-@settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture])
+@settings(
+    max_examples=100,
+    deadline=None,
+    suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture],
+)
 @given(funcs=st.lists(_func_names, min_size=1, max_size=5, unique=True))
 def test_property_roundtrip_slow(funcs, tmp_path_factory):
     """Full 100-example AC-required property test. Marked slow so the

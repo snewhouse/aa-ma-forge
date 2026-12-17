@@ -25,9 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from codemem.storage import apply_schema, connect, migrate, transaction
-
 
 # --------------------------------------------------------------------- helpers
 

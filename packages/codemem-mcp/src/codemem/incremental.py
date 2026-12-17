@@ -58,7 +58,6 @@ from .journal.lock import acquire_writer_lock
 from .parser.python_ast import Symbol
 from .storage import db
 
-
 __all__ = [
     "EXIT_LOCKED",
     "Freshness",

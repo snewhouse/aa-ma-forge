@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from codemem.indexer import build_index
 from codemem.mcp_tools import (
     blast_radius,
@@ -23,16 +22,14 @@ from codemem.mcp_tools.sanitizers import (
 )
 from codemem.storage import db
 
-
 # ---------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------
 
+
 def _init_commit(root: Path) -> None:
     subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True)
-    subprocess.run(
-        ["git", "-C", str(root), "config", "user.email", "t@x"], check=True
-    )
+    subprocess.run(["git", "-C", str(root), "config", "user.email", "t@x"], check=True)
     subprocess.run(["git", "-C", str(root), "config", "user.name", "T"], check=True)
     subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
     subprocess.run(
@@ -61,9 +58,7 @@ def indexed_repo(tmp_path: Path) -> tuple[Path, Path]:
         "    return 99\n"
     )
     (tmp_path / "cls.py").write_text(
-        "class MyClass:\n"
-        "    def run(self):\n"
-        "        return 1\n"
+        "class MyClass:\n    def run(self):\n        return 1\n"
     )
     _init_commit(tmp_path)
     db_path = tmp_path / ".codemem" / "index.db"
@@ -75,9 +70,13 @@ def indexed_repo(tmp_path: Path) -> tuple[Path, Path]:
 # Sanitizers — AC-required adversarial inputs
 # ---------------------------------------------------------------------
 
+
 class TestSanitizers:
     def test_normal_symbol_name_accepted(self):
-        assert sanitize_symbol_arg("extract_python_signatures") == "extract_python_signatures"
+        assert (
+            sanitize_symbol_arg("extract_python_signatures")
+            == "extract_python_signatures"
+        )
 
     def test_normal_path_accepted(self, tmp_path):
         (tmp_path / "a.py").write_text("x = 1\n")
@@ -131,6 +130,7 @@ class TestSanitizers:
 # who_calls
 # ---------------------------------------------------------------------
 
+
 class TestWhoCalls:
     def test_returns_upstream_callers(self, indexed_repo):
         _, db_path = indexed_repo
@@ -180,6 +180,7 @@ class TestWhoCalls:
 # blast_radius
 # ---------------------------------------------------------------------
 
+
 class TestBlastRadius:
     def test_returns_downstream_callees(self, indexed_repo):
         _, db_path = indexed_repo
@@ -203,6 +204,7 @@ class TestBlastRadius:
 # dead_code
 # ---------------------------------------------------------------------
 
+
 class TestDeadCode:
     def test_finds_orphan_functions(self, indexed_repo):
         _, db_path = indexed_repo
@@ -218,6 +220,7 @@ class TestDeadCode:
 # ---------------------------------------------------------------------
 # dependency_chain
 # ---------------------------------------------------------------------
+
 
 class TestDependencyChain:
     def test_finds_path_from_source_to_target(self, indexed_repo):
@@ -242,6 +245,7 @@ class TestDependencyChain:
 # search_symbols
 # ---------------------------------------------------------------------
 
+
 class TestSearchSymbols:
     def test_matches_by_substring(self, indexed_repo):
         _, db_path = indexed_repo
@@ -264,6 +268,7 @@ class TestSearchSymbols:
 # ---------------------------------------------------------------------
 # file_summary
 # ---------------------------------------------------------------------
+
 
 class TestFileSummary:
     def test_lists_symbols_in_file(self, indexed_repo):
@@ -289,6 +294,7 @@ class TestFileSummary:
 # ---------------------------------------------------------------------
 # Token budget enforcement
 # ---------------------------------------------------------------------
+
 
 class TestBudget:
     def test_budget_truncates_results(self, tmp_path):
@@ -321,6 +327,7 @@ class TestBudget:
 # Canonical CTE explain-plan — AC gate
 # ---------------------------------------------------------------------
 
+
 class TestCanonicalCTEExplainPlan:
     def test_who_calls_cte_uses_indexes_only(self, indexed_repo):
         """AC: explain-plan on the canonical CTE uses indexes only (no table scan)."""
@@ -329,9 +336,7 @@ class TestCanonicalCTEExplainPlan:
         _, db_path = indexed_repo
         with db.connect(db_path, read_only=True) as conn:
             # Resolve 'd' to its symbol id for binding
-            sid = conn.execute(
-                "SELECT id FROM symbols WHERE name = 'd'"
-            ).fetchone()[0]
+            sid = conn.execute("SELECT id FROM symbols WHERE name = 'd'").fetchone()[0]
             plan = conn.execute(
                 "EXPLAIN QUERY PLAN " + WHO_CALLS_CTE,
                 {"target": sid, "max_depth": 3},
@@ -342,6 +347,6 @@ class TestCanonicalCTEExplainPlan:
             detail = row[-1] if isinstance(row, tuple) else row["detail"]
             if "edges" in detail.lower():
                 # Must be a SEARCH against an index, never a SCAN
-                assert "SCAN" not in detail.upper() or "USING INDEX" in detail.upper(), (
-                    f"bare SCAN on edges detected: {detail}"
-                )
+                assert (
+                    "SCAN" not in detail.upper() or "USING INDEX" in detail.upper()
+                ), f"bare SCAN on edges detected: {detail}"

@@ -234,11 +234,13 @@ def _io(
         "",
         spec.summary,
         "",
-        f"One arrow per {unit}, labelled with its call count. Solid: a catalogued call "
-        "(`sqlite3.connect`). Dashed: a catalogued method on a receiver of unknown type "
-        "(`conn.execute`) — low confidence. Catalogue: `codemem/draw/sinks.yaml`. "
-        "Not seen: calls outside a named function or method — module scope, and TS/JS "
-        "arrow functions bound to a `const` — and `os.environ[...]` / `process.env`.",
+        (
+            f"One arrow per {unit}, labelled with its call count. Solid: a catalogued call "
+            "(`sqlite3.connect`). Dashed: a catalogued method on a receiver of unknown type "
+            "(`conn.execute`) — low confidence. Catalogue: `codemem/draw/sinks.yaml`. "
+            "Not seen: calls outside a named function or method — module scope, and TS/JS "
+            "arrow functions bound to a `const` — and `os.environ[...]` / `process.env`."
+        ),
         "",
         "```mermaid",
         io_to_mermaid(edges, level).rstrip("\n"),
@@ -263,9 +265,11 @@ def _readme(
     lines = [
         f"# {spec.title}",
         "",
-        "Generated from the code by `codemem draw --write`; CI fails on drift "
-        "(`codemem draw --check`). Nothing here is hand-edited: prose lives in "
-        f"`{cap.CAPTIONS_PATH}`.",
+        (
+            "Generated from the code by `codemem draw --write`; CI fails on drift "
+            "(`codemem draw --check`). Nothing here is hand-edited: prose lives in "
+            f"`{cap.CAPTIONS_PATH}`."
+        ),
         "",
         *_captions_block(landing),
         "",

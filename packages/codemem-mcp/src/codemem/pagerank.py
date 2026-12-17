@@ -18,11 +18,10 @@ from pathlib import Path
 
 import tiktoken
 
-
 __all__ = [
+    "DEFAULT_BUDGET_TOKENS",
     "DEFAULT_DAMPING",
     "DEFAULT_ITERATIONS",
-    "DEFAULT_BUDGET_TOKENS",
     "compute_pagerank",
     "write_project_intel",
 ]
@@ -40,20 +39,21 @@ _TIKTOKEN_ENCODER = tiktoken.get_encoding("cl100k_base")
 
 # Kind → sort priority for tie-break (lower = ranked first).
 _KIND_PRIORITY: dict[str, int] = {
-    "function":       0,
+    "function": 0,
     "async_function": 0,
-    "method":         1,
-    "async_method":   1,
-    "class":          2,
-    "struct":         2,
-    "interface":      2,
-    "type_alias":     3,
+    "method": 1,
+    "async_method": 1,
+    "class": 2,
+    "struct": 2,
+    "interface": 2,
+    "type_alias": 3,
 }
 
 
 # ---------------------------------------------------------------------
 # Algorithm
 # ---------------------------------------------------------------------
+
 
 def compute_pagerank(
     conn: sqlite3.Connection,
@@ -107,8 +107,7 @@ def compute_pagerank(
         dangling_spread = damping * dangling_mass / n
 
         new_rank = {
-            sid: base + dangling_spread + damping * contributions[sid]
-            for sid in ids
+            sid: base + dangling_spread + damping * contributions[sid] for sid in ids
         }
 
         delta = sum(abs(new_rank[sid] - rank[sid]) for sid in ids)
@@ -125,6 +124,7 @@ def compute_pagerank(
 # PROJECT_INTEL.json writer
 # ---------------------------------------------------------------------
 
+
 def _sort_key(entry: dict) -> tuple:
     """Stable sort key for tied ranks: kind priority, then file, then line, then name."""
     return (
@@ -136,9 +136,9 @@ def _sort_key(entry: dict) -> tuple:
 
 
 def _fits(payload: dict, budget_tokens: int) -> bool:
-    """Return True if the deterministic JSON encoding of ``payload`` fits
-    within ``budget_tokens`` cl100k_base tokens.
+    """Return True if the deterministic JSON of ``payload`` fits in ``budget_tokens`` tokens.
 
+    Tokens are cl100k_base.
     Replaces the old 4-chars-per-token proxy (v1) with a real tiktoken
     encoding pass — the same tokeniser the v2 fair-benchmark harness uses
     at the measurement boundary. See AD-V2-002.
@@ -154,8 +154,10 @@ def write_project_intel(
     budget: int = DEFAULT_BUDGET_TOKENS,
     damping: float = DEFAULT_DAMPING,
 ) -> dict:
-    """Compute PageRank, rank symbols, binary-search-fit the budget,
-    write ``out_path`` as deterministic JSON. Returns stats dict.
+    """Compute PageRank, rank symbols and write the budget-fitted intel JSON.
+
+    Binary-search-fits the budget and writes ``out_path`` as
+    deterministic JSON. Returns a stats dict.
     """
     out_path.parent.mkdir(parents=True, exist_ok=True)
     from .storage import db as _db
@@ -215,4 +217,7 @@ def write_project_intel(
         json.dumps(payload, separators=(",", ":"), sort_keys=True) + "\n",
         encoding="utf-8",
     )
-    return {"written_symbols": len(final_symbols), "size_bytes": out_path.stat().st_size}
+    return {
+        "written_symbols": len(final_symbols),
+        "size_bytes": out_path.stat().st_size,
+    }

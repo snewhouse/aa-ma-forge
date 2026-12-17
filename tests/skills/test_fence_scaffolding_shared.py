@@ -25,7 +25,7 @@ def test_both_fence_scripts_source_fence_common() -> None:
 def test_gate_and_impact_launchers_are_wrappers_of_one_function() -> None:
     text = LIB.read_text(encoding="utf-8")
     for fn in ("aa_ma_gate", "aa_ma_impact"):
-        body = re.search(rf"^{fn}\(\) \{{\n(.*?)^\}}", text, re.M | re.S)
+        body = re.search(rf"^{fn}\(\) \{{\n(.*?)^\}}", text, re.MULTILINE | re.DOTALL)
         assert body, fn
         assert "_aa_ma_uv_kv_cli" in body.group(1), fn
         assert "uv run" not in body.group(1), f"{fn} still runs uv itself"

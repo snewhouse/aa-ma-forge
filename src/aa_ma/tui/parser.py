@@ -1,4 +1,4 @@
-"""Pure parser: AA-MA task directory → Task model.
+r"""Pure parser: AA-MA task directory → Task model.
 
 Created in aa-ma-tui-tracker M1 (2026-05-17).
 
@@ -9,11 +9,11 @@ Grammar tolerated (per reference.md `tasks.md grammar`):
     - Step line:      see `aa_ma.grammar.STEP_RE` — accepts `Step`, `Task`
                       and `Sub-step` keywords with number shapes `1.1`,
                       `3.5.1`, `1.11`, `2.7b`, `1.1.bis`, `M2.1`, `M2a.1`.
-    - Status:         `^[- ]*(\\*\\*)?Status:?(\\*\\*)?\\s*VALUE`  (covers
+    - Status:         `^[- ]*(\*\*)?Status:?(\*\*)?\s*VALUE`  (covers
                       plain, bold-pair, split-bold forms)
     - Mode/Gate:      same shape as Status
-    - Complexity:     `^[- ]*(\\*\\*)?Complexity:(\\*\\*)?\\s*\\d+%?$`
-    - Result Log:     `^- Result Log:\\s*(.*)$`
+    - Complexity:     `^[- ]*(\*\*)?Complexity:(\*\*)?\s*\d+%?$`
+    - Result Log:     `^- Result Log:\s*(.*)$`
 
 Tolerance contract (per L-052):
     - Missing Status on a milestone or step → treated as PENDING (default).
@@ -31,7 +31,7 @@ Failure modes:
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from aa_ma.grammar import field_pattern, split_milestones, split_steps
@@ -204,7 +204,7 @@ def _max_mtime(path: Path, name: str) -> datetime | None:
             mtimes.append(f.stat().st_mtime)
     if not mtimes:
         return None
-    return datetime.fromtimestamp(max(mtimes), tz=timezone.utc)
+    return datetime.fromtimestamp(max(mtimes), tz=UTC)
 
 
 # -----------------------------------------------------------------------------
@@ -233,7 +233,9 @@ def parse_task_dir(path: Path) -> Task:
     text = tasks_file.read_text(encoding="utf-8")
     milestone_blocks = split_milestones(text)
     if not milestone_blocks:
-        raise ParseError(f"no recognised Milestone heading found in {tasks_file} (see aa_ma.grammar.MILESTONE_RE)")
+        raise ParseError(
+            f"no recognised Milestone heading found in {tasks_file} (see aa_ma.grammar.MILESTONE_RE)"
+        )
 
     milestones: list[Milestone] = []
     for number, title, block in milestone_blocks:

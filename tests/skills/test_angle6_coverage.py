@@ -407,7 +407,12 @@ def _stub_uv(tmp_path: Path, rc: int) -> Path:
 def _run(script: str, home: Path, bin_: Path, cwd: Path) -> str:
     env = {"HOME": str(home), "PATH": f"{bin_}:/usr/bin:/bin"}
     return subprocess.run(
-        ["bash", "-c", script], cwd=cwd, env=env, capture_output=True, text=True
+        ["bash", "-c", script],
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout
 
 

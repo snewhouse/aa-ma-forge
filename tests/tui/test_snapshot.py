@@ -79,8 +79,7 @@ def test_render_board_empty_list_renders_4_columns() -> None:
 
 def test_render_board_reuses_parser_discover_tasks() -> None:
     """Snapshot module imports the SAME discover_tasks as the parser module (L-052)."""
-    import aa_ma.tui.parser as parser
-    import aa_ma.tui.snapshot as snapshot
+    from aa_ma.tui import parser, snapshot
 
     # snapshot.discover_tasks is the same function object as parser.discover_tasks
     assert snapshot.discover_tasks is parser.discover_tasks

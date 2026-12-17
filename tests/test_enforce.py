@@ -8,6 +8,8 @@ contract's, not invented at test-writing time.
 
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 
 from aa_ma.enforce import (
@@ -164,7 +166,7 @@ def test_every_invalid_read_quotes_the_offending_text() -> None:
 
 def test_field_read_is_frozen() -> None:
     fr = FieldRead("X", True, True, None)
-    with pytest.raises(Exception):
+    with pytest.raises(dataclasses.FrozenInstanceError):
         fr.value = "Y"  # type: ignore[misc]
 
 

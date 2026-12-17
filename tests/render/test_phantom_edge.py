@@ -16,11 +16,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from codemem.indexer import build_index
 
 from aa_ma.render import cli, mermaid_lint
-from aa_ma.render.mermaid_lint import lint_text
-from codemem.indexer import build_index
 from aa_ma.render.graph import _resolve_db_path
+from aa_ma.render.mermaid_lint import lint_text
 
 REPO = Path(__file__).resolve().parents[2]
 _LINEAR_BUDGET_S = 1.0  # generous: the quadratic forms measured 15 s at the same sizes

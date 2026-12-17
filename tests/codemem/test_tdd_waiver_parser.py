@@ -12,6 +12,7 @@ Canonical values (from ADR-0005):
 
 Novel values rejected — must be added via plan + ADR.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -60,7 +61,7 @@ class TestAbsentField:
         assert error is None
 
     def test_empty_block(self) -> None:
-        value, is_valid, error = parse_tdd_waiver("")
+        value, is_valid, _error = parse_tdd_waiver("")
         assert value is None
         assert is_valid is True
 
@@ -76,7 +77,7 @@ class TestNonCanonicalValues:
         block = f"""## Milestone 1: Test
 - TDD-Waiver: {bad_value}
 """
-        value, is_valid, error = parse_tdd_waiver(block)
+        _value, is_valid, error = parse_tdd_waiver(block)
         assert is_valid is False
         assert error is not None
 

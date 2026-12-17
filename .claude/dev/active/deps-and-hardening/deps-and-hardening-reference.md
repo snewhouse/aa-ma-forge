@@ -11,7 +11,7 @@
 - fastmcp-slim 3.x requires `mcp<2.0,>=1.24.0` and `py-key-value-aio[filetree,keyring,memory]<0.5.0,>=0.4.4` (no `[disk]` → no diskcache); Python ≥3.10 (repo ≥3.11).
 - Root dev pin `pyproject.toml:158` `mcp>=1.29.1,<2` stays; `pyproject.toml:26` `watchfiles>=0.21,<2.0`.
 - codemem pin today: `packages/codemem-mcp/pyproject.toml:25` `fastmcp>=2.0`.
-- CI uv: `version: '0.12.3'` (`security.yml:42` and 7 more); local uv 0.13.10. Lock with `uvx --from 'uv==0.12.3' uv lock …` (L-069).
+- CI uv: `version: '0.12.3'` (`security.yml:42` and 7 more); local uv 0.13.10. uv 0.12.3 `uv lock` rewrites the lock header `revision = 5`→`3` (measured in the M2 prototype); main has carried revision 5 since 01acbcea and CI's 0.12.3 accepts it. Lock with local uv, then prove with `uvx --from 'uv==0.12.3' uv lock --check` and `uv sync --locked` (L-069 narrowed).
 - PyPI's advisory feed misses PYSEC-2026-338 / GHSA-vv7q-7jx5-f767 (fastmcp <3.2.0) that OSV lists — CI pip-audit (default PyPI service) cannot see OSV-only advisories (TODOS entry, M4).
 - diskcache 5.6.4 released 2026-12-15, no OSV record against it (moot once diskcache leaves the tree).
 

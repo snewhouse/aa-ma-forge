@@ -24,20 +24,20 @@ from __future__ import annotations
 import functools
 import logging
 import os
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
-
-from fastmcp import FastMCP
+from typing import Any
 
 from codemem import mcp_tools
 from codemem.paths import resolve_db_path
+from fastmcp import FastMCP
 
 logger = logging.getLogger(__name__)
 
 
 __all__ = [
-    "CANONICAL_TOOL_NAMES",
     "ALIASES",
+    "CANONICAL_TOOL_NAMES",
     "build_server",
     "list_registered_tool_names",
 ]

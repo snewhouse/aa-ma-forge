@@ -14,7 +14,8 @@ import pytest
 
 from aa_ma.forks import ForkEntry, _cli, classify_fork, load_manifest
 
-from ._helpers import FORKS_MANIFEST as MANIFEST, SKILLS_DIR, assert_skill_frontmatter  # pyright: ignore[reportMissingImports]
+from ._helpers import FORKS_MANIFEST as MANIFEST  # pyright: ignore[reportMissingImports]  # why: tests/skills is a package only at pytest time
+from ._helpers import SKILLS_DIR, assert_skill_frontmatter
 
 # SKILL.md carries provenance as a YAML comment on line 2, inside the frontmatter
 # (ADR-0011 amendment, 2026-10-05); companion files (LOGIC.md, ADR-FORMAT.md, …) have no

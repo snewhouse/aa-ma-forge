@@ -487,7 +487,7 @@ def _semgrep(body: bytes) -> Parsed:
             int(r["start"]["line"]),
             r["check_id"],
             r["check_id"],
-        )  # fmt: skip
+        )
         for r in json.loads(body)["results"]
     ]
     return found, {"sast.findings": len(found)}

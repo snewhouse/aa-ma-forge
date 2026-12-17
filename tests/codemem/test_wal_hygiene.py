@@ -10,16 +10,13 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from codemem.incremental import refresh_index
 from codemem.indexer import build_index
 
 
 def _init_commit(root: Path) -> None:
     subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True)
-    subprocess.run(
-        ["git", "-C", str(root), "config", "user.email", "t@x"], check=True
-    )
+    subprocess.run(["git", "-C", str(root), "config", "user.email", "t@x"], check=True)
     subprocess.run(["git", "-C", str(root), "config", "user.name", "T"], check=True)
     subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
     subprocess.run(

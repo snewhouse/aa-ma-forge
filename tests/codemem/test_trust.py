@@ -16,7 +16,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from codemem import mcp_tools
 from codemem.incremental import refresh_index
 from codemem.indexer import build_index
@@ -194,6 +193,7 @@ def test_cli_status_on_an_untrusted_index_refuses_and_names_the_remedy(
         capture_output=True,
         text=True,
         cwd=root,
+        check=False,
     )
     assert r.returncode == 1 and "refused" in r.stderr and "codemem build" in r.stderr
 
@@ -358,7 +358,7 @@ def test_a_record_created_concurrently_is_used_and_no_temp_is_left(
 ):
     import os
 
-    import codemem.safety as safety
+    from codemem import safety
 
     d = tmp_path / "r" / ".codemem"
     d.mkdir(parents=True)
@@ -381,7 +381,7 @@ def test_a_record_created_concurrently_is_used_and_no_temp_is_left(
 def test_a_store_without_hard_links_still_records(tmp_path, monkeypatch):
     import errno
 
-    import codemem.safety as safety
+    from codemem import safety
 
     def no_links(src, dst, **_):
         raise OSError(errno.EPERM, "Operation not permitted")
@@ -431,6 +431,7 @@ def test_cli_names_a_broken_store(repo, monkeypatch, tmp_path):
         capture_output=True,
         text=True,
         cwd=root,
+        check=False,
     )
     assert r.returncode == 1 and "trust store error" in r.stderr
 
@@ -467,7 +468,7 @@ def test_a_trust_dir_swapped_after_its_check_is_never_read(repo, monkeypatch, tm
     """TOCTOU: checks and reads go through one directory fd, not the path twice."""
     import os
 
-    import codemem.safety as safety
+    from codemem import safety
 
     _, db_path = repo
     _other_machine(monkeypatch, tmp_path)  # its own store: this test moves it

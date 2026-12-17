@@ -41,7 +41,7 @@ _LINES_RE = re.compile(r":\d+(?:-\d+)?$")
 _BRACES_RE = re.compile(r"\{([^{}]*)\}")  # innermost group
 _FENCE_MARK_RE = re.compile(r"^(?:`{3,}|~{3,})")  # a fence's own open/close line
 _CREATED_RE = re.compile(
-    r"^(?:\*\*Created:\*\*|Created:)[ \t]*(\d{4}-\d{2}-\d{2})", re.M
+    r"^(?:\*\*Created:\*\*|Created:)[ \t]*(\d{4}-\d{2}-\d{2})", re.MULTILINE
 )
 _ARROWS = frozenset({"→", "->"})  # Move/Merge `old → new`: a separator, never a path
 

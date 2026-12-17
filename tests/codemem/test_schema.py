@@ -15,7 +15,6 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-
 from codemem.storage import (
     APPLICATION_ID,
     CURRENT_SCHEMA_VERSION,
@@ -100,7 +99,9 @@ class TestForeignKeys:
                 "VALUES (999, 'x', 'x', 'function', 1)"
             )
 
-    def test_file_delete_cascades_to_symbols(self, fresh_db: sqlite3.Connection) -> None:
+    def test_file_delete_cascades_to_symbols(
+        self, fresh_db: sqlite3.Connection
+    ) -> None:
         with transaction(fresh_db):
             fresh_db.execute(
                 "INSERT INTO files (path, lang, last_indexed) VALUES ('a.py', 'python', 0)"
@@ -116,7 +117,9 @@ class TestForeignKeys:
         cur = fresh_db.execute("SELECT COUNT(*) FROM symbols")
         assert cur.fetchone()[0] == 0, "ON DELETE CASCADE failed"
 
-    def test_symbol_delete_cascades_to_edges(self, fresh_db: sqlite3.Connection) -> None:
+    def test_symbol_delete_cascades_to_edges(
+        self, fresh_db: sqlite3.Connection
+    ) -> None:
         with transaction(fresh_db):
             fresh_db.execute(
                 "INSERT INTO files (path, lang, last_indexed) VALUES ('a.py', 'python', 0)"
@@ -138,7 +141,9 @@ class TestForeignKeys:
 
 
 class TestEdgesCheck:
-    def test_edges_require_dst_or_unresolved(self, fresh_db: sqlite3.Connection) -> None:
+    def test_edges_require_dst_or_unresolved(
+        self, fresh_db: sqlite3.Connection
+    ) -> None:
         """CHECK constraint: edge must have either dst_symbol_id OR dst_unresolved."""
         with transaction(fresh_db):
             fresh_db.execute(
@@ -174,7 +179,9 @@ class TestEdgesCheck:
 
 
 class TestMigrate:
-    def test_migrate_noop_at_current_version(self, fresh_db: sqlite3.Connection) -> None:
+    def test_migrate_noop_at_current_version(
+        self, fresh_db: sqlite3.Connection
+    ) -> None:
         """With no migrations defined past v1, migrate() is a no-op."""
         version = migrate(fresh_db)
         assert version == CURRENT_SCHEMA_VERSION
@@ -187,7 +194,9 @@ class TestCanonicalCTEExplainPlan:
     canonical CTE must use indexes only.
     """
 
-    def test_who_calls_cte_uses_idx_edges_dst(self, fresh_db: sqlite3.Connection) -> None:
+    def test_who_calls_cte_uses_idx_edges_dst(
+        self, fresh_db: sqlite3.Connection
+    ) -> None:
         query = """
         WITH RECURSIVE callers(sid, depth, path) AS (
             SELECT src_symbol_id, 1, '|' || src_symbol_id || '|'

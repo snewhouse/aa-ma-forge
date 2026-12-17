@@ -19,7 +19,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from codemem import mcp_tools, paths
 from codemem.indexer import build_index
 from codemem.storage import db
@@ -104,6 +103,7 @@ def test_cli_build_writes_nothing_into_the_repo(cache, repo):
         capture_output=True,
         text=True,
         env={**os.environ, "XDG_CACHE_HOME": str(cache)},
+        check=False,
     )
     assert r.returncode == 0, r.stderr
     assert not (repo / ".codemem").exists()
@@ -118,6 +118,7 @@ def test_cli_repo_root_flag_picks_that_repos_dir(cache, repo, tmp_path):
         capture_output=True,
         text=True,
         env={**os.environ, "XDG_CACHE_HOME": str(cache)},
+        check=False,
     )
     assert r.returncode == 0, r.stderr
     assert (cache / "codemem" / _key(repo) / "index.db").exists()

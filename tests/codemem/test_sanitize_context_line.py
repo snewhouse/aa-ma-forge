@@ -10,15 +10,14 @@ from __future__ import annotations
 import unicodedata
 
 import pytest
+from codemem.mcp_tools.sanitizers import sanitize_context_line
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from codemem.mcp_tools.sanitizers import sanitize_context_line
-
 # Every C0 control, DEL, and every C1 control (U+0080-U+009F).
-CONTROLS = [chr(c) for c in (*range(0x00, 0x20), 0x7F, *range(0x80, 0xA0))]
+CONTROLS = [chr(c) for c in (*range(0x20), 0x7F, *range(0x80, 0xA0))]
 # Line/paragraph separators and bidi overrides: invisible, but they reshape what a reader sees.
-INVISIBLES = [" ", " ", "‮", "⁦", "⁩", "﻿"]
+INVISIBLES = [" ", " ", "‮", "⁦", "⁩", "﻿"]  # noqa: PLE2502  # why: literal bidi controls are the sanitiser input under test
 
 
 # Unicode categories that must never reach the model: controls, format (zero-width, bidi,
@@ -66,7 +65,7 @@ def test_invisible_and_format_characters_become_one_space(ch: str) -> None:
         ("  lead and trail  ", "lead and trail"),
         ("many\n\n\n   gaps", "many gaps"),
         ("ls x", "ls x"),
-        ("bidi‮evil", "bidi evil"),
+        ("bidi‮evil", "bidi evil"),  # noqa: PLE2502  # why: literal bidi override is the sanitiser input under test
         ("$(touch x)`id`", "$(touch x)`id`"),  # inert text: kept, never interpreted
         ("", ""),
     ],

@@ -9,11 +9,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from codemem.storage import apply_schema, connect, migrate, transaction
 
 
-def _add_file_with_symbols(conn, path: str, n_symbols: int, starting_scip: int) -> list[int]:
+def _add_file_with_symbols(
+    conn, path: str, n_symbols: int, starting_scip: int
+) -> list[int]:
     """Add a file + n_symbols placeholder functions. Returns inserted symbol ids."""
     conn.execute(
         "INSERT INTO files (path, lang, last_indexed) VALUES (?, 'python', 0)",
@@ -67,7 +68,7 @@ def populated_db(tmp_path: Path) -> Path:
         # Final in-degrees:
         # core.py: 2 (from middle) + 3 (from edge) = 5
         # middle.py: 3 (from edge)
-        # edge.py: 0
+        # edge.py has in-degree 0
     conn.close()
     return db_path
 

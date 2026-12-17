@@ -7,8 +7,8 @@ nothing: a test or doc a Contract names is predicted, so it must not read as unp
 
 from __future__ import annotations
 
-from aa_ma.render.coverage import contract_paths, milestone_contract_paths
 from aa_ma.grammar import scan_fences
+from aa_ma.render.coverage import contract_paths, milestone_contract_paths
 
 PLAN = """\
 # Plan

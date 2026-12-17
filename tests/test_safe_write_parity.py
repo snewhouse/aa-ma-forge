@@ -345,7 +345,7 @@ BATS_CASES: dict[str, tuple[str, ...]] = {
 def test_every_bats_append_target_case_is_mirrored() -> None:
     """A new bats append-target case fails here until it has a Python counterpart."""
     titles = set(
-        re.findall(r'^@test "append target: (.*)" \{$', BATS.read_text(), re.M)
+        re.findall(r'^@test "append target: (.*)" \{$', BATS.read_text(), re.MULTILINE)
     )
     assert titles == set(BATS_CASES), (
         f"unmapped bats cases: {sorted(titles - set(BATS_CASES))}; "

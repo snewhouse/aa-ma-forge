@@ -18,7 +18,6 @@ from aa_ma.tui.app import AAMAApp
 from aa_ma.tui.model import Task
 from aa_ma.tui.screens.dashboard import DashboardScreen
 
-
 # -----------------------------------------------------------------------------
 # Construction
 # -----------------------------------------------------------------------------
@@ -121,6 +120,4 @@ def test_dashboard_svg_matches_golden(snap_compare) -> None:
 
 def test_task_detail_svg_matches_golden(snap_compare) -> None:
     """SVG regression test of the TaskDetailScreen via a fixture app file."""
-    assert snap_compare(
-        "snapshot_apps/dashboard_static.py", press=["enter"]
-    )
+    assert snap_compare("snapshot_apps/dashboard_static.py", press=["enter"])

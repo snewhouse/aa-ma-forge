@@ -7,10 +7,16 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from aa_ma.render.html import render_markdown
 from aa_ma.render.coverage import coverage_findings
 from aa_ma.render.graph import printable
-from aa_ma.render.mermaid_lint import SIGIL_FINDINGS, UNKNOWN_INDEX, UNKNOWN_INVALID, LintReport, lint_plan
+from aa_ma.render.html import render_markdown
+from aa_ma.render.mermaid_lint import (
+    SIGIL_FINDINGS,
+    UNKNOWN_INDEX,
+    UNKNOWN_INVALID,
+    LintReport,
+    lint_plan,
+)
 
 
 def lint_main(argv: Sequence[str] | None = None) -> int:
@@ -45,12 +51,16 @@ def lint_main(argv: Sequence[str] | None = None) -> int:
         try:
             findings += coverage_findings(a.plan.read_text(encoding="utf-8"))
         except Exception as e:  # noqa: BLE001 — a crash is UNKNOWN (exit 2), never "findings" or clean (L-012)
-            print(f"{a.plan}:1: UNKNOWN: coverage could not run: {printable(type(e).__name__)}")
+            print(
+                f"{a.plan}:1: UNKNOWN: coverage could not run: {printable(type(e).__name__)}"
+            )
             return 2
     where = printable(str(a.plan))
     for f in findings:
         print(f"{where}:{f.line}: {f.code}: {printable(f.message)}")
-    for f in rep.unknowns:  # informational: an unevaluable claim never sets the exit (L-012)
+    for f in (
+        rep.unknowns
+    ):  # informational: an unevaluable claim never sets the exit (L-012)
         print(f"{where}:{f.line}: UNKNOWN: {printable(f.message)}")
     print(f"sigils: {_sigil_summary(rep)}")  # read by the §6.7 HARD item (ADR-0015)
     print(f"render: {rep.render_status}")
@@ -58,8 +68,11 @@ def lint_main(argv: Sequence[str] | None = None) -> int:
 
 
 def _sigil_summary(rep: LintReport) -> str:
-    """`edges=N checked=C phantom=P unknown=K invalid=V index-unknown=I`; invalid and
-    index-unknown are subsets of unknown. `UNKNOWN (…)` when not every sigil claim was read."""
+    """Summarise the §13 sigil-edge counts for the lint report.
+
+    `edges=N checked=C phantom=P unknown=K invalid=V index-unknown=I`; invalid and
+    index-unknown are subsets of unknown. `UNKNOWN (…)` when not every sigil claim was read.
+    """
     if rep.sigil_edges is None:
         return "UNKNOWN (§13 not fully read)"
     phantom = sum(f.code in SIGIL_FINDINGS for f in rep.findings)
@@ -72,15 +85,32 @@ def _sigil_summary(rep: LintReport) -> str:
 
 
 def render_main(argv: Sequence[str] | None = None) -> int:
-    """aa-ma-render <md>... [--out DIR] — writes DIR/<stem>.html per source; exit 0 ok / 2 usage.
-    aa-ma-render --explorer [--repo-root R] [--out DIR] — writes DIR/explorer.html (DIR: build)."""
+    """Run the aa-ma-render CLI.
+
+    aa-ma-render <md>... [--out DIR] — writes DIR/<stem>.html per source; exit 0 ok / 2 usage.
+    aa-ma-render --explorer [--repo-root R] [--out DIR] — writes DIR/explorer.html (DIR: build).
+    """
     p = argparse.ArgumentParser(
         prog="aa-ma-render", description="Render markdown to self-contained HTML"
     )
     p.add_argument("sources", nargs="*", type=Path)
-    p.add_argument("--out", type=Path, default=None, help="default build/render, or build with --explorer")
-    p.add_argument("--explorer", action="store_true", help="the codemem graph as one clickable page")
-    p.add_argument("--repo-root", type=Path, default=Path.cwd(), help="with --explorer: the indexed repo")
+    p.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="default build/render, or build with --explorer",
+    )
+    p.add_argument(
+        "--explorer",
+        action="store_true",
+        help="the codemem graph as one clickable page",
+    )
+    p.add_argument(
+        "--repo-root",
+        type=Path,
+        default=Path.cwd(),
+        help="with --explorer: the indexed repo",
+    )
     a = p.parse_args(argv)
     if a.explorer:
         if a.sources:
@@ -120,7 +150,10 @@ def _explorer(repo_root: Path, out: Path) -> int:
         print(f"aa-ma-render: {printable(str(e))}", file=sys.stderr)
         return 2
     if stale:
-        print(f"aa-ma-render: warning: index is stale — {printable(stale)}", file=sys.stderr)
+        print(
+            f"aa-ma-render: warning: index is stale — {printable(stale)}",
+            file=sys.stderr,
+        )
     try:
         out.mkdir(parents=True, exist_ok=True)
         target = out / "explorer.html"

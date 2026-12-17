@@ -16,10 +16,11 @@ from __future__ import annotations
 import asyncio
 import logging
 from pathlib import Path
+from typing import ClassVar
 
 from textual import work
 from textual.app import App
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 
 from aa_ma.tui.model import ParseError, Task
 from aa_ma.tui.parser import TASKS_FILE_SUFFIX, discover_tasks, parse_task_dir
@@ -48,7 +49,7 @@ class AAMAApp(App):
     KanbanColumn { width: 1fr; border: solid $primary; padding: 1; }
     """
 
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         Binding("r", "reload", "Reload"),
         Binding("q", "quit", "Quit"),
     ]
@@ -66,6 +67,7 @@ class AAMAApp(App):
         self._stop_event = asyncio.Event()
 
     def on_mount(self) -> None:
+        """Show the dashboard and start the filesystem watcher when roots are set."""
         self.push_screen(DashboardScreen(self.tracker_tasks))
         if self.watch_roots_value:
             self.watch_filesystem()  # @work — fire and forget
@@ -140,5 +142,6 @@ class AAMAApp(App):
         self._swap_dashboard()
 
     async def action_quit(self) -> None:
+        """Stop the watcher and exit the app."""
         self._stop_event.set()
         self.exit()

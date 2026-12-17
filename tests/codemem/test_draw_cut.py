@@ -13,7 +13,6 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
-
 from codemem.draw.cut import MAX_EDGES, Cut, Level, cut, is_test_path, node_id
 from codemem.storage.db import connect, ensure_schema
 
@@ -268,7 +267,6 @@ def test_several_scopes_are_one_union_cut(proto) -> None:
 
 def test_cli_scope_is_repeatable(proto, tmp_path, monkeypatch, capsys) -> None:
     from codemem.cli import main
-
     from codemem.safety import stamp
 
     db = tmp_path / "p.db"

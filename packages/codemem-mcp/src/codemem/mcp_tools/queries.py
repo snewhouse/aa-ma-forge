@@ -16,8 +16,7 @@ verifies this at :class:`~tests.codemem.test_mcp_tools.TestCanonicalCTEExplainPl
 
 from __future__ import annotations
 
-
-__all__ = ["WHO_CALLS_CTE", "BLAST_RADIUS_CTE"]
+__all__ = ["BLAST_RADIUS_CTE", "WHO_CALLS_CTE"]
 
 
 # Upstream: who calls the target? Walks edges.dst → edges.src.

@@ -19,7 +19,6 @@ grammar itself lives in :mod:`aa_ma.contract_rows` (11.2), shared with ``aa_ma.i
 
 from __future__ import annotations
 
-
 from aa_ma.contract_rows import (
     MAX_EXPANSIONS,
     contract_rows,

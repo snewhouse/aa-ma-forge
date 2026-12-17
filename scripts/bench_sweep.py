@@ -107,6 +107,7 @@ def _run_harness_once(
             argv.append("--include-yek")
         r = subprocess.run(  # noqa: S603  # why: benchmark harness: argv from fixed flags, no shell
             argv,
+            check=False,
             cwd=project_root,
             capture_output=True,
             text=True,

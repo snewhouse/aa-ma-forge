@@ -526,6 +526,7 @@ def _cli(fx: Fixture, *extra: str) -> subprocess.CompletedProcess[str]:
         cwd=fx.repo,
         capture_output=True,
         text=True,
+        check=False,
     )
 
 
@@ -562,6 +563,7 @@ def test_cli_usage_is_2(fx) -> None:
         [sys.executable, "-m", "aa_ma.impact", "--milestone", "x"],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert p.returncode == 2
 
@@ -684,6 +686,7 @@ def test_cli_without_base_still_answers_grandfathered_first(tmp_path, db) -> Non
         cwd=fx.repo,
         capture_output=True,
         text=True,
+        check=False,
     )
     assert p.returncode == 5
     q = subprocess.run(
@@ -700,6 +703,7 @@ def test_cli_without_base_still_answers_grandfathered_first(tmp_path, db) -> Non
         cwd=fx.repo,
         capture_output=True,
         text=True,
+        check=False,
     )
     assert q.returncode == 2 and "--base" in q.stdout
 
@@ -742,6 +746,7 @@ def test_lettered_milestone_number_is_read(tmp_path, db) -> None:
         cwd=fx.repo,
         capture_output=True,
         text=True,
+        check=False,
     )
     assert p.returncode == 0, p.stdout + p.stderr
 
@@ -853,6 +858,7 @@ def test_a_non_executable_codemem_bin_is_3(fx, tmp_path, monkeypatch) -> None:
         capture_output=True,
         text=True,
         env={**__import__("os").environ, "CODEMEM_BIN": str(bad)},
+        check=False,
     )
     assert sh.returncode != 0  # the shell twin refuses it too
 

@@ -42,7 +42,7 @@ def split_frontmatter(text: str) -> tuple[str, dict]:
     fm_text = "\n".join(lines[body_start:i])
     fm = yaml.safe_load(fm_text)
     if not isinstance(fm, dict):
-        raise ValueError(f"Frontmatter is not a mapping; got {type(fm).__name__}")
+        raise ValueError(f"Frontmatter is not a mapping; got {type(fm).__name__}")  # noqa: TRY004  # why: callers expect ValueError for every malformed-frontmatter case
     return "\n".join(provenance), fm
 
 

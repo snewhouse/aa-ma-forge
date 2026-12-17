@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from codemem.indexer import (
     BuildStats,
     build_index,

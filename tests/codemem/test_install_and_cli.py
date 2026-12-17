@@ -11,7 +11,6 @@ from pathlib import Path
 
 import pytest
 
-
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
@@ -75,6 +74,7 @@ class TestPostCommitHook:
             env=env,
             capture_output=True,
             text=True,
+            check=False,
         )
         assert result.returncode == 0
 
@@ -89,6 +89,7 @@ class TestPostCommitHook:
             env=env,
             capture_output=True,
             text=True,
+            check=False,
         )
         assert result.returncode == 0
 
@@ -112,6 +113,7 @@ class TestInstallScriptWiring:
             capture_output=True,
             text=True,
             env={**os.environ, "HOME": str(tmp_path)},
+            check=False,
         )
         # Exit code may be non-zero (Claude-home layout checks may fail
         # in a clean tmp HOME) but the flag parser must not reject
@@ -128,6 +130,7 @@ class TestCLI:
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         out = result.stdout + result.stderr
@@ -142,6 +145,7 @@ class TestCLI:
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
+            check=False,
         )
         # argparse prints usage and returns non-zero when required
         # subcommand is missing.
@@ -187,6 +191,7 @@ class TestCLI:
             capture_output=True,
             text=True,
             env=env,
+            check=False,
         )
         assert r.returncode == 0, r.stderr
         assert db_path.exists()
@@ -197,6 +202,7 @@ class TestCLI:
             capture_output=True,
             text=True,
             env=env,
+            check=False,
         )
         assert r.returncode == 0, r.stderr
         assert "hello" not in r.stdout  # status prints counts not names
@@ -286,6 +292,7 @@ class TestCLI:
             text=True,
             env=env,
             cwd=tmp_path,
+            check=False,
         )
         assert r.returncode == 0, r.stderr
 
@@ -312,6 +319,7 @@ class TestCLI:
             text=True,
             env=env,
             cwd=tmp_path,
+            check=False,
         )
         assert r.returncode == 0, r.stderr
         assert "inserted" in r.stdout.lower()
@@ -356,6 +364,7 @@ def _cli(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         env=env,
+        check=False,
     )
 
 
@@ -569,6 +578,7 @@ class TestQueryRoundTrips:
                 capture_output=True,
                 text=True,
                 env=env,
+                check=False,
             )
 
         assert run("build", "--repo-root", str(repo)).returncode == 0

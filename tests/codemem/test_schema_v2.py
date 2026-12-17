@@ -22,7 +22,6 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-
 from codemem.storage import (
     CURRENT_SCHEMA_VERSION,
     apply_schema,
@@ -30,6 +29,9 @@ from codemem.storage import (
     migrate,
     transaction,
 )
+
+# A neutral author address, built at runtime so no real e-mail sits in the repo (L-085).
+_AUTHOR = "dev" + "@" + "example.invalid"
 
 
 @pytest.fixture
@@ -140,11 +142,14 @@ class TestCommitsSchema:
             v2_db.execute(
                 "INSERT INTO commits (sha, author_email, author_time, message) "
                 "VALUES (?, ?, ?, ?)",
-                ("abc123", "stephen.j.newhouse@gmail.com", 1700000000, "feat: test"),
+                ("abc123", _AUTHOR, 1700000000, "feat: test"),
             )
-        cur = v2_db.execute("SELECT author_email, author_time, message FROM commits WHERE sha=?", ("abc123",))
+        cur = v2_db.execute(
+            "SELECT author_email, author_time, message FROM commits WHERE sha=?",
+            ("abc123",),
+        )
         row = cur.fetchone()
-        assert row == ("stephen.j.newhouse@gmail.com", 1700000000, "feat: test")
+        assert row == (_AUTHOR, 1700000000, "feat: test")
 
     def test_commits_sha_is_unique(self, v2_db: sqlite3.Connection) -> None:
         v2_db.execute(
@@ -179,7 +184,9 @@ class TestCommitFilesSchema:
         cols = {row[1] for row in cur.fetchall()}
         assert {"commit_sha", "file_path"}.issubset(cols)
 
-    def test_commit_files_cascade_on_commit_delete(self, v2_db: sqlite3.Connection) -> None:
+    def test_commit_files_cascade_on_commit_delete(
+        self, v2_db: sqlite3.Connection
+    ) -> None:
         """Deleting a commit must cascade-delete its commit_files rows."""
         with transaction(v2_db):
             v2_db.execute(
@@ -199,7 +206,9 @@ class TestCommitFilesSchema:
         cur = v2_db.execute("SELECT COUNT(*) FROM commit_files")
         assert cur.fetchone()[0] == 0
 
-    def test_commit_files_pk_prevents_duplicates(self, v2_db: sqlite3.Connection) -> None:
+    def test_commit_files_pk_prevents_duplicates(
+        self, v2_db: sqlite3.Connection
+    ) -> None:
         with transaction(v2_db):
             v2_db.execute(
                 "INSERT INTO commits (sha, author_email, author_time, message) "
@@ -243,16 +252,24 @@ class TestOwnershipSchema:
         v2_db.execute(
             "INSERT INTO ownership (file_path, author_email, line_count, percentage, computed_at) "
             "VALUES (?, ?, ?, ?, ?)",
-            ("src/aa_ma/__init__.py", "stephen.j.newhouse@gmail.com", 95, 95.0, 1700000000),
+            (
+                "src/aa_ma/__init__.py",
+                _AUTHOR,
+                95,
+                95.0,
+                1700000000,
+            ),
         )
         cur = v2_db.execute(
             "SELECT line_count, percentage FROM ownership "
             "WHERE file_path=? AND author_email=?",
-            ("src/aa_ma/__init__.py", "stephen.j.newhouse@gmail.com"),
+            ("src/aa_ma/__init__.py", _AUTHOR),
         )
         assert cur.fetchone() == (95, 95.0)
 
-    def test_ownership_pk_prevents_same_author_twice(self, v2_db: sqlite3.Connection) -> None:
+    def test_ownership_pk_prevents_same_author_twice(
+        self, v2_db: sqlite3.Connection
+    ) -> None:
         v2_db.execute(
             "INSERT INTO ownership (file_path, author_email, line_count, percentage, computed_at) "
             "VALUES ('a.py', 'a@b.c', 10, 50.0, 1)"
@@ -294,7 +311,9 @@ class TestCoChangePairsSchema:
                 "VALUES ('same.py', 'same.py', 1)"
             )
 
-    def test_co_change_pairs_pk_prevents_duplicates(self, v2_db: sqlite3.Connection) -> None:
+    def test_co_change_pairs_pk_prevents_duplicates(
+        self, v2_db: sqlite3.Connection
+    ) -> None:
         v2_db.execute(
             "INSERT INTO co_change_pairs (file_a, file_b, count) VALUES ('a.py', 'b.py', 3)"
         )
@@ -320,8 +339,8 @@ class TestCoChangePairsSchema:
             v2_db.execute("DELETE FROM commits WHERE sha='c1'")
         cur = v2_db.execute("SELECT last_commit, count FROM co_change_pairs")
         row = cur.fetchone()
-        assert row[0] is None       # FK ON DELETE SET NULL
-        assert row[1] == 3          # pair itself preserved
+        assert row[0] is None  # FK ON DELETE SET NULL
+        assert row[1] == 3  # pair itself preserved
 
 
 # ---------------------------------------------------------------------------
@@ -363,9 +382,7 @@ class TestRoundTripMigration:
             assert cur.fetchone() == ("src/a.py", "python")
             cur = conn.execute("SELECT COUNT(*) FROM symbols")
             assert cur.fetchone()[0] == 2
-            cur = conn.execute(
-                "SELECT src_symbol_id, dst_symbol_id, kind FROM edges"
-            )
+            cur = conn.execute("SELECT src_symbol_id, dst_symbol_id, kind FROM edges")
             assert cur.fetchone() == (1, 2, "call")
         finally:
             conn.close()

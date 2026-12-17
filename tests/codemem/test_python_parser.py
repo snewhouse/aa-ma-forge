@@ -17,7 +17,6 @@ from codemem.parser.python_ast import (
     extract_python_signatures,
 )
 
-
 PKG = "packages/codemem-mcp/src/codemem"
 FILE_REL = "storage/db.py"
 
@@ -33,6 +32,7 @@ def _ids(symbols: list[Symbol]) -> list[str]:
 # ---------------------------------------------------------------------
 # Minimal shape tests (5 categories from the acceptance criteria)
 # ---------------------------------------------------------------------
+
 
 class TestTopLevelFunction:
     def test_emits_function_symbol_with_term_marker(self):
@@ -107,12 +107,7 @@ class TestNestedClass:
 
 class TestDecoratedFunction:
     def test_decorator_does_not_change_scip_id(self):
-        src = (
-            "class Bar:\n"
-            "    @staticmethod\n"
-            "    def qux():\n"
-            "        return 3\n"
-        )
+        src = "class Bar:\n    @staticmethod\n    def qux():\n        return 3\n"
         result = _parse(src)
         qux = next(s for s in result.symbols if s.name == "qux")
         # Decorators do NOT affect the ID per grammar doc
@@ -122,13 +117,7 @@ class TestDecoratedFunction:
         assert "@staticmethod" in qux.signature
 
     def test_multiple_decorators_preserved_in_signature(self):
-        src = (
-            "def wrap(f): return f\n"
-            "@wrap\n"
-            "@staticmethod\n"
-            "def bare():\n"
-            "    return 0\n"
-        )
+        src = "def wrap(f): return f\n@wrap\n@staticmethod\ndef bare():\n    return 0\n"
         # Top-level decorated function — decorators applied bottom-up
         result = _parse(src)
         bare = next(s for s in result.symbols if s.name == "bare")
@@ -141,6 +130,7 @@ class TestDecoratedFunction:
 # Additional behavior required by AC
 # ---------------------------------------------------------------------
 
+
 class TestAsyncFunction:
     def test_async_function_signature_prefix(self):
         result = _parse("async def fetch(url):\n    return url\n")
@@ -152,12 +142,7 @@ class TestAsyncFunction:
 
 class TestIntraFileCallEdges:
     def test_edge_emitted_when_caller_and_callee_in_same_file(self):
-        src = (
-            "def b():\n"
-            "    return 2\n"
-            "def a():\n"
-            "    return b()\n"
-        )
+        src = "def b():\n    return 2\ndef a():\n    return b()\n"
         result = _parse(src)
         assert len(result.edges) == 1
 
@@ -171,10 +156,7 @@ class TestIntraFileCallEdges:
 
     def test_external_call_emits_no_edge(self):
         # External symbol 'requests' is cross-file territory (Task 1.6).
-        src = (
-            "def a():\n"
-            "    return requests.get('url')\n"
-        )
+        src = "def a():\n    return requests.get('url')\n"
         result = _parse(src)
         assert result.edges == []
 
@@ -230,9 +212,16 @@ class TestSyntaxError:
 # byte-for-byte. Any change is an implicit schema migration.
 # ---------------------------------------------------------------------
 
+
 class TestGrammarFixture:
     def test_emits_exact_id_set_from_grammar_doc(self):
-        fixture = Path(__file__).parent.parent / "fixtures" / "codemem" / "symbol_ids" / "python_sample.py"
+        fixture = (
+            Path(__file__).parent.parent
+            / "fixtures"
+            / "codemem"
+            / "symbol_ids"
+            / "python_sample.py"
+        )
         src = fixture.read_text()
 
         pkg = "tests/fixtures/codemem/symbol_ids"
@@ -257,23 +246,39 @@ class TestGrammarFixture:
 # Data-class invariants
 # ---------------------------------------------------------------------
 
+
 class TestDataTypes:
     def test_public_api_surface(self):
         # Contract: these three types form the module's public surface.
         assert set(parser_mod.__all__) == {
-            "Symbol", "CallEdge", "ParseResult", "extract_python_signatures",
+            "Symbol",
+            "CallEdge",
+            "ParseResult",
+            "extract_python_signatures",
         }
         assert CallEdge.__module__ == "codemem.parser.python_ast"
 
     def test_symbol_is_hashable_and_ordered_by_fields(self):
         # Symbols should be usable in sets keyed by scip_id for dedup.
         s1 = Symbol(
-            scip_id="x", name="x", kind="function", line=1,
-            signature=None, signature_hash=None, docstring=None, parent_scip_id=None,
+            scip_id="x",
+            name="x",
+            kind="function",
+            line=1,
+            signature=None,
+            signature_hash=None,
+            docstring=None,
+            parent_scip_id=None,
         )
         s2 = Symbol(
-            scip_id="x", name="x", kind="function", line=1,
-            signature=None, signature_hash=None, docstring=None, parent_scip_id=None,
+            scip_id="x",
+            name="x",
+            kind="function",
+            line=1,
+            signature=None,
+            signature_hash=None,
+            docstring=None,
+            parent_scip_id=None,
         )
         assert s1 == s2
 

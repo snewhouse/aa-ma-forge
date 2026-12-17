@@ -14,12 +14,12 @@ import sys
 from pathlib import Path
 
 import pytest
-
-from aa_ma.analysis import stamp as aa_stamp
-from aa_ma.render.graph import _unsafe_reason
 from codemem import safety as cm_safety
 from codemem.safety import UnsafeDbPath, check_db_path
 from codemem.storage import db
+
+from aa_ma.analysis import stamp as aa_stamp
+from aa_ma.render.graph import _unsafe_reason
 
 
 def _built(d: Path) -> Path:
@@ -168,6 +168,7 @@ def _shell_dir(root: Path, env: dict[str, str]) -> str:
         text=True,
         env=env,
         cwd=root,
+        check=False,
     )
     assert r.returncode == 0, r.stderr
     return r.stdout
@@ -189,8 +190,9 @@ def _shell_dir(root: Path, env: dict[str, str]) -> str:
 def test_every_twin_resolves_the_same_index_dir(tmp_path, monkeypatch, case):
     import os
 
-    from aa_ma.render.graph import _resolve_db_path
     from codemem.paths import resolve_db_path
+
+    from aa_ma.render.graph import _resolve_db_path
 
     real = tmp_path / ("my repo" if case == "with spaces" else "repo")
     real.mkdir()

@@ -17,8 +17,8 @@ from pathlib import Path
 import pytest
 
 from aa_ma.render.graph import (
-    _resolve_db_path,
     GraphStatus,
+    _resolve_db_path,
     call_edges,
     import_edges,
     open_graph,

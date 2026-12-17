@@ -10,7 +10,10 @@ arrow-nav step selection.
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from textual.app import ComposeResult
+from textual.binding import BindingType
 from textual.containers import Horizontal
 from textual.screen import Screen
 from textual.widgets import Static, Tree
@@ -30,7 +33,7 @@ class TaskDetailScreen(Screen):
         [prov-tail]              joined provenance tail (last N lines — see parser._provenance_tail default)
     """
 
-    BINDINGS = [("escape", "app.pop_screen", "Back")]
+    BINDINGS: ClassVar[list[BindingType]] = [("escape", "app.pop_screen", "Back")]
 
     def __init__(self, task: Task, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -39,6 +42,7 @@ class TaskDetailScreen(Screen):
         self.selected_step: _ModelStep | None = None
 
     def compose(self) -> ComposeResult:
+        """Lay out the header, milestone tree, result-log preview and provenance tail."""
         yield Static(
             f"[bold]{self.detail_task.name}[/bold] "
             f"[{self.detail_task.aggregate_status.value}]",
@@ -54,9 +58,7 @@ class TaskDetailScreen(Screen):
     def _build_tree(self) -> Tree:
         tree: Tree = Tree(self.detail_task.name, id="milestone-tree")
         for ms in self.detail_task.milestones:
-            ms_node = tree.root.add(
-                f"M{ms.number}: {ms.title} [{ms.status.value}]"
-            )
+            ms_node = tree.root.add(f"M{ms.number}: {ms.title} [{ms.status.value}]")
             for step in ms.steps:
                 ms_node.add_leaf(
                     f"{step.number} {step.title} [{step.status.value}]",

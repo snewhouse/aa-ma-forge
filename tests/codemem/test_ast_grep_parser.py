@@ -13,7 +13,6 @@ import logging
 from pathlib import Path
 
 import pytest
-
 from codemem.parser import ast_grep as ag
 from codemem.parser.ast_grep import (
     SUPPORTED_LANGUAGES,
@@ -22,7 +21,6 @@ from codemem.parser.ast_grep import (
     parse_sg_output,
 )
 from codemem.parser.python_ast import ParseResult
-
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 PKG = "tests/fixtures/codemem/sample_repo"  # synthetic package root
@@ -269,7 +267,7 @@ class TestExtractWithAstGrep:
         ts_a = REPO_ROOT / PKG / "a.ts"
         ts_b = REPO_ROOT / PKG / "b.ts"
         go_a = REPO_ROOT / PKG / "main.go"
-        results, invoker = self._run(
+        _results, invoker = self._run(
             [ts_a, ts_b, go_a],
             {"typescript.yml": "", "go.yml": ""},
         )

@@ -18,7 +18,6 @@ import time
 from pathlib import Path
 
 import pytest
-
 from codemem import mcp_tools
 from codemem.incremental import check_freshness, refresh_index
 from codemem.indexer import build_index
@@ -436,6 +435,7 @@ def _cli(root: Path, db_path: Path, *args: str) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         cwd=root,
+        check=False,
     )
 
 
@@ -479,7 +479,7 @@ class TestRefreshLogHardening:
     """refresh.log sits in a repo-controllable dir (L-049: probe the hostile inputs)."""
 
     def test_symlinked_log_is_not_followed(self, repo, tmp_path):
-        root, db_path = repo
+        _root, db_path = repo
         target = tmp_path / "victim-rc"
         target.write_text("original\n")
         log = db_path.parent / "refresh.log"
@@ -491,7 +491,7 @@ class TestRefreshLogHardening:
         assert target.read_text() == "original\n"
 
     def test_one_line_per_message(self, repo):
-        root, db_path = repo
+        _root, db_path = repo
         from codemem.incremental import log_refresh
 
         log_refresh(db_path.parent, "refresh: error X: a\nforged [2026] line\r")
@@ -558,7 +558,7 @@ class TestSection66Fixes:
     """M15 §6.6 review fixes (quality + efficiency), 2026-10-14."""
 
     def test_log_refuses_a_symlinked_db_dir(self, repo, tmp_path):
-        root, db_path = repo
+        root, _db_path = repo
         from codemem.incremental import log_refresh
 
         elsewhere = tmp_path / "elsewhere"
@@ -821,6 +821,7 @@ class TestSection68Rerun:
             capture_output=True,
             text=True,
             cwd=root,
+            check=False,
         )
         assert r.returncode == 1 and "Traceback" not in r.stderr
         assert "refused" in r.stderr
@@ -884,8 +885,8 @@ class TestSection68Rerun:
     def test_replay_refuses_before_reading_a_linked_wal(
         self, repo, victim, monkeypatch
     ):
-        import codemem.journal.wal as wal
         from codemem import cli
+        from codemem.journal import wal
 
         _, db_path = repo
         (db_path.parent / "wal.jsonl").symlink_to(victim)

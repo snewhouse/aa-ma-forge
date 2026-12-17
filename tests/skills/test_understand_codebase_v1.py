@@ -43,7 +43,7 @@ def _section(text: str, heading: str) -> str:
     """From `heading` up to the next heading of the same or a higher level."""
     level = len(heading) - len(heading.lstrip("#"))
     start = text.index(heading)
-    nxt = re.compile(rf"^#{{1,{level}}} ", re.M)
+    nxt = re.compile(rf"^#{{1,{level}}} ", re.MULTILINE)
     m = nxt.search(text, start + len(heading))
     return text[start : m.start() if m else len(text)]
 
@@ -94,7 +94,7 @@ def test_agents_template_keeps_only_what_code_cannot_tell() -> None:
     fence = body[
         : body.index("\n```\n")
     ]  # the template itself holds `##` lines: no _section()
-    headings = set(re.findall(r"^## (.+?)\s*$", fence, re.M))
+    headings = set(re.findall(r"^## (.+?)\s*$", fence, re.MULTILINE))
     assert headings == AGENTS_HEADINGS
 
 
@@ -143,7 +143,9 @@ def test_without_the_cli_every_skip_is_named_in_provenance() -> None:
 
 def _step(body: str, needle: str) -> int:
     """The number of the top-level numbered step whose text holds `needle`."""
-    for m in re.finditer(r"^(\d+)\. (.*?)(?=^\d+\. |\Z)", body, re.M | re.S):
+    for m in re.finditer(
+        r"^(\d+)\. (.*?)(?=^\d+\. |\Z)", body, re.MULTILINE | re.DOTALL
+    ):
         if needle in m[2]:
             return int(m[1])
     raise AssertionError(f"no step mentions {needle!r}")
@@ -226,14 +228,21 @@ def test_grounding_names_what_exit_2_means() -> None:
 
 def test_currency_commands_are_single_quoted_and_screened() -> None:
     assert "--cmd '<c>'" in SKILL and '--cmd "<c>"' not in SKILL  # no $(...) expansion
-    rule = _section(SKILL, "## Checked output").split("- **Currency check**")[1].split("\n- **")[0]
+    rule = (
+        _section(SKILL, "## Checked output")
+        .split("- **Currency check**")[1]
+        .split("\n- **")[0]
+    )
     assert "`'`" in rule and "`$`" in rule and "backtick" in rule
     assert "runs the repo's own code" in rule
 
 
 def test_repo_paths_are_quoted_in_codemem_commands() -> None:
-    for text in (HEALTH, _section(DIMENSIONS, "## 4 — Directory map & structure"),
-                 _section(DIMENSIONS, "## 13 — Repo health snapshot")):
+    for text in (
+        HEALTH,
+        _section(DIMENSIONS, "## 4 — Directory map & structure"),
+        _section(DIMENSIONS, "## 13 — Repo health snapshot"),
+    ):
         assert "single-quote" in text
 
 
@@ -249,5 +258,9 @@ def test_team_template_numbering_is_current() -> None:
 
 
 def test_the_stamp_is_taken_before_anything_is_written() -> None:
-    rule = _section(SKILL, "## Checked output").split("- **`onboarding.json`**")[1].split("\n\n")[0]
+    rule = (
+        _section(SKILL, "## Checked output")
+        .split("- **`onboarding.json`**")[1]
+        .split("\n\n")[0]
+    )
     assert "at the start of the run" in rule

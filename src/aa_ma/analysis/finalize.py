@@ -3,7 +3,8 @@
 judged.jsonl is untrusted model output: every line is validated, every path must stay inside the
 repo, and a line that fails is refused by number without echoing it. The report is written to a
 temp dir, passed through the secret gate, re-validated, and only then renamed over
-`<sha12>[-dirty]`; a failure at any point leaves the previous report and the work dir as they were."""
+`<sha12>[-dirty]`; a failure at any point leaves the previous report and the work dir as they were.
+"""
 
 from __future__ import annotations
 
@@ -35,8 +36,8 @@ from .models import (
     MeasureDoc,
     Origin,
     Rating,
-    RefuterVerdict,
     Refutation,
+    RefuterVerdict,
     Severity,
     Summary,
     ToolStatus,
@@ -66,7 +67,7 @@ REPORT_FILES = (
 
 
 class FinalizeError(Exception):
-    pass
+    """A work dir that cannot be finalized into a trusted report."""
 
 
 def _read(work: Path, name: str) -> str:
@@ -100,8 +101,11 @@ def _load(work: Path, name: str, adapter: TypeAdapter) -> list:
 
 
 def _judged(work: Path, repo: Path) -> list[tuple[int, JudgedFinding]]:
-    """(line number, finding). A judge never decides a refutation: critical/high are written
-    pending for the refuter, everything else not_required."""
+    """Return the judged findings as (line number, finding) pairs.
+
+    A judge never decides a refutation: critical/high are written
+    pending for the refuter, everything else not_required.
+    """
     if not (work / "judged.jsonl").exists():
         return []  # Quick: no judge agents ran
     out = []
@@ -164,12 +168,15 @@ def _cap(result: DimensionResult, tools: dict[str, ToolStatus]) -> DimensionResu
 
 
 def _previous(repo: Path, root: Path) -> list[Finding]:
-    """Findings of the newest report this tool wrote, by its stamp — at the same commit, the one
+    """Return the findings of the newest report this tool wrote, or [] when there is none.
+
+    Findings of the newest report this tool wrote, by its stamp — at the same commit, the one
     about to be replaced — or [] when there is none.
 
     The reports root sits inside the target, which may itself ship a report dir: one git tracks
     is the target's, not ours, and is never read. Nothing is read through a symlink, a stamp dated
-    in the future is ignored, and an unreadable report is skipped without echoing it."""
+    in the future is ignored, and an unreadable report is skipped without echoing it.
+    """
     listed = run_git(
         repo, "ls-files", "-z", "--end-of-options", "--", str(REPORTS_ROOT)
     )
@@ -231,8 +238,11 @@ def _write(
 
 
 def _gate(tmp: Path) -> None:
-    """Secret gate; count what it redacted; render report.md from the redacted outputs; gate again;
-    re-validate every output against the models and the SARIF invariants."""
+    """Secret-gate, render and re-validate the work dir's outputs.
+
+    Secret gate; count what it redacted; render report.md from the redacted outputs; gate again;
+    re-validate every output against the models and the SARIF invariants.
+    """
     try:
         hits = secrets.scan(tmp).hits
         if hits:

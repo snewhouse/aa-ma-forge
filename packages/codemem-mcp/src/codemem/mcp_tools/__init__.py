@@ -34,10 +34,11 @@ import sqlite3
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from ..draw.plugin_surface import NodeKind, owner_of
 from ..safety import UnsafeRepo, check_git_config
@@ -52,15 +53,15 @@ logger = logging.getLogger(__name__)
 
 
 __all__ = [
+    "CO_CHANGE_MAX_COMMIT_FILES",
+    "REFRESH_CAP_S",
     "aa_ma_context",
     "blast_radius",
     "callees",
-    "CO_CHANGE_MAX_COMMIT_FILES",
     "co_changes",
     "dead_code",
     "dependency_chain",
     "diagram",
-    "REFRESH_CAP_S",
     "ensure_built",
     "ensure_fresh",
     "file_impact",
@@ -1802,7 +1803,7 @@ def _task_path_problem(task_dir: Path, *files: Path) -> str | None:
 
 def _append_snapshot_to_reference(ref_md: Path, markdown: str) -> None:
     """Append ``## aa_ma_context snapshot [<ISO>]`` + content to reference.md."""
-    ts = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    ts = datetime.now(UTC).replace(microsecond=0).isoformat()
     block = f"\n\n## aa_ma_context snapshot [{ts}]\n\n{markdown}"
     # O_NOFOLLOW: a link planted after aa_ma_context's check is still refused.
     flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)

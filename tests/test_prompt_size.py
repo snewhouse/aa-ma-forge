@@ -56,7 +56,9 @@ TOC_ALLOWLIST = frozenset(
 )
 
 PROMPT_GLOBS = ("skills/*/SKILL.md", "agents/*.md")
-TOC_HEADING_RE = re.compile(r"^#{1,3} +(table of )?contents\b", re.IGNORECASE | re.M)
+TOC_HEADING_RE = re.compile(
+    r"^#{1,3} +(table of )?contents\b", re.IGNORECASE | re.MULTILINE
+)
 ANCHOR_LINK_RE = re.compile(r"\]\(#[^)\s]+\)")
 MIN_ANCHOR_LINKS = 3  # a list of 3+ in-file anchor links counts as a TOC
 

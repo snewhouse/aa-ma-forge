@@ -24,11 +24,10 @@ from enum import Enum
 
 from ..parser.python_ast import Symbol
 
-
 __all__ = [
     "ChangeKind",
-    "SymbolChange",
     "DiffResult",
+    "SymbolChange",
     "diff_symbols",
 ]
 
@@ -37,15 +36,19 @@ DEFAULT_RENAME_THRESHOLD = 0.7
 
 
 class ChangeKind(str, Enum):
-    ADDED     = "added"
-    REMOVED   = "removed"
-    MODIFIED  = "modified"   # same (kind, name), different signature
-    RENAMED   = "renamed"    # different name, similar signature (above threshold)
+    """How one symbol differs between the old and new side of a diff."""
+
+    ADDED = "added"
+    REMOVED = "removed"
+    MODIFIED = "modified"  # same (kind, name), different signature
+    RENAMED = "renamed"  # different name, similar signature (above threshold)
     UNCHANGED = "unchanged"  # identical (kind, name, signature)
 
 
 @dataclass
 class SymbolChange:
+    """One classified change: the old and/or new symbol and, for RENAMED, its similarity score."""
+
     kind: ChangeKind
     old: Symbol | None
     new: Symbol | None
@@ -54,6 +57,8 @@ class SymbolChange:
 
 @dataclass
 class DiffResult:
+    """Output of ``diff_symbols``: emitted changes plus demoted near-rename pairs."""
+
     changes: list[SymbolChange] = field(default_factory=list)
     # Pairs (old, new, score) whose Jaccard similarity is above 0 but
     # below the rename threshold. Logged for audit; NOT emitted as
@@ -86,7 +91,7 @@ def _jaccard(a: frozenset[str], b: frozenset[str]) -> float:
     return len(a & b) / len(union)
 
 
-def diff_symbols(
+def diff_symbols(  # noqa: C901  # why: pre-existing complexity, not changed by the ruff 0.17 adoption
     old: list[Symbol],
     new: list[Symbol],
     *,
@@ -189,21 +194,21 @@ def diff_symbols(
                 result.demoted.append((old_sym, best_new, best_score))
 
         # Any old/new unpaired after phase 2 → REMOVED / ADDED
-        still_old = [s for s in remaining_old
-                     if not any(c.old is s for c in result.changes
-                                if c.kind == ChangeKind.RENAMED)]
+        still_old = [
+            s
+            for s in remaining_old
+            if not any(
+                c.old is s for c in result.changes if c.kind == ChangeKind.RENAMED
+            )
+        ]
         still_new = [s for s in remaining_new if id(s) not in used_new_ids]
     else:
         still_old = remaining_old
         still_new = remaining_new
 
     for s in still_old:
-        result.changes.append(
-            SymbolChange(kind=ChangeKind.REMOVED, old=s, new=None)
-        )
+        result.changes.append(SymbolChange(kind=ChangeKind.REMOVED, old=s, new=None))
     for s in still_new:
-        result.changes.append(
-            SymbolChange(kind=ChangeKind.ADDED, old=None, new=s)
-        )
+        result.changes.append(SymbolChange(kind=ChangeKind.ADDED, old=None, new=s))
 
     return result

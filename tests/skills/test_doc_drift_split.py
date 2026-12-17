@@ -47,7 +47,9 @@ def _headings() -> set[str]:
     for f in files:
         found |= {
             m.group(1).strip()
-            for m in re.finditer(r"^#+ (.+)$", f.read_text(encoding="utf-8"), re.M)
+            for m in re.finditer(
+                r"^#+ (.+)$", f.read_text(encoding="utf-8"), re.MULTILINE
+            )
         }
     return found
 

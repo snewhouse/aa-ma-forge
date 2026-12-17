@@ -39,7 +39,6 @@ from pathlib import Path
 from codemem.mcp_tools.sanitizers import sanitize_path_arg
 from codemem.safety import check_git_config, safe_git_env
 
-
 __all__ = ["GitMiner"]
 
 
@@ -157,10 +156,8 @@ class GitMiner:
         last_sha = self._last_cached_sha_in_head_lineage(conn, limit=limit)
         if last_sha is not None:
             range_expr = f"{last_sha}..HEAD"
-            full_refresh = False
         else:
             range_expr = None
-            full_refresh = True
 
         history = self._read_commits(range_expr=range_expr, limit=limit)
         records = history.records
@@ -191,7 +188,7 @@ class GitMiner:
                 (limit,),
             )
 
-        return len(records) if full_refresh else len(records)
+        return len(records)
 
     def _last_cached_sha_in_head_lineage(
         self,

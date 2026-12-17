@@ -33,7 +33,6 @@ from .parser.python_ast import ParseResult
 from .safety import GIT_TIMEOUT_S, SAFE_GIT, UnsafeDbPath, check_db_path
 from .storage import db
 
-
 logger = logging.getLogger(__name__)
 
 __all__ = [

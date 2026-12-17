@@ -15,7 +15,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from codemem.draw.cut import Level, node_id
 from codemem.draw.plugin_surface import NodeKind, RefClass, as_json, extract
 from codemem.draw.surface_allowlist import EXTERNAL, HOOK_TABLE

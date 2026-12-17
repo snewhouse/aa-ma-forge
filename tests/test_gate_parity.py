@@ -151,6 +151,7 @@ def test_python_gate_approval_reader_matches_the_shell(
             TITLE,
         ],
         capture_output=True,
+        check=False,
     ).returncode
     assert enforce.has_gate_approval(log, TITLE) is (rc == 0)
 

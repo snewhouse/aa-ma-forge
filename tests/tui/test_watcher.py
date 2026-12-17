@@ -188,7 +188,7 @@ def test_watch_roots_ignores_non_aama_files() -> None:
             stop.set()
             try:
                 await asyncio.wait_for(watcher_task, timeout=2.0)
-            except (asyncio.TimeoutError, asyncio.CancelledError):
+            except (TimeoutError, asyncio.CancelledError):
                 watcher_task.cancel()
 
             # No callback should have fired since AAMAFilter dropped the noise
@@ -216,7 +216,9 @@ def test_watch_roots_accepts_sync_callback() -> None:
                     stop.set()
 
             watcher_task = asyncio.create_task(
-                watch_roots([root], sync_cb, debounce=_TEST_DEBOUNCE_MS, stop_event=stop)
+                watch_roots(
+                    [root], sync_cb, debounce=_TEST_DEBOUNCE_MS, stop_event=stop
+                )
             )
             await asyncio.sleep(_WSL_INOTIFY_SETTLE_S)
 

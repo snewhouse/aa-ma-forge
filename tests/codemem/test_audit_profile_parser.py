@@ -12,6 +12,7 @@ Canonical values (from ADR-0005, mirrors Critical-Path enum pattern):
 
 Novel values are rejected — must be added via plan + ADR.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -25,7 +26,9 @@ from aa_ma.plan_parsers import (
 class TestCanonicalProfiles:
     """Each canonical value should parse and validate."""
 
-    @pytest.mark.parametrize("profile", ["full", "code-only", "docs-only", "infra", "custom"])
+    @pytest.mark.parametrize(
+        "profile", ["full", "code-only", "docs-only", "infra", "custom"]
+    )
     def test_canonical_value_is_valid(self, profile: str) -> None:
         block = f"""## Milestone 1: Test
 - Status: PENDING
@@ -38,7 +41,9 @@ class TestCanonicalProfiles:
         assert error is None
 
     def test_canonical_set_size(self) -> None:
-        assert CANONICAL_AUDIT_PROFILES == frozenset({"full", "code-only", "docs-only", "infra", "custom"})
+        assert CANONICAL_AUDIT_PROFILES == frozenset(
+            {"full", "code-only", "docs-only", "infra", "custom"}
+        )
 
 
 class TestAbsentField:
@@ -55,7 +60,7 @@ class TestAbsentField:
         assert error is None
 
     def test_empty_block(self) -> None:
-        value, is_valid, error = parse_audit_profile("")
+        value, is_valid, _error = parse_audit_profile("")
         assert value is None
         assert is_valid is True
 
@@ -71,7 +76,7 @@ class TestNonCanonicalValues:
         block = f"""## Milestone 1: Test
 - Audit-Profile: {bad_value}
 """
-        value, is_valid, error = parse_audit_profile(block)
+        _value, is_valid, error = parse_audit_profile(block)
         # value may be normalized to lower-case; the rejection happens because
         # the lower-cased form is also not in the canonical set.
         # For variants like "FULL" / "Full" — these SHOULD be rejected

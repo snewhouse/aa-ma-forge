@@ -15,11 +15,10 @@ from pathlib import Path
 
 import pytest
 import yaml
-
 from codemem.cli import main
 from codemem.draw import views
-from codemem.draw.surface_allowlist import HOOK_TABLE
 from codemem.draw.captions import CAPTIONS_PATH
+from codemem.draw.surface_allowlist import HOOK_TABLE
 from codemem.indexer import build_index
 from codemem.paths import default_db_path
 

@@ -90,7 +90,6 @@ def test_json_output_matches_golden(static_tasks: list, snapshots_dir: Path) -> 
 
 def test_json_output_reuses_parser_discover_tasks() -> None:
     """json_output module imports the SAME discover_tasks as parser (L-052)."""
-    import aa_ma.tui.json_output as json_output
-    import aa_ma.tui.parser as parser
+    from aa_ma.tui import json_output, parser
 
     assert json_output.discover_tasks is parser.discover_tasks

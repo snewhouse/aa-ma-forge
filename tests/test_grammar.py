@@ -19,9 +19,9 @@ from pathlib import Path
 import pytest
 
 from aa_ma.grammar import (
-    has_unterminated_fence,
     MILESTONE_RE,
     STEP_RE,
+    has_unterminated_fence,
     split_milestones,
     split_steps,
     strip_fenced_blocks,
@@ -30,7 +30,7 @@ from aa_ma.grammar import (
 FENCE = "```"
 
 # --- 15 positive cases -------------------------------------------------------
-# (heading, expected_number, expected_title, kind)
+# Tuple fields: heading, expected_number, expected_title, kind.
 POSITIVE_CASES: list[tuple[str, str, str, str]] = [
     # 5 milestone variants
     ("## Milestone 1: Foundation", "1", "Foundation", "milestone"),
@@ -65,11 +65,13 @@ NEGATIVE_CASES: list[tuple[str, str]] = [
     ("### Step 1.1-alpha: hyphen suffix", "bare hyphen is not a separator"),
     # §6.8 review found these three: flat regex fence-pairing emitted phantoms.
     (
-        f"{FENCE}`md\n## Milestone 9: outer\n{FENCE}\n## Milestone 8: nested\n"
-        f"{FENCE}\n## Milestone 7: outer\n{FENCE}`\n",
+        (
+            f"{FENCE}`md\n## Milestone 9: outer\n{FENCE}\n## Milestone 8: nested\n"
+            f"{FENCE}\n## Milestone 7: outer\n{FENCE}`\n"
+        ),
         "nested fences — inner ``` is content, not a close",
     ),
-    (f"~~~\n## Milestone 5: tilde fence\n~~~", "tilde fences are fences too"),
+    ("~~~\n## Milestone 5: tilde fence\n~~~", "tilde fences are fences too"),
     ("<!--\n## Milestone 9: commented out\n-->", "inside an HTML comment"),
 ]
 

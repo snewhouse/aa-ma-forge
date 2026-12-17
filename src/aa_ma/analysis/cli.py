@@ -1,6 +1,7 @@
 """aa-ma-analysis — the one seam between the skills (model judges) and this package (code measures).
 
-Exit codes: 0 ok · 1 stale / findings / invalid · 2 usage or precondition."""
+Exit codes: 0 ok · 1 stale / findings / invalid · 2 usage or precondition.
+"""
 
 from __future__ import annotations
 
@@ -8,8 +9,8 @@ import argparse
 import json
 import os
 import sys
-from typing import get_args
 from pathlib import Path
+from typing import get_args
 
 from pydantic import ValidationError
 
@@ -41,8 +42,11 @@ class _Refused(Exception):
 
 
 def _located(target: Path, repo: Path, *, report_dir: bool) -> None:
-    """target must be a report dir directly under the reports root, or .claude/onboarding/onboarding.json,
-    reached through real directories only: the path this tool writes by (stamp.safe_dir), not an alias."""
+    """Refuse a target that is not in the one place this tool writes it.
+
+    Target must be a report dir directly under the reports root, or .claude/onboarding/onboarding.json,
+    reached through real directories only: the path this tool writes by (stamp.safe_dir), not an alias.
+    """
     root = Path(os.path.abspath(repo))
     try:
         rel = Path(os.path.abspath(target)).relative_to(root)
@@ -59,9 +63,12 @@ def _located(target: Path, repo: Path, *, report_dir: bool) -> None:
 
 
 def _stamp_doc(target: Path, repo: Path) -> Path | None:
-    """The file holding the stamp, or None for an unstamped (legacy) dir. A report dir must be a
+    """Return the file holding the stamp, or None for an unstamped (legacy) dir.
+
+    A report dir must be a
     complete set of regular files — never symlinks — in its one place under the reports root,
-    because understand-codebase reads them all; a file target can only be onboarding.json."""
+    because understand-codebase reads them all; a file target can only be onboarding.json.
+    """
     if target.is_symlink():
         raise _Refused("a symlink")
     if not target.is_dir():
@@ -91,7 +98,7 @@ def _read_stamp(doc_path: Path) -> Stamp | None:
     return Stamp.model_validate_json(json.dumps(doc["stamp"]))
 
 
-def _cmd_fresh(args: argparse.Namespace) -> int:
+def _cmd_fresh(args: argparse.Namespace) -> int:  # noqa: C901  # why: pre-existing complexity, not changed by the ruff 0.17 adoption
     target, repo = Path(args.target), Path(args.repo)
     if not target.exists() and not target.is_symlink():
         _err(f"aa-ma-analysis fresh: {target}: not found")
@@ -261,8 +268,11 @@ def _cmd_ground(args: argparse.Namespace) -> int:
 
 
 def _trusted_pack(path: Path, repo: Path) -> Onboarding:
-    """onboarding.json only in its one place, reached through real dirs, and never one the repo
-    ships: a planted pack would decide which of its own deep-dives are kept unchecked."""
+    """Load onboarding.json only from its one place, never one the repo ships.
+
+    onboarding.json only in its one place, reached through real dirs, and never one the repo
+    ships: a planted pack would decide which of its own deep-dives are kept unchecked.
+    """
     _located(path, repo, report_dir=False)
     if not path.is_file():
         raise _Refused("not found")
@@ -386,6 +396,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the aa-ma-analysis CLI and return its exit code."""
     args = _parser().parse_args(argv)
     try:
         return args.func(args)

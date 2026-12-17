@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 import tiktoken
-
 from codemem.indexer import build_index
 from codemem.pagerank import (
     _fits,
@@ -20,9 +19,7 @@ from codemem.storage import db
 
 def _init_commit(root: Path) -> None:
     subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True)
-    subprocess.run(
-        ["git", "-C", str(root), "config", "user.email", "t@x"], check=True
-    )
+    subprocess.run(["git", "-C", str(root), "config", "user.email", "t@x"], check=True)
     subprocess.run(["git", "-C", str(root), "config", "user.name", "T"], check=True)
     subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
     subprocess.run(
@@ -55,6 +52,7 @@ def hub_repo(tmp_path: Path) -> tuple[Path, Path]:
 # compute_pagerank
 # ---------------------------------------------------------------------
 
+
 class TestComputePageRank:
     def test_returns_per_symbol_scores(self, hub_repo):
         _, db_path = hub_repo
@@ -62,7 +60,7 @@ class TestComputePageRank:
             ranks = compute_pagerank(conn)
         assert isinstance(ranks, dict)
         # Every symbol in the DB should be scored
-        n_symbols = conn.execute("SELECT COUNT(*) FROM symbols").fetchone()[0]  # type: ignore
+        n_symbols = conn.execute("SELECT COUNT(*) FROM symbols").fetchone()[0]  # type: ignore[index]  # why: COUNT(*) always returns one row
         # Re-open — conn was closed when with exited
         with db.connect(db_path, read_only=True) as conn:
             n_symbols = conn.execute("SELECT COUNT(*) FROM symbols").fetchone()[0]
@@ -96,6 +94,7 @@ class TestComputePageRank:
     def test_damping_default_point85(self):
         # Contract: damping=0.85 unless overridden. Sanity-check the default.
         from codemem.pagerank import DEFAULT_DAMPING
+
         assert DEFAULT_DAMPING == 0.85
 
 
@@ -103,9 +102,10 @@ class TestComputePageRank:
 # write_project_intel → PROJECT_INTEL.json
 # ---------------------------------------------------------------------
 
+
 class TestProjectIntelJson:
     def test_writes_json_file(self, hub_repo, tmp_path):
-        repo_root, db_path = hub_repo
+        _repo_root, db_path = hub_repo
         out = tmp_path / "PROJECT_INTEL.json"
         stats = write_project_intel(db_path, out, budget=1024)
         assert out.exists()
@@ -167,10 +167,7 @@ class TestProjectIntelJson:
         # In our schema classes use '#' marker; we compare function vs method.
         (tmp_path / ".gitignore").write_text(".codemem/\n")
         (tmp_path / "x.py").write_text(
-            "def a(): pass\n"
-            "\n"
-            "class C:\n"
-            "    def m(self): pass\n"
+            "def a(): pass\n\nclass C:\n    def m(self): pass\n"
         )
         _init_commit(tmp_path)
         db_path = tmp_path / ".codemem" / "index.db"
@@ -227,6 +224,7 @@ class TestProjectIntelJson:
 # ---------------------------------------------------------------------
 # Algorithm properties
 # ---------------------------------------------------------------------
+
 
 class TestAlgorithmProperties:
     def test_empty_db_returns_empty(self, tmp_path):

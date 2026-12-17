@@ -21,19 +21,18 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable, Iterator
 
 from .python_ast import CallEdge, ParseResult, Symbol
 
-
 __all__ = [
     "SUPPORTED_LANGUAGES",
+    "extract_with_ast_grep",
     "language_from_path",
     "parse_sg_output",
     "resolve_ast_grep_bin",
-    "extract_with_ast_grep",
 ]
 
 logger = logging.getLogger(__name__)

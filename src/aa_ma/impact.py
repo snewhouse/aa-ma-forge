@@ -90,7 +90,7 @@ _HEADING_PREFIX_RE = re.compile(r"^#+[ \t]+")
 _TOKEN_SPLIT_RE = re.compile(r"[\s,;()`]+")  # a review names a file as one whole token
 # reference.md `Cochange-Threshold: <n> <ratio>` (an approved override of the T7 pair)
 _THRESHOLD_RE = re.compile(
-    r"^[ \t]*(?:-[ \t]+)?Cochange-Threshold:[ \t]*(\S+)[ \t]+(\S+)[ \t]*$", re.M
+    r"^[ \t]*(?:-[ \t]+)?Cochange-Threshold:[ \t]*(\S+)[ \t]+(\S+)[ \t]*$", re.MULTILINE
 )
 # Contract `API-Break: <dotted.path> — <reason>`; the reason is required
 _API_BREAK_RE = re.compile(

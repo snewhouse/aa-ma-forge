@@ -26,11 +26,27 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from aa_ma.grammar import NUMBER_BODY, Block, field_pattern, own_text, split_milestones, split_steps
+from aa_ma.grammar import (
+    NUMBER_BODY,
+    Block,
+    field_pattern,
+    own_text,
+    split_milestones,
+    split_steps,
+)
 
 __all__ = [
-    "MAX_FINDINGS", "MAX_SPAN", "DepRef", "Kind", "advisory", "check", "dependency_fields", "main", "milestone_graph",
-    "parse_dependencies", "resolve",
+    "MAX_FINDINGS",
+    "MAX_SPAN",
+    "DepRef",
+    "Kind",
+    "advisory",
+    "check",
+    "dependency_fields",
+    "main",
+    "milestone_graph",
+    "parse_dependencies",
+    "resolve",
 ]
 
 
@@ -39,11 +55,15 @@ Kind = Literal["milestone", "step", "none", "cross-plan"]
 # ponytail: no real plan spans more than a few dozen milestones; a wider range is a typo, and
 # expanding `1-99999999` was an OOM. Beyond the cap only the endpoint is kept (and reported).
 MAX_SPAN = 100
-MAX_FINDINGS = 200  # `check` output reaches an agent's context; the rest is counted, not printed
+MAX_FINDINGS = (
+    200  # `check` output reaches an agent's context; the rest is counted, not printed
+)
 
 
 @dataclass(frozen=True)
 class DepRef:
+    """One parsed `Dependencies:` reference: its raw text, kind, number and cross-plan slug."""
+
     raw: str
     kind: Kind
     number: str | None  # "2", "2a", "1.1", "M2a.1"; milestone numbers are M-stripped
@@ -70,13 +90,17 @@ _STATUS_RE = field_pattern("Status")
 
 def parse_dependencies(value: str) -> list[DepRef]:
     """Every reference in one field value; ``[]`` means prose with no reference at all."""
-    text = _PARENS_RE.sub("", value)  # asides never name a dependency: "M2 (M1 recommended)"
+    text = _PARENS_RE.sub(
+        "", value
+    )  # asides never name a dependency: "M2 (M1 recommended)"
     if re.match(r"None\b", text.strip()):
         return [DepRef("None", "none", None, None)]
     refs: list[DepRef] = []
     for m in _REF_RE.finditer(text):
         first = m["num"] or m["bare"]
-        milestone = (m["noun"] or "").startswith("Milestone") or (not m["noun"] and "." not in first)
+        milestone = (m["noun"] or "").startswith("Milestone") or (
+            not m["noun"] and "." not in first
+        )
         kind: Kind = "cross-plan" if m["slug"] else "milestone" if milestone else "step"
         numbers = [first]
         for sep, num in _MORE_RE.findall(m["more"]):
@@ -92,7 +116,8 @@ def resolve(refs: list[DepRef], tasks_md: str) -> list[DepRef]:
     """The references that name no heading in ``tasks_md``; ``none`` and cross-plan are exempt."""
     milestones, steps = _numbers(tasks_md)
     return [
-        r for r in refs
+        r
+        for r in refs
         if (r.kind == "milestone" and r.number not in milestones)
         or (r.kind == "step" and _step(r.number, steps) is None)
     ]
@@ -110,7 +135,9 @@ def check(tasks_md: str) -> list[str]:
         refs = parse_dependencies(value)
         if not refs:
             out.append(f"UNRESOLVED_DEPENDENCY {owner}: no reference in {value!r}")
-        out += [f"UNRESOLVED_DEPENDENCY {owner}: {r.raw}" for r in resolve(refs, tasks_md)]
+        out += [
+            f"UNRESOLVED_DEPENDENCY {owner}: {r.raw}" for r in resolve(refs, tasks_md)
+        ]
     return out
 
 
@@ -140,7 +167,11 @@ def advisory(tasks_md: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m aa_ma.deps", description="Dependencies: graph, check, advisory (planning-time).")
+    """Run the planning-time Dependencies CLI (graph, check, advisory) and return its exit code."""
+    ap = argparse.ArgumentParser(
+        prog="python -m aa_ma.deps",
+        description="Dependencies: graph, check, advisory (planning-time).",
+    )
     ap.add_argument("command", choices=("graph", "check", "advisory"))
     ap.add_argument("tasks_md", type=Path)
     args = ap.parse_args(argv)
@@ -157,7 +188,9 @@ def main(argv: list[str] | None = None) -> int:
         for f in findings[:MAX_FINDINGS]:
             print(f)
         if len(findings) > MAX_FINDINGS:
-            print(f"… {len(findings) - MAX_FINDINGS} more UNRESOLVED_DEPENDENCY findings")
+            print(
+                f"… {len(findings) - MAX_FINDINGS} more UNRESOLVED_DEPENDENCY findings"
+            )
         return 1 if findings else 0
     if note := advisory(text):
         print(note)
@@ -180,14 +213,20 @@ def _fields(tasks_md: str) -> list[tuple[str, Block, str, bool]]:
         if v := _first(_DEPS_RE, own_text(m)):
             out.append((f"Milestone {m.number}", m, v, True))
         out += [
-            (f"Sub-step {s.number}", m, v, False) for s in split_steps(m.text) if (v := _first(_DEPS_RE, s.text))
+            (f"Sub-step {s.number}", m, v, False)
+            for s in split_steps(m.text)
+            if (v := _first(_DEPS_RE, s.text))
         ]
     return out
 
 
 def _edges(tasks_md: str) -> list[tuple[str, str]]:
     milestones, steps = _numbers(tasks_md)
-    owner = {s.number: b.number for b in split_milestones(tasks_md) for s in split_steps(b.text)}
+    owner = {
+        s.number: b.number
+        for b in split_milestones(tasks_md)
+        for s in split_steps(b.text)
+    }
     edges: list[tuple[str, str]] = []
     for _, m, value, milestone_level in _fields(tasks_md):
         if not milestone_level:
@@ -203,7 +242,9 @@ def _edges(tasks_md: str) -> list[tuple[str, str]]:
 
 def _numbers(tasks_md: str) -> tuple[set[str], set[str]]:
     blocks = split_milestones(tasks_md)
-    return {b.number for b in blocks}, {s.number for b in blocks for s in split_steps(b.text)}
+    return {b.number for b in blocks}, {
+        s.number for b in blocks for s in split_steps(b.text)
+    }
 
 
 def _step(number: str | None, steps: set[str]) -> str | None:

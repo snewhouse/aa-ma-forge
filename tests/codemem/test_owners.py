@@ -12,7 +12,6 @@ import time
 from pathlib import Path
 
 import pytest
-
 from codemem.storage import apply_schema, connect, migrate, transaction
 
 
@@ -284,7 +283,7 @@ class TestConcurrentRefresh:
 
     @pytest.fixture
     def slow_fake_blame(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        import codemem.mcp_tools as mcp_tools
+        from codemem import mcp_tools
         from codemem.analysis.git_mining import GitMiner
 
         sleep_s = self.BLAME_SLEEP_S
@@ -301,7 +300,7 @@ class TestConcurrentRefresh:
         monkeypatch.setattr(GitMiner, "get_blame", fake_get_blame)
         # git is faked entirely here (repo_root is a plain tmp dir), so the repo-config check
         # GitMiner runs since p1 M3 is faked too; test_git_mining covers the check itself.
-        import codemem.analysis.git_mining as git_mining
+        from codemem.analysis import git_mining
 
         monkeypatch.setattr(git_mining, "check_git_config", lambda repo: None)
         # Pin the pool size so the timing bound does not depend on the host's

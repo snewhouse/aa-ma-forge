@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from codemem.incremental import RefreshStats, refresh_index
 from codemem.indexer import build_index
 from codemem.parser import ast_grep
@@ -15,9 +14,7 @@ from codemem.storage import db
 
 def _init_commit(root: Path) -> str:
     subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True)
-    subprocess.run(
-        ["git", "-C", str(root), "config", "user.email", "t@x"], check=True
-    )
+    subprocess.run(["git", "-C", str(root), "config", "user.email", "t@x"], check=True)
     subprocess.run(["git", "-C", str(root), "config", "user.name", "T"], check=True)
     subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
     subprocess.run(
@@ -25,7 +22,9 @@ def _init_commit(root: Path) -> str:
     )
     return subprocess.run(
         ["git", "-C", str(root), "rev-parse", "HEAD"],
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout.strip()
 
 
@@ -36,7 +35,9 @@ def _commit(root: Path, msg: str = "edit") -> str:
     )
     return subprocess.run(
         ["git", "-C", str(root), "rev-parse", "HEAD"],
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout.strip()
 
 
@@ -44,12 +45,8 @@ def _commit(root: Path, msg: str = "edit") -> str:
 def base_repo(tmp_path: Path) -> tuple[Path, Path]:
     """Git repo with 2 files, initially indexed."""
     (tmp_path / ".gitignore").write_text(".codemem/\n")
-    (tmp_path / "a.py").write_text(
-        "def helper():\n    return 1\n"
-    )
-    (tmp_path / "b.py").write_text(
-        "def caller():\n    return 2\n"
-    )
+    (tmp_path / "a.py").write_text("def helper():\n    return 1\n")
+    (tmp_path / "b.py").write_text("def caller():\n    return 2\n")
     _init_commit(tmp_path)
     db_path = tmp_path / ".codemem" / "index.db"
     build_index(tmp_path, db_path, package=".")
@@ -59,6 +56,7 @@ def base_repo(tmp_path: Path) -> tuple[Path, Path]:
 # ---------------------------------------------------------------------
 # Stats & basic invariants
 # ---------------------------------------------------------------------
+
 
 class TestRefreshStatsShape:
     def test_refresh_returns_stats(self, base_repo):
@@ -79,13 +77,13 @@ class TestRefreshStatsShape:
 # Common case: content edit
 # ---------------------------------------------------------------------
 
+
 class TestContentEdit:
     def test_edit_detected_and_reflected(self, base_repo):
         root, db_path = base_repo
         # Add a new function to a.py
         (root / "a.py").write_text(
-            "def helper():\n    return 1\n"
-            "def second():\n    return 2\n"
+            "def helper():\n    return 1\ndef second():\n    return 2\n"
         )
         stats = refresh_index(root, db_path, package=".")
         assert stats.files_dirty == 1
@@ -100,9 +98,12 @@ class TestContentEdit:
         (root / "a.py").write_text("# nothing\n")
         refresh_index(root, db_path, package=".")
         with db.connect(db_path, read_only=True) as conn:
-            names = {n for (n,) in conn.execute(
-                "SELECT name FROM symbols WHERE name = 'helper'"
-            )}
+            names = {
+                n
+                for (n,) in conn.execute(
+                    "SELECT name FROM symbols WHERE name = 'helper'"
+                )
+            }
             assert names == set(), "helper should have been removed"
 
 
@@ -110,12 +111,14 @@ class TestContentEdit:
 # Git mv — symbol moved, not add+remove
 # ---------------------------------------------------------------------
 
+
 class TestGitMv:
     def test_rename_keeps_symbols_intact(self, base_repo):
         root, db_path = base_repo
         with db.connect(db_path, read_only=True) as conn:
             a_symbols_before = sorted(
-                n for (n,) in conn.execute(
+                n
+                for (n,) in conn.execute(
                     "SELECT name FROM symbols s JOIN files f ON s.file_id = f.id "
                     "WHERE f.path = 'a.py'"
                 )
@@ -124,9 +127,7 @@ class TestGitMv:
 
         # git mv a.py → moved/a.py
         (root / "moved").mkdir()
-        subprocess.run(
-            ["git", "-C", str(root), "mv", "a.py", "moved/a.py"], check=True
-        )
+        subprocess.run(["git", "-C", str(root), "mv", "a.py", "moved/a.py"], check=True)
         refresh_index(root, db_path, package=".")
 
         with db.connect(db_path, read_only=True) as conn:
@@ -148,6 +149,7 @@ class TestGitMv:
 # File deletion
 # ---------------------------------------------------------------------
 
+
 class TestFileDeletion:
     def test_deleted_file_removed_from_db(self, base_repo):
         root, db_path = base_repo
@@ -157,15 +159,19 @@ class TestFileDeletion:
             paths = {p for (p,) in conn.execute("SELECT path FROM files")}
             assert "b.py" not in paths
             # caller() symbol should be gone via CASCADE
-            names = {n for (n,) in conn.execute(
-                "SELECT name FROM symbols WHERE name = 'caller'"
-            )}
+            names = {
+                n
+                for (n,) in conn.execute(
+                    "SELECT name FROM symbols WHERE name = 'caller'"
+                )
+            }
             assert names == set()
 
 
 # ---------------------------------------------------------------------
 # Git history rewrite — fallback to full rebuild
 # ---------------------------------------------------------------------
+
 
 class TestGitHistoryRewrite:
     def test_orphaned_last_sha_triggers_full_rebuild(self, base_repo):
@@ -199,6 +205,7 @@ class TestGitHistoryRewrite:
 # last_sha bookkeeping
 # ---------------------------------------------------------------------
 
+
 class TestLastShaBookkeeping:
     def test_last_sha_written_after_refresh(self, base_repo):
         root, db_path = base_repo
@@ -207,7 +214,9 @@ class TestLastShaBookkeeping:
         assert last_sha_file.exists()
         current_head = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "HEAD"],
-            capture_output=True, text=True, check=True,
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout.strip()
         assert last_sha_file.read_text().strip() == current_head
 
@@ -215,6 +224,7 @@ class TestLastShaBookkeeping:
 # ---------------------------------------------------------------------
 # Idempotency
 # ---------------------------------------------------------------------
+
 
 class TestIdempotency:
     def test_repeat_refresh_no_change(self, base_repo):
@@ -232,22 +242,32 @@ class TestIdempotency:
 # ast-grep unavailable: "not parsed" must not overwrite indexed symbols
 # ---------------------------------------------------------------------
 
-@pytest.mark.skipif(ast_grep.resolve_ast_grep_bin() is None, reason="ast-grep binary not found")
+
+@pytest.mark.skipif(
+    ast_grep.resolve_ast_grep_bin() is None, reason="ast-grep binary not found"
+)
 class TestAstGrepUnavailable:
     def _ts_symbols(self, db_path: Path) -> tuple[set[str], str]:
         with db.connect(db_path, read_only=True) as conn:
-            names = {r[0] for r in conn.execute(
-                "SELECT s.name FROM symbols s JOIN files f ON f.id = s.file_id "
-                "WHERE f.path = 'lib.ts'"
-            )}
+            names = {
+                r[0]
+                for r in conn.execute(
+                    "SELECT s.name FROM symbols s JOIN files f ON f.id = s.file_id "
+                    "WHERE f.path = 'lib.ts'"
+                )
+            }
             (chash,) = conn.execute(
                 "SELECT content_hash FROM files WHERE path = 'lib.ts'"
             ).fetchone()
         return names, chash
 
-    def test_existing_symbols_survive_a_refresh_without_ast_grep(self, base_repo, monkeypatch):
+    def test_existing_symbols_survive_a_refresh_without_ast_grep(
+        self, base_repo, monkeypatch
+    ):
         root, db_path = base_repo
-        (root / "lib.ts").write_text("export function double(n: number) { return n * 2; }\n")
+        (root / "lib.ts").write_text(
+            "export function double(n: number) { return n * 2; }\n"
+        )
         _commit(root, "add ts")
         refresh_index(root, db_path, package=".")
         before, hash_before = self._ts_symbols(db_path)
@@ -257,18 +277,25 @@ class TestAstGrepUnavailable:
             "export function double(n: number) { return n * 2; }\n"
             "export function triple(n: number) { return n * 3; }\n"
         )
-        (root / "a.py").write_text("def helper():\n    return 1\n\ndef extra():\n    return 3\n")
+        (root / "a.py").write_text(
+            "def helper():\n    return 1\n\ndef extra():\n    return 3\n"
+        )
         _commit(root, "edit both")
         monkeypatch.setattr(ast_grep, "resolve_ast_grep_bin", lambda: None)
         refresh_index(root, db_path, package=".")
 
         after, hash_after = self._ts_symbols(db_path)
         assert after == {"double"}, "unparsed lib.ts lost its indexed symbols"
-        assert hash_after == hash_before, "unparsed lib.ts marked clean; it would never be re-parsed"
+        assert hash_after == hash_before, (
+            "unparsed lib.ts marked clean; it would never be re-parsed"
+        )
         with db.connect(db_path, read_only=True) as conn:
             py_names = {r[0] for r in conn.execute("SELECT name FROM symbols")}
         assert "extra" in py_names  # Python refresh unaffected
 
         monkeypatch.undo()
         refresh_index(root, db_path, package=".")
-        assert self._ts_symbols(db_path)[0] == {"double", "triple"}  # healed once available
+        assert self._ts_symbols(db_path)[0] == {
+            "double",
+            "triple",
+        }  # healed once available

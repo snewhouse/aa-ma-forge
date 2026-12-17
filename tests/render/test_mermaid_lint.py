@@ -32,7 +32,10 @@ def test_ok_plan_has_no_findings() -> None:
         ("plan_two_fences.md", "UNKNOWN_TYPE"),
         ("plan_bad_audit.md", "AUDIT_PROFILE_INVALID"),
         ("plan_unterminated.md", "UNTERMINATED_FENCE"),
-        ("plan_milestone_m_form.md", "WAIVER_NOT_ALLOWED"),  # `### M1:` is a MILESTONE_RE form
+        (
+            "plan_milestone_m_form.md",
+            "WAIVER_NOT_ALLOWED",
+        ),  # `### M1:` is a MILESTONE_RE form
     ],
 )
 def test_finding_codes(name: str, code: str) -> None:
@@ -61,11 +64,17 @@ def test_clean_variants(name: str) -> None:
 def test_unterminated_fence_is_unknown_not_clean() -> None:
     # L-012: a fence that swallows the rest of the file must not lint as clean.
     rep = lint_plan(FIX / "plan_unterminated.md", REPO)
-    assert rep.render_status == "UNKNOWN" and "UNTERMINATED_FENCE" in {f.code for f in rep.findings}
+    assert rep.render_status == "UNKNOWN" and "UNTERMINATED_FENCE" in {
+        f.code for f in rep.findings
+    }
 
 
 def test_stale_path_reports_line_number() -> None:
-    f = [x for x in lint_plan(FIX / "plan_stale_path.md", REPO).findings if x.code == "STALE_PATH"][0]
+    f = next(
+        x
+        for x in lint_plan(FIX / "plan_stale_path.md", REPO).findings
+        if x.code == "STALE_PATH"
+    )
     assert f.line > 0 and "src/aa_ma/nope.py" in f.message
 
 
@@ -76,16 +85,22 @@ def test_plan_h3_milestones_are_read_without_tasks() -> None:
 
 def test_tasks_override_supplies_critical_path(tmp_path: Path) -> None:
     plan = tmp_path / "foo.md"
-    plan.write_text((FIX / "plan_flow_required.md").read_text().split("### Milestone 1")[0])
+    plan.write_text(
+        (FIX / "plan_flow_required.md").read_text().split("### Milestone 1")[0]
+    )
     tasks = tmp_path / "t.md"
-    tasks.write_text("## Milestone 1: X\n- Audit-Profile: code-only\n- **Critical-Path:** data-xform\n")
-    assert "NO_FLOW_VIEW" in {f.code for f in lint_plan(plan, REPO, tasks_path=tasks).findings}
+    tasks.write_text(
+        "## Milestone 1: X\n- Audit-Profile: code-only\n- **Critical-Path:** data-xform\n"
+    )
+    assert "NO_FLOW_VIEW" in {
+        f.code for f in lint_plan(plan, REPO, tasks_path=tasks).findings
+    }
 
 
 # --- mmdc seam (2.5): UNKNOWN unless a real parse signature; never PASS without SVG (L-012) ---
-import stat  # noqa: E402
+import stat
 
-from aa_ma.render.mermaid_lint import render_check  # noqa: E402
+from aa_ma.render.mermaid_lint import render_check
 
 SRC = ["flowchart LR\n  A --> B\n"]
 
@@ -106,18 +121,23 @@ def test_degraded_binaries_are_unknown(monkeypatch, binary):
 def test_exit_1_without_parse_signature_is_unknown(monkeypatch, tmp_path):
     # Real case measured on BATS: valid diagram, rc 1, "Could not find chrome-headless-shell".
     monkeypatch.setenv(
-        "MMDC_BIN", _fake(tmp_path, 'echo "Could not find chrome-headless-shell" >&2\nexit 1\n')
+        "MMDC_BIN",
+        _fake(tmp_path, 'echo "Could not find chrome-headless-shell" >&2\nexit 1\n'),
     )
     assert render_check(SRC) == "UNKNOWN"
 
 
 def test_parse_error_signature_is_fail(monkeypatch, tmp_path):
-    monkeypatch.setenv("MMDC_BIN", _fake(tmp_path, 'echo "Parse error on line 2:" >&2\nexit 1\n'))
+    monkeypatch.setenv(
+        "MMDC_BIN", _fake(tmp_path, 'echo "Parse error on line 2:" >&2\nexit 1\n')
+    )
     assert render_check(SRC) == "FAIL"
 
 
 def test_svg_output_is_pass(monkeypatch, tmp_path):
-    monkeypatch.setenv("MMDC_BIN", _fake(tmp_path, 'printf "<svg/>" > "$4"\nexit 0\n'))  # $4 = -o path
+    monkeypatch.setenv(
+        "MMDC_BIN", _fake(tmp_path, 'printf "<svg/>" > "$4"\nexit 0\n')
+    )  # $4 = -o path
     assert render_check(SRC) == "PASS"
 
 

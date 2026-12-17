@@ -6,15 +6,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from codemem.indexer import build_index
 from codemem.resolver import build_import_map
 from codemem.storage import db
 
-
 # ---------------------------------------------------------------------
 # build_import_map — dotted-path construction
 # ---------------------------------------------------------------------
+
 
 class TestBuildImportMap:
     def test_plain_module(self):
@@ -42,14 +41,11 @@ class TestBuildImportMap:
 # 4-strategy resolution via end-to-end build_index run
 # ---------------------------------------------------------------------
 
+
 def _init_commit(root: Path) -> None:
     subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True)
-    subprocess.run(
-        ["git", "-C", str(root), "config", "user.email", "t@x"], check=True
-    )
-    subprocess.run(
-        ["git", "-C", str(root), "config", "user.name", "T"], check=True
-    )
+    subprocess.run(["git", "-C", str(root), "config", "user.email", "t@x"], check=True)
+    subprocess.run(["git", "-C", str(root), "config", "user.name", "T"], check=True)
     subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
     subprocess.run(
         ["git", "-C", str(root), "commit", "-qm", "init", "--allow-empty"], check=True
@@ -61,15 +57,9 @@ def cross_file_repo(tmp_path: Path) -> Path:
     """Two-file Python repo where a.py imports b.py and calls b.helper()."""
     (tmp_path / ".gitignore").write_text(".codemem/\n")
     (tmp_path / "a.py").write_text(
-        "from b import helper\n"
-        "\n"
-        "def caller():\n"
-        "    return helper()\n"
+        "from b import helper\n\ndef caller():\n    return helper()\n"
     )
-    (tmp_path / "b.py").write_text(
-        "def helper():\n"
-        "    return 42\n"
-    )
+    (tmp_path / "b.py").write_text("def helper():\n    return 42\n")
     _init_commit(tmp_path)
     return tmp_path
 
@@ -79,10 +69,7 @@ def unresolvable_repo(tmp_path: Path) -> Path:
     """Repo with a call to an external library — dst_unresolved should stay."""
     (tmp_path / ".gitignore").write_text(".codemem/\n")
     (tmp_path / "app.py").write_text(
-        "import requests\n"
-        "\n"
-        "def fetch():\n"
-        "    return requests.get('https://x')\n"
+        "import requests\n\ndef fetch():\n    return requests.get('https://x')\n"
     )
     _init_commit(tmp_path)
     return tmp_path
@@ -155,12 +142,9 @@ class TestCrossFileResolution:
         (tmp_path / ".gitignore").write_text(".codemem/\n")
         (tmp_path / "pkg").mkdir()
         (tmp_path / "pkg" / "a.py").write_text(
-            "from b import helper\n"
-            "def caller(): return helper()\n"
+            "from b import helper\ndef caller(): return helper()\n"
         )
-        (tmp_path / "pkg" / "b.py").write_text(
-            "def helper(): return 1\n"
-        )
+        (tmp_path / "pkg" / "b.py").write_text("def helper(): return 1\n")
         _init_commit(tmp_path)
         db_path = tmp_path / "out" / "index.db"
         build_index(tmp_path, db_path, package=".")
@@ -183,8 +167,7 @@ class TestCrossFileResolution:
             "def deep_helper(): return 9\n"
         )
         (tmp_path / "caller.py").write_text(
-            "from utils import deep_helper\n"
-            "def run(): return deep_helper()\n"
+            "from utils import deep_helper\ndef run(): return deep_helper()\n"
         )
         _init_commit(tmp_path)
         db_path = tmp_path / "out" / "index.db"
@@ -204,12 +187,15 @@ class TestCrossFileResolution:
 # Parser contract — python_ast populates imports + unresolved_edges
 # ---------------------------------------------------------------------
 
+
 class TestPythonParserExposesImports:
     def test_import_statement_captured(self):
         from codemem.parser.python_ast import extract_python_signatures
+
         pr = extract_python_signatures(
             "import os\nimport a.b\nfrom c.d import e\n",
-            package=".", file_rel="x.py",
+            package=".",
+            file_rel="x.py",
         )
         assert "os" in pr.imports
         assert "a.b" in pr.imports
@@ -217,9 +203,11 @@ class TestPythonParserExposesImports:
 
     def test_external_call_emits_unresolved_edge(self):
         from codemem.parser.python_ast import extract_python_signatures
+
         pr = extract_python_signatures(
             "def f():\n    return requests.get('x')\n",
-            package=".", file_rel="x.py",
+            package=".",
+            file_rel="x.py",
         )
         # Was 0 before Task 1.6; now we emit the unresolved candidate.
         assert pr.edges == []  # intra-file still empty
@@ -229,33 +217,51 @@ class TestPythonParserExposesImports:
     @pytest.mark.parametrize(
         ("source", "expected"),
         [
-            ("import sqlite3\ndef f(x):\n    return sqlite3.connect(x)\n", "sqlite3.connect"),
+            (
+                "import sqlite3\ndef f(x):\n    return sqlite3.connect(x)\n",
+                "sqlite3.connect",
+            ),
             ("import numpy as np\ndef f(x):\n    return np.array(x)\n", "numpy.array"),
-            ("class C:\n    def f(self, q):\n        return self.conn.execute(q)\n", "self.conn.execute"),
-            ("from os import path as p\ndef f(x):\n    return p.join(x)\n", "os.path.join"),
+            (
+                "class C:\n    def f(self, q):\n        return self.conn.execute(q)\n",
+                "self.conn.execute",
+            ),
+            (
+                "from os import path as p\ndef f(x):\n    return p.join(x)\n",
+                "os.path.join",
+            ),
         ],
     )
     def test_dotted_callee_kept(self, source, expected):
         from codemem.parser.python_ast import extract_python_signatures
+
         pr = extract_python_signatures(source, package=".", file_rel="x.py")
         names = {e.dst_unresolved for e in pr.unresolved_edges}
         assert expected in names, names
 
     def test_import_aliases_map(self):
         from codemem.parser.python_ast import extract_python_signatures
+
         pr = extract_python_signatures(
             "import numpy as np\nimport sqlite3\nimport a.b\nfrom os import path as p\n",
-            package=".", file_rel="x.py",
+            package=".",
+            file_rel="x.py",
         )
         assert pr.import_aliases == {
-            "np": "numpy", "sqlite3": "sqlite3", "a": "a", "p": "os.path",
+            "np": "numpy",
+            "sqlite3": "sqlite3",
+            "a": "a",
+            "p": "os.path",
         }
 
     def test_call_chain_through_call_not_emitted(self):
         """Receivers that are not a pure dotted chain stay ambiguous."""
         from codemem.parser.python_ast import extract_python_signatures
+
         pr = extract_python_signatures(
-            "def f():\n    return g().bar()\n", package=".", file_rel="x.py",
+            "def f():\n    return g().bar()\n",
+            package=".",
+            file_rel="x.py",
         )
         names = {e.dst_unresolved for e in pr.unresolved_edges}
         assert not any(n and "(" in n for n in names), names

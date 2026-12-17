@@ -6,7 +6,6 @@ import multiprocessing
 from pathlib import Path
 
 import pytest
-
 from codemem.journal.lock import acquire_writer_lock
 
 
@@ -168,7 +167,6 @@ def test_a_linked_lock_file_is_never_opened_through(tmp_path):
     victim = tmp_path / "victim"
     lock = tmp_path / "db.lock"
     lock.symlink_to(victim)
-    with pytest.raises(OSError):
-        with acquire_writer_lock(lock):
-            pass
+    with pytest.raises(OSError), acquire_writer_lock(lock):
+        pass
     assert not victim.exists()

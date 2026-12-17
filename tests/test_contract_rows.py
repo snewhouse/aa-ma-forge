@@ -15,9 +15,9 @@ from aa_ma import contract_rows
 from aa_ma.contract_rows import (
     ROW_VERBS,
     covers,
-    plan_created,
     milestone_contract_lines,
     milestone_contract_rows,
+    plan_created,
     row_re,
 )
 from aa_ma.render import coverage

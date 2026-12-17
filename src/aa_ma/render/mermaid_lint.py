@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from aa_ma.grammar import (
-    MILESTONE_RE,
     H2_RE,
+    MILESTONE_RE,
     scan_fences,
     split_milestones,
     strip_fenced_blocks,
@@ -51,8 +51,8 @@ KNOWN_TYPES: tuple[str, ...] = (
 CODE_AUDIT_PROFILES: frozenset[str] = frozenset({"full", "code-only", "infra"})
 PARSE_ERROR_SIGNATURES: tuple[str, ...] = ("Parse error on line", "UnknownDiagramError")
 
-_SECTION_RE = re.compile(r"^## (?:13\.?[ \t]+)?Architecture View[ \t]*$", re.M)
-_VIEW_RE = re.compile(r"^### (Component|Flow|Data/State) view[ \t]*$", re.M)
+_SECTION_RE = re.compile(r"^## (?:13\.?[ \t]+)?Architecture View[ \t]*$", re.MULTILINE)
+_VIEW_RE = re.compile(r"^### (Component|Flow|Data/State) view[ \t]*$", re.MULTILINE)
 _FENCE_LINE_RE = re.compile(
     r"^[ \t]{0,3}(`{3,}|~{3,})[ \t]*([^`\s]*)"
 )  # CommonMark opener/closer
@@ -62,8 +62,8 @@ _MAX_TOKEN = (
 # exemption survives shape punctuation: [("x (new)")]
 NEW_RE = re.compile(r"\(new\)\W*$")
 # lines a fence may open with before the diagram type: %% directives, --- front-matter
-_DIRECTIVE_RE = re.compile(r"^%%[^\n]*\n", re.M)
-_FRONT_MATTER_RE = re.compile(r"\A---[ \t]*\n.*?^---[ \t]*\n", re.M | re.S)
+_DIRECTIVE_RE = re.compile(r"^%%[^\n]*\n", re.MULTILINE)
+_FRONT_MATTER_RE = re.compile(r"\A---[ \t]*\n.*?^---[ \t]*\n", re.MULTILINE | re.DOTALL)
 # Labels scanned: the `[...]` family only (incl. shapes `[(...)]`, `[[...]]`, `[/.../]`);
 # `(...)`, `{...}` and `|edge|` labels are not path claims.
 _PATH_RE = re.compile(
@@ -652,6 +652,7 @@ def render_check(sources: Sequence[str], *, timeout_s: float = 90.0) -> str:
                     capture_output=True,
                     text=True,
                     timeout=timeout_s,
+                    check=False,
                 )
             except (OSError, subprocess.TimeoutExpired):
                 return "UNKNOWN"

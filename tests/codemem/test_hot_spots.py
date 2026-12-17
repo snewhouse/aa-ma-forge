@@ -9,7 +9,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from codemem.storage import apply_schema, connect, migrate, transaction
 
 
@@ -176,8 +175,9 @@ class TestBudgetAndEmptyCases:
 
     def test_default_window_is_90_days(self, populated_db: Path) -> None:
         """AC bullet: 'commits in last 90 days' — default must be 90."""
-        from codemem.mcp_tools import hot_spots
         import inspect
+
+        from codemem.mcp_tools import hot_spots
 
         sig = inspect.signature(hot_spots)
         assert sig.parameters["window_days"].default == 90

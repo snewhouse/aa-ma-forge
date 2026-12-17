@@ -14,7 +14,6 @@ import pytest
 # That's intentional — the failing-import is what makes Task 1.2 red.
 from aa_ma.plan_markers.parser import parse_log
 
-
 # ---------------------------------------------------------------------------
 # Well-formed markers
 # ---------------------------------------------------------------------------

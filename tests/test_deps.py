@@ -22,7 +22,14 @@ from pathlib import Path
 import pytest
 
 from aa_ma import deps
-from aa_ma.deps import DepRef, advisory, check, milestone_graph, parse_dependencies, resolve
+from aa_ma.deps import (
+    DepRef,
+    advisory,
+    check,
+    milestone_graph,
+    parse_dependencies,
+    resolve,
+)
 from aa_ma.grammar import CANONICAL_DEPENDENCY_RE, split_milestones, split_steps
 from aa_ma.render.mermaid_lint import lint_text
 
@@ -37,7 +44,9 @@ EXPECTED: dict[str, list[DepRef]] = {
     "Milestone 2a": [DepRef("Milestone 2a", "milestone", "2a", None)],
     CROSS_PLAN: [
         DepRef("Milestone 1", "milestone", "1", None),
-        DepRef("`milestone-grammar-ssot` M5", "cross-plan", "5", "milestone-grammar-ssot"),
+        DepRef(
+            "`milestone-grammar-ssot` M5", "cross-plan", "5", "milestone-grammar-ssot"
+        ),
     ],
 }
 
@@ -52,12 +61,15 @@ def _naive_strip_m(value: str) -> list[DepRef]:
 
 def _heading_numbers(text: str) -> tuple[set[str], set[str]]:
     blocks = split_milestones(text)
-    return {b.number for b in blocks}, {s.number for b in blocks for s in split_steps(b.text)}
+    return {b.number for b in blocks}, {
+        s.number for b in blocks for s in split_steps(b.text)
+    }
 
 
 # ---------------------------------------------------------------------
 # AC1 — hazard fixtures + the naive mutant
 # ---------------------------------------------------------------------
+
 
 @pytest.mark.parametrize("value", list(EXPECTED))
 def test_hazard_values_parse_exactly(value: str) -> None:
@@ -84,44 +96,79 @@ def test_the_naive_mutant_is_caught() -> None:
     wrong = [v for v in EXPECTED if _naive_strip_m(v) != EXPECTED[v]]
     assert wrong, "no hazard fixture distinguishes the naive M-stripping resolver"
     _, steps = _heading_numbers(FIXTURE)
-    assert any(r.number not in steps for v in wrong for r in _naive_strip_m(v) if r.kind == "step")
+    assert any(
+        r.number not in steps
+        for v in wrong
+        for r in _naive_strip_m(v)
+        if r.kind == "step"
+    )
 
 
 def test_unresolvable_references_are_returned() -> None:
     refs = parse_dependencies("Milestone 9, Step M9.9, Milestone 2")
-    assert [(r.kind, r.number) for r in resolve(refs, FIXTURE)] == [("milestone", "9"), ("step", "M9.9")]
+    assert [(r.kind, r.number) for r in resolve(refs, FIXTURE)] == [
+        ("milestone", "9"),
+        ("step", "M9.9"),
+    ]
 
 
 # ---------------------------------------------------------------------
 # Lenient read of every legacy form (Ticket 7)
 # ---------------------------------------------------------------------
 
-@pytest.mark.parametrize(("value", "expected"), [
-    ("None", [("none", None)]),
-    ("None (can parallelize with 1.1)", [("none", None)]),
-    ("None (pre-M4 `[ad-hoc]` housekeeping commit must land first)", [("none", None)]),
-    ("Milestone 2", [("milestone", "2")]),
-    ("Milestone M2", [("milestone", "2")]),
-    ("M2", [("milestone", "2")]),
-    ("M2a", [("milestone", "2a")]),
-    ("M2 complete, Task 1.1", [("milestone", "2"), ("step", "1.1")]),
-    ("M1.1 complete", [("step", "M1.1")]),
-    ("Milestones 1, 2, 3", [("milestone", "1"), ("milestone", "2"), ("milestone", "3")]),
-    ("Milestones 1-3", [("milestone", "1"), ("milestone", "2"), ("milestone", "3")]),
-    ("Steps 1.1–1.3", [("step", "1.1"), ("step", "1.2"), ("step", "1.3")]),
-    ("Steps 1.1, 1.2", [("step", "1.1"), ("step", "1.2")]),
-    ("Tasks 1.1.1, 1.1.2", [("step", "1.1.1"), ("step", "1.1.2")]),
-    ("Task 1.2b", [("step", "1.2b")]),
-    ("Sub-step 1.1", [("step", "1.1")]),
-    ("Milestone 2, Milestone 3", [("milestone", "2"), ("milestone", "3")]),
-    ("Milestone 2 (Milestone 1 recommended, not required)", [("milestone", "2")]),
-    ("Task 2.2.1 live verification (which surfaced the defect)", [("step", "2.2.1")]),
-    ("Step 1.1 (flag-only leg); Step 1.2 (docs leg)", [("step", "1.1"), ("step", "1.2")]),
-    ("Milestone 1; milestone-grammar-ssot M5 merged", [("milestone", "1"), ("cross-plan", "5")]),
-    ("Milestone 1, milestone-grammar-ssot Milestone 5", [("milestone", "1"), ("cross-plan", "5")]),
-    ("table: tiktoken `latest from PyPI` → `>=0.7`", []),
-])
-def test_legacy_forms_read_leniently(value: str, expected: list[tuple[str, str | None]]) -> None:
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("None", [("none", None)]),
+        ("None (can parallelize with 1.1)", [("none", None)]),
+        (
+            "None (pre-M4 `[ad-hoc]` housekeeping commit must land first)",
+            [("none", None)],
+        ),
+        ("Milestone 2", [("milestone", "2")]),
+        ("Milestone M2", [("milestone", "2")]),
+        ("M2", [("milestone", "2")]),
+        ("M2a", [("milestone", "2a")]),
+        ("M2 complete, Task 1.1", [("milestone", "2"), ("step", "1.1")]),
+        ("M1.1 complete", [("step", "M1.1")]),
+        (
+            "Milestones 1, 2, 3",
+            [("milestone", "1"), ("milestone", "2"), ("milestone", "3")],
+        ),
+        (
+            "Milestones 1-3",
+            [("milestone", "1"), ("milestone", "2"), ("milestone", "3")],
+        ),
+        ("Steps 1.1–1.3", [("step", "1.1"), ("step", "1.2"), ("step", "1.3")]),
+        ("Steps 1.1, 1.2", [("step", "1.1"), ("step", "1.2")]),
+        ("Tasks 1.1.1, 1.1.2", [("step", "1.1.1"), ("step", "1.1.2")]),
+        ("Task 1.2b", [("step", "1.2b")]),
+        ("Sub-step 1.1", [("step", "1.1")]),
+        ("Milestone 2, Milestone 3", [("milestone", "2"), ("milestone", "3")]),
+        ("Milestone 2 (Milestone 1 recommended, not required)", [("milestone", "2")]),
+        (
+            "Task 2.2.1 live verification (which surfaced the defect)",
+            [("step", "2.2.1")],
+        ),
+        (
+            "Step 1.1 (flag-only leg); Step 1.2 (docs leg)",
+            [("step", "1.1"), ("step", "1.2")],
+        ),
+        (
+            "Milestone 1; milestone-grammar-ssot M5 merged",
+            [("milestone", "1"), ("cross-plan", "5")],
+        ),
+        (
+            "Milestone 1, milestone-grammar-ssot Milestone 5",
+            [("milestone", "1"), ("cross-plan", "5")],
+        ),
+        ("table: tiktoken `latest from PyPI` → `>=0.7`", []),
+    ],
+)
+def test_legacy_forms_read_leniently(
+    value: str, expected: list[tuple[str, str | None]]
+) -> None:
     assert [(r.kind, r.number) for r in parse_dependencies(value)] == expected
 
 
@@ -129,23 +176,36 @@ def test_legacy_forms_read_leniently(value: str, expected: list[tuple[str, str |
 # AC2 / AC3 — the corpus: zero findings, identity not ratio
 # ---------------------------------------------------------------------
 
+
 def _corpus() -> list[Path]:
     pats = (".claude/dev/**/*tasks.md", "examples/**/*tasks.md")
-    return sorted({Path(p) for pat in pats for p in glob.glob(str(REPO / pat), recursive=True)})
+    return sorted(
+        {Path(p) for pat in pats for p in glob.glob(str(REPO / pat), recursive=True)}
+    )
 
 
 def test_the_corpus_has_no_unresolved_dependency() -> None:
-    findings = {str(p.relative_to(REPO)): check(p.read_text(encoding="utf-8")) for p in _corpus()}
+    findings = {
+        str(p.relative_to(REPO)): check(p.read_text(encoding="utf-8"))
+        for p in _corpus()
+    }
     assert {p: f for p, f in findings.items() if f} == {}
 
 
 def test_the_cross_plan_reference_is_exempt_not_flagged() -> None:
-    p = REPO / ".claude/dev/completed/plan-architecture-views/plan-architecture-views-tasks.md"
+    p = (
+        REPO
+        / ".claude/dev/completed/plan-architecture-views/plan-architecture-views-tasks.md"
+    )
     text = p.read_text(encoding="utf-8")
     assert "milestone-grammar-ssot M5 merged" in text
     assert check(text) == []
-    assert ("cross-plan", "5") in [(r.kind, r.number) for r in parse_dependencies(
-        "Milestone 1; milestone-grammar-ssot M5 merged (grammar.split_milestones trailing-H2 fix)")]
+    assert ("cross-plan", "5") in [
+        (r.kind, r.number)
+        for r in parse_dependencies(
+            "Milestone 1; milestone-grammar-ssot M5 merged (grammar.split_milestones trailing-H2 fix)"
+        )
+    ]
 
 
 def test_dependencies_table_prose_is_not_a_field() -> None:
@@ -153,7 +213,9 @@ def test_dependencies_table_prose_is_not_a_field() -> None:
     as_prose = "## Milestone 1: x\n- Status: PENDING\n  - Dependencies table: tiktoken `latest from PyPI`\n"
     as_field = "## Milestone 1: x\n- Status: PENDING\n- Dependencies: table: tiktoken `latest from PyPI`\n"
     assert check(as_prose) == []
-    assert check(as_field) == ["UNRESOLVED_DEPENDENCY Milestone 1: no reference in 'table: tiktoken `latest from PyPI`'"]
+    assert check(as_field) == [
+        "UNRESOLVED_DEPENDENCY Milestone 1: no reference in 'table: tiktoken `latest from PyPI`'"
+    ]
 
 
 def test_check_names_the_owner_and_the_reference() -> None:
@@ -161,11 +223,18 @@ def test_check_names_the_owner_and_the_reference() -> None:
     assert check(text) == ["UNRESOLVED_DEPENDENCY Sub-step M2a.1: Step M7.7"]
 
 
-@pytest.mark.parametrize("line", [
-    "- Dependencies: Milestone 9", "- **Dependencies:** Milestone 9", "**Dependencies**: Milestone 9",
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- Dependencies: Milestone 9",
+        "- **Dependencies:** Milestone 9",
+        "**Dependencies**: Milestone 9",
+    ],
+)
 def test_check_reads_bold_and_plain_fields(line: str) -> None:
-    assert check(f"## Milestone 1: x\n{line}\n") == ["UNRESOLVED_DEPENDENCY Milestone 1: Milestone 9"]
+    assert check(f"## Milestone 1: x\n{line}\n") == [
+        "UNRESOLVED_DEPENDENCY Milestone 1: Milestone 9"
+    ]
 
 
 def test_fields_inside_fences_are_not_read() -> None:
@@ -176,18 +245,39 @@ def test_fields_inside_fences_are_not_read() -> None:
 # Canonical write form (grammar.CANONICAL_DEPENDENCY_RE)
 # ---------------------------------------------------------------------
 
-@pytest.mark.parametrize("value", [
-    "None", "Milestone 2", "Milestone 2, Milestone 3", "Sub-step 1.1", "Milestone 2, Sub-step 1.1",
-    "Milestone 1, milestone-grammar-ssot Milestone 5",
-])
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "None",
+        "Milestone 2",
+        "Milestone 2, Milestone 3",
+        "Sub-step 1.1",
+        "Milestone 2, Sub-step 1.1",
+        "Milestone 1, milestone-grammar-ssot Milestone 5",
+    ],
+)
 def test_canonical_form_accepts(value: str) -> None:
     assert CANONICAL_DEPENDENCY_RE.match(value)
 
 
-@pytest.mark.parametrize("value", [
-    "Step 1.1", "M2", "Milestones 1, 2", "Task 1.1", "milestone 2", "Milestone 2,Milestone 3",
-    "None (later)", "Milestone 2a", "", "Milestone 2, ", "milestone-grammar-ssot M5", "grammar Milestone 5",
-])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Step 1.1",
+        "M2",
+        "Milestones 1, 2",
+        "Task 1.1",
+        "milestone 2",
+        "Milestone 2,Milestone 3",
+        "None (later)",
+        "Milestone 2a",
+        "",
+        "Milestone 2, ",
+        "milestone-grammar-ssot M5",
+        "grammar Milestone 5",
+    ],
+)
 def test_canonical_form_refuses(value: str) -> None:
     assert not CANONICAL_DEPENDENCY_RE.match(value)
 
@@ -241,12 +331,24 @@ def test_graph_in_section_13_lints_clean(capsys: pytest.CaptureFixture) -> None:
 # AC6 — the advisory (never blocking)
 # ---------------------------------------------------------------------
 
+
 def test_advisory_for_the_fixture() -> None:
-    assert advisory(FIXTURE) == "Milestone 3 is ACTIVE but Milestone 2 (Dependencies) is PENDING"
+    assert (
+        advisory(FIXTURE)
+        == "Milestone 3 is ACTIVE but Milestone 2 (Dependencies) is PENDING"
+    )
 
 
 def test_advisory_is_empty_when_dependencies_are_complete() -> None:
-    assert advisory(FIXTURE.replace("## Milestone 2: Core\n- Status: PENDING", "## Milestone 2: Core\n- Status: COMPLETE")) == ""
+    assert (
+        advisory(
+            FIXTURE.replace(
+                "## Milestone 2: Core\n- Status: PENDING",
+                "## Milestone 2: Core\n- Status: COMPLETE",
+            )
+        )
+        == ""
+    )
 
 
 def test_advisory_is_empty_without_an_active_milestone() -> None:
@@ -257,24 +359,39 @@ def test_advisory_is_empty_without_an_active_milestone() -> None:
 # python -m aa_ma.deps {graph,check,advisory}
 # ---------------------------------------------------------------------
 
+
 def _run(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([sys.executable, "-m", "aa_ma.deps", *args], capture_output=True, text=True, cwd=REPO)
+    return subprocess.run(
+        [sys.executable, "-m", "aa_ma.deps", *args],
+        capture_output=True,
+        text=True,
+        cwd=REPO,
+        check=False,
+    )
 
 
 def test_cli_check_exits_1_on_findings(tmp_path: Path) -> None:
     bad = tmp_path / "t-tasks.md"
     bad.write_text("## Milestone 1: x\n- Dependencies: Milestone 9\n")
     r = _run("check", str(bad))
-    assert (r.returncode, r.stdout) == (1, "UNRESOLVED_DEPENDENCY Milestone 1: Milestone 9\n")
+    assert (r.returncode, r.stdout) == (
+        1,
+        "UNRESOLVED_DEPENDENCY Milestone 1: Milestone 9\n",
+    )
     assert _run("check", "tests/fixtures/deps-hazards.md").returncode == 0
 
 
 def test_cli_advisory_always_exits_0() -> None:
     r = _run("advisory", "tests/fixtures/deps-hazards.md")
-    assert (r.returncode, r.stdout) == (0, "Milestone 3 is ACTIVE but Milestone 2 (Dependencies) is PENDING\n")
+    assert (r.returncode, r.stdout) == (
+        0,
+        "Milestone 3 is ACTIVE but Milestone 2 (Dependencies) is PENDING\n",
+    )
 
 
-@pytest.mark.parametrize("args", [(), ("graph",), ("nope", "x"), ("graph", "/no/such/tasks.md")])
+@pytest.mark.parametrize(
+    "args", [(), ("graph",), ("nope", "x"), ("graph", "/no/such/tasks.md")]
+)
 def test_cli_usage_errors_exit_2(args: tuple[str, ...]) -> None:
     assert _run(*args).returncode == 2
 
@@ -283,18 +400,21 @@ def test_cli_usage_errors_exit_2(args: tuple[str, ...]) -> None:
 # §6.8 M7 review fixes (Ste: CRITICAL accepted, "Fix all now")
 # ---------------------------------------------------------------------
 
-import time  # noqa: E402
+import time
 
-from aa_ma import grammar  # noqa: E402
+from aa_ma import grammar
 
 _PAD = 50_000
 
 
-@pytest.mark.parametrize("line", [
-    " " * _PAD + "x",
-    "- Dependencies: x" + " " * _PAD + "y",
-    "- Status: ACTIVE" + " " * _PAD,
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        " " * _PAD + "x",
+        "- Dependencies: x" + " " * _PAD + "y",
+        "- Status: ACTIVE" + " " * _PAD,
+    ],
+)
 def test_field_reads_are_linear_on_padded_lines(line: str) -> None:
     """security-auditor: `[ \\t]*-?[ \\t]*` + lazy value was quadratic (14 s at 50k)."""
     text = f"## Milestone 1: x\n{line}\n## Milestone 2: y\n- Status: ACTIVE\n- Dependencies: Milestone 1\n"
@@ -315,7 +435,10 @@ def test_a_huge_range_is_not_expanded() -> None:
 
 
 def test_a_range_within_the_cap_still_expands() -> None:
-    assert len(parse_dependencies(f"Milestones 1-{deps.MAX_SPAN + 1}")) == deps.MAX_SPAN + 1
+    assert (
+        len(parse_dependencies(f"Milestones 1-{deps.MAX_SPAN + 1}"))
+        == deps.MAX_SPAN + 1
+    )
 
 
 def test_cli_check_caps_its_output(tmp_path: Path) -> None:
@@ -328,15 +451,26 @@ def test_cli_check_caps_its_output(tmp_path: Path) -> None:
     assert lines[-1] == "… 7 more UNRESOLVED_DEPENDENCY findings"
 
 
-@pytest.mark.parametrize(("value", "expected"), [
-    ("see docs/M2.md", []),
-    ("Milestone 2, and 3", [("milestone", "2"), ("milestone", "3")]),
-])
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("see docs/M2.md", []),
+        ("Milestone 2, and 3", [("milestone", "2"), ("milestone", "3")]),
+    ],
+)
 def test_parser_edge_shapes(value: str, expected: list[tuple[str, str]]) -> None:
     assert [(r.kind, r.number) for r in parse_dependencies(value)] == expected
 
 
-@pytest.mark.parametrize("line", ["- Status: ACTIVE", "  -  **Status:** ACTIVE  ", "**Status**: ACTIVE\r", "-Status: ACTIVE"])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- Status: ACTIVE",
+        "  -  **Status:** ACTIVE  ",
+        "**Status**: ACTIVE\r",
+        "-Status: ACTIVE",
+    ],
+)
 def test_shared_field_pattern_reads_every_bullet_and_bold_form(line: str) -> None:
     m = grammar.field_pattern("Status").search(line)
     assert m and m.group(1) == "ACTIVE"
@@ -358,4 +492,6 @@ def test_own_text_is_one_helper_for_gate_and_deps() -> None:
 
 
 def test_graph_labels_escape_angle_brackets() -> None:
-    assert '  M1("Milestone 1: a #lt;b#gt; c")\n' in milestone_graph("## Milestone 1: a <b> c\n")
+    assert '  M1("Milestone 1: a #lt;b#gt; c")\n' in milestone_graph(
+        "## Milestone 1: a <b> c\n"
+    )

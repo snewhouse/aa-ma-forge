@@ -23,8 +23,18 @@ import yaml
 from .cut import Level, collapse, is_test_path
 
 __all__ = [
-    "CATEGORIES", "DENSE_BAND", "LANGS", "SINKS_PATH", "TIERS",
-    "Catalogue", "IoEdge", "Sink", "band_line", "choose_level", "classify", "io_edges",
+    "CATEGORIES",
+    "DENSE_BAND",
+    "LANGS",
+    "SINKS_PATH",
+    "TIERS",
+    "Catalogue",
+    "IoEdge",
+    "Sink",
+    "band_line",
+    "choose_level",
+    "classify",
+    "io_edges",
     "load_catalogue",
 ]
 
@@ -38,6 +48,8 @@ _ROW_KEYS = {"lang", "category", "symbol", "tier", "source"}
 
 @dataclass(frozen=True)
 class Sink:
+    """One validated ``sinks.yaml`` row: a catalogued I/O call for a language."""
+
     lang: str
     category: str
     symbol: str
@@ -47,6 +59,8 @@ class Sink:
 
 @dataclass(frozen=True)
 class Catalogue:
+    """The parsed sink catalogue with lookup maps for qualified and bare callees."""
+
     sinks: tuple[Sink, ...]
     qualified: dict[tuple[str, str], str]  # (lang, callee) -> category
     bare: dict[tuple[str, str], str]  # (lang, method name) -> category
@@ -54,6 +68,8 @@ class Catalogue:
 
 @dataclass(frozen=True, order=True)
 class IoEdge:
+    """One I/O arrow: a source file or folder calling into a sink category."""
+
     src: str  # file path, or L1 folder after collapse
     lang: str
     category: str
@@ -61,11 +77,11 @@ class IoEdge:
     calls: int  # distinct (file, callee) pairs behind the arrow
 
 
-def load_catalogue(path: Path = SINKS_PATH) -> Catalogue:
+def load_catalogue(path: Path = SINKS_PATH) -> Catalogue:  # noqa: C901  # why: pre-existing complexity, not changed by the ruff 0.17 adoption
     """Parse and validate ``sinks.yaml``; any malformation raises ``ValueError`` naming the row."""
     rows = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(rows, list):
-        raise ValueError(f"{path}: must be a list of rows")
+        raise ValueError(f"{path}: must be a list of rows")  # noqa: TRY004  # why: the documented contract is ValueError for any malformed catalogue
     sinks: list[Sink] = []
     seen: set[tuple[str, str]] = set()
     for i, row in enumerate(rows):
@@ -76,23 +92,33 @@ def load_catalogue(path: Path = SINKS_PATH) -> Catalogue:
                 f"{where}: keys must be {sorted(_ROW_KEYS)}; "
                 f"missing {sorted(_ROW_KEYS - keys)}, unexpected {sorted(keys - _ROW_KEYS)}"
             )
-        langs, symbols = _strs(row["lang"], where, "lang"), _strs(row["symbol"], where, "symbol")
+        langs, symbols = (
+            _strs(row["lang"], where, "lang"),
+            _strs(row["symbol"], where, "symbol"),
+        )
         for field, value, allowed in (
-            ("category", row["category"], CATEGORIES), ("tier", row["tier"], TIERS),
+            ("category", row["category"], CATEGORIES),
+            ("tier", row["tier"], TIERS),
         ):
             if value not in allowed:
                 raise ValueError(f"{where}: {field} {value!r} not in {allowed}")
         if bad := [lang for lang in langs if lang not in LANGS]:
             raise ValueError(f"{where}: lang {bad} not in {LANGS}")
-        if not isinstance(row["source"], str) or not row["source"].startswith("https://"):
+        if not isinstance(row["source"], str) or not row["source"].startswith(
+            "https://"
+        ):
             raise ValueError(f"{where}: source must be an https:// URL")
         for lang in langs:
             for symbol in symbols:
                 if (lang, symbol) in seen:
                     raise ValueError(f"{where}: duplicate symbol {symbol!r} for {lang}")
                 seen.add((lang, symbol))
-                sinks.append(Sink(lang, row["category"], symbol, row["tier"], row["source"]))
-    by_tier = {t: {(s.lang, s.symbol): s.category for s in sinks if s.tier == t} for t in TIERS}
+                sinks.append(
+                    Sink(lang, row["category"], symbol, row["tier"], row["source"])
+                )
+    by_tier = {
+        t: {(s.lang, s.symbol): s.category for s in sinks if s.tier == t} for t in TIERS
+    }
     return Catalogue(tuple(sinks), by_tier["qualified"], by_tier["bare"])
 
 
@@ -101,7 +127,9 @@ def _strs(value: object, where: str, field: str) -> list[str]:
     items = value if isinstance(value, list) else [value]
     strs = [v for v in items if isinstance(v, str) and v]
     if not items or len(strs) != len(items):
-        raise ValueError(f"{where}: {field} must be a non-empty string or list of strings, got {value!r}")
+        raise ValueError(
+            f"{where}: {field} must be a non-empty string or list of strings, got {value!r}"
+        )
     return strs
 
 
@@ -115,7 +143,9 @@ def classify(lang: str, callee: str, cat: Catalogue) -> tuple[str, str] | None:
     return None
 
 
-def io_edges(conn: sqlite3.Connection, cat: Catalogue, *, include_tests: bool = False) -> list[IoEdge]:
+def io_edges(
+    conn: sqlite3.Connection, cat: Catalogue, *, include_tests: bool = False
+) -> list[IoEdge]:
     """File-level I/O edges, sorted. A qualified call anywhere in the file makes the arrow qualified."""
     rows = conn.execute(
         """
@@ -133,7 +163,9 @@ def io_edges(conn: sqlite3.Connection, cat: Catalogue, *, include_tests: bool = 
         if (hit := classify(lang, callee, cat)) is None:
             continue
         category, tier = hit
-        merged[(path, lang, category)] = _merge(merged.get((path, lang, category)), tier, 1)
+        merged[(path, lang, category)] = _merge(
+            merged.get((path, lang, category)), tier, 1
+        )
     return sorted(IoEdge(*k, tier, n) for k, (tier, n) in merged.items())
 
 
@@ -143,7 +175,9 @@ def _merge(old: tuple[str, int] | None, tier: str, n: int) -> tuple[str, int]:
     return ("qualified" if "qualified" in (old[0], tier) else "bare"), old[1] + n
 
 
-def choose_level(edges: list[IoEdge], threshold: int = DENSE_BAND) -> tuple[Level, list[IoEdge]]:
+def choose_level(
+    edges: list[IoEdge], threshold: int = DENSE_BAND
+) -> tuple[Level, list[IoEdge]]:
     """File level (L2) when ``edges`` fit ``threshold``, else collapsed to L1 folders."""
     if len(edges) <= threshold:
         return Level.L2, edges
@@ -165,13 +199,16 @@ def band_line(repo: str, sha: str, edges: int, threshold: int = DENSE_BAND) -> s
 def main(argv: list[str]) -> int:
     """``python -m codemem.draw.io_sinks band <index.db> <repo-name> <sha>`` (scripts/measure_io_band.sh)."""
     if len(argv) != 4 or argv[0] != "band":
-        print("usage: python -m codemem.draw.io_sinks band <index.db> <repo-name> <sha>", file=sys.stderr)
+        print(  # noqa: T201  # why: CLI entry point; usage goes to stderr
+            "usage: python -m codemem.draw.io_sinks band <index.db> <repo-name> <sha>",
+            file=sys.stderr,
+        )
         return 2
     from ..storage.db import connect
 
     conn = connect(Path(argv[1]), read_only=True)
     try:
-        print(band_line(argv[2], argv[3], len(io_edges(conn, load_catalogue()))))
+        print(band_line(argv[2], argv[3], len(io_edges(conn, load_catalogue()))))  # noqa: T201  # why: CLI entry point; the band line is its stdout report
     finally:
         conn.close()
     return 0

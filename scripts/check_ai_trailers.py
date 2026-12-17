@@ -32,7 +32,7 @@ ZERO_SHA = "0" * 40
 
 def _git(*args: str) -> subprocess.CompletedProcess[str]:
     # why: S603/S607 — fixed argv, git from PATH as in CI; revisions follow --end-of-options
-    return subprocess.run(["git", *args], capture_output=True, text=True)  # noqa: S603, S607
+    return subprocess.run(["git", *args], check=False, capture_output=True, text=True)  # noqa: S603, S607
 
 
 def _push_range(before: str, sha: str) -> str | None:

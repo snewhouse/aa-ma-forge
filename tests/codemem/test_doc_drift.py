@@ -17,7 +17,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SCRIPT = REPO_ROOT / "scripts" / "check_codemem_doc_drift.py"
 
@@ -30,6 +29,7 @@ def _hermetic_git_env(tmp_path: Path) -> dict[str, str]:
     custom ``core.hooksPath``, etc.) cannot leak into test runs.
     """
     import os as _os
+
     return {
         **_os.environ,
         "HOME": str(tmp_path),
@@ -51,7 +51,9 @@ def _run_script(repo_path: Path) -> tuple[int, list[dict]]:
     return r.returncode, findings
 
 
-def _bootstrap_codemem_shaped_repo(tmp_path: Path, *, version: str = "0.1.0.dev0") -> Path:
+def _bootstrap_codemem_shaped_repo(
+    tmp_path: Path, *, version: str = "0.1.0.dev0"
+) -> Path:
     """Create a minimal codemem-shaped file tree inside ``tmp_path``.
 
     Ships just enough of the structure for the script to find:
@@ -76,25 +78,34 @@ def _bootstrap_codemem_shaped_repo(tmp_path: Path, *, version: str = "0.1.0.dev0
     # Minimal git repo so Tier 2's `git describe` works.
     env = _hermetic_git_env(tmp_path)
     subprocess.run(
-        ["git", "init", "-q", "-b", "main", str(tmp_path)], check=True, env=env,
+        ["git", "init", "-q", "-b", "main", str(tmp_path)],
+        check=True,
+        env=env,
     )
     subprocess.run(
         ["git", "-C", str(tmp_path), "config", "user.email", "t@x"],
-        check=True, env=env,
+        check=True,
+        env=env,
     )
     subprocess.run(
         ["git", "-C", str(tmp_path), "config", "user.name", "T"],
-        check=True, env=env,
+        check=True,
+        env=env,
     )
     subprocess.run(
-        ["git", "-C", str(tmp_path), "add", "-A"], check=True, env=env,
+        ["git", "-C", str(tmp_path), "add", "-A"],
+        check=True,
+        env=env,
     )
     subprocess.run(
         ["git", "-C", str(tmp_path), "commit", "-qm", "chore: initial"],
-        check=True, env=env,
+        check=True,
+        env=env,
     )
     subprocess.run(
-        ["git", "-C", str(tmp_path), "tag", "v0.0.1"], check=True, env=env,
+        ["git", "-C", str(tmp_path), "tag", "v0.0.1"],
+        check=True,
+        env=env,
     )
     return tmp_path
 
@@ -102,6 +113,7 @@ def _bootstrap_codemem_shaped_repo(tmp_path: Path, *, version: str = "0.1.0.dev0
 # ---------------------------------------------------------------------
 # Tier 1 — version string drift
 # ---------------------------------------------------------------------
+
 
 class TestTier1VersionDrift:
     def test_clean_state_no_findings(self, tmp_path):
@@ -113,10 +125,7 @@ class TestTier1VersionDrift:
     def test_mismatched_version_in_codemem_readme_fires(self, tmp_path):
         _bootstrap_codemem_shaped_repo(tmp_path, version="0.2.0")
         readme = tmp_path / "claude-code" / "codemem" / "README.md"
-        readme.write_text(
-            readme.read_text()
-            + "\n\nCurrent codemem version: 0.1.5.\n"
-        )
+        readme.write_text(readme.read_text() + "\n\nCurrent codemem version: 0.1.5.\n")
         code, findings = _run_script(tmp_path)
         assert code == 1, findings
         assert len(findings) == 1
@@ -173,6 +182,7 @@ class TestTier1VersionDrift:
 # Tier 2 — CHANGELOG completeness
 # ---------------------------------------------------------------------
 
+
 class TestTier2ChangelogCompleteness:
     def test_feat_commit_touching_codemem_without_unreleased_fires(self, tmp_path):
         _bootstrap_codemem_shaped_repo(tmp_path)
@@ -182,38 +192,42 @@ class TestTier2ChangelogCompleteness:
         new_file.write_text("def x(): return 1\n")
         env = _hermetic_git_env(tmp_path)
         subprocess.run(
-            ["git", "-C", str(tmp_path), "add", "-A"], check=True, env=env,
+            ["git", "-C", str(tmp_path), "add", "-A"],
+            check=True,
+            env=env,
         )
         subprocess.run(
             ["git", "-C", str(tmp_path), "commit", "-qm", "feat(codemem): add x"],
-            check=True, env=env,
+            check=True,
+            env=env,
         )
         code, findings = _run_script(tmp_path)
         assert code == 1, findings
         assert any(
-            "Tier 2" in f["tier"] and "CHANGELOG" in f["tier"]
-            for f in findings
+            "Tier 2" in f["tier"] and "CHANGELOG" in f["tier"] for f in findings
         ), findings
 
     def test_feat_commit_with_unreleased_section_does_not_fire(self, tmp_path):
         _bootstrap_codemem_shaped_repo(tmp_path)
         changelog = tmp_path / "CHANGELOG.md"
         changelog.write_text(
-            changelog.read_text()
-            + "\n\n## [Unreleased]\n\n- codemem: add x\n"
+            changelog.read_text() + "\n\n## [Unreleased]\n\n- codemem: add x\n"
         )
         new_file = tmp_path / "packages" / "codemem-mcp" / "src" / "codemem" / "x.py"
         new_file.parent.mkdir(parents=True)
         new_file.write_text("def x(): return 1\n")
         env = _hermetic_git_env(tmp_path)
         subprocess.run(
-            ["git", "-C", str(tmp_path), "add", "-A"], check=True, env=env,
+            ["git", "-C", str(tmp_path), "add", "-A"],
+            check=True,
+            env=env,
         )
         subprocess.run(
             ["git", "-C", str(tmp_path), "commit", "-qm", "feat(codemem): add x"],
-            check=True, env=env,
+            check=True,
+            env=env,
         )
-        code, findings = _run_script(tmp_path)
+        _code, findings = _run_script(tmp_path)
         # Tier 2 should NOT fire; other tiers may be silent too.
         tier_2 = [f for f in findings if "Tier 2" in f["tier"]]
         assert tier_2 == [], f"Tier 2 should be silent when Unreleased exists: {tier_2}"
@@ -227,11 +241,14 @@ class TestTier2ChangelogCompleteness:
         (tmp_path / "unrelated" / "note.md").write_text("unrelated\n")
         env = _hermetic_git_env(tmp_path)
         subprocess.run(
-            ["git", "-C", str(tmp_path), "add", "-A"], check=True, env=env,
+            ["git", "-C", str(tmp_path), "add", "-A"],
+            check=True,
+            env=env,
         )
         subprocess.run(
             ["git", "-C", str(tmp_path), "commit", "-qm", "feat(unrelated): add note"],
-            check=True, env=env,
+            check=True,
+            env=env,
         )
         _code, findings = _run_script(tmp_path)
         tier_2 = [f for f in findings if "Tier 2" in f["tier"]]
@@ -241,6 +258,7 @@ class TestTier2ChangelogCompleteness:
 # ---------------------------------------------------------------------
 # Historical-doc exclusion
 # ---------------------------------------------------------------------
+
 
 class TestHistoricalDocExclusion:
     def test_design_scratchpad_excluded_from_tier_1(self, tmp_path):
@@ -261,6 +279,7 @@ class TestHistoricalDocExclusion:
 # Live repo smoke (optional — proves the script is wired to the real tree)
 # ---------------------------------------------------------------------
 
+
 class TestLiveRepoSmoke:
     def test_live_repo_is_clean(self):
         """The aa-ma-forge repo itself must not carry codemem doc-drift at
@@ -268,10 +287,7 @@ class TestLiveRepoSmoke:
         docs — run the script locally and fix.
         """
         code, findings = _run_script(REPO_ROOT)
-        assert code == 0, (
-            "codemem doc-drift in live repo:\n"
-            + "\n".join(
-                f"  [{f['severity']}] {f['tier']} — {f['file']}:{f['line']} — {f['message']}"
-                for f in findings
-            )
+        assert code == 0, "codemem doc-drift in live repo:\n" + "\n".join(
+            f"  [{f['severity']}] {f['tier']} — {f['file']}:{f['line']} — {f['message']}"
+            for f in findings
         )

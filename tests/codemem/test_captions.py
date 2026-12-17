@@ -12,8 +12,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from aa_ma.render.mermaid_lint import render_check
-
 from codemem.draw.captions import (
     CAPTIONS_PATH,
     MAX_SIDECAR_BYTES,
@@ -28,6 +26,8 @@ from codemem.draw.captions import (
 from codemem.draw.cut import Level, from_edges, node_id
 from codemem.draw.mermaid import START_STYLE, to_mermaid
 
+from aa_ma.render.mermaid_lint import render_check
+
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -39,8 +39,9 @@ def _sidecar(root: Path, data) -> Path:
 
 
 # ---------------------------------------------------------------------
-# load()
+# Tests for load().
 # ---------------------------------------------------------------------
+
 
 def test_absent_sidecar_means_no_captions(tmp_path: Path) -> None:
     assert load(tmp_path) == {}
@@ -52,7 +53,9 @@ def test_load_returns_the_flat_mapping(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("bad", ["{not json", "[]", '{"src/": 3}', '{"@start": ["x"]}'])
-def test_malformed_sidecar_is_an_error_naming_the_file(tmp_path: Path, bad: str) -> None:
+def test_malformed_sidecar_is_an_error_naming_the_file(
+    tmp_path: Path, bad: str
+) -> None:
     with pytest.raises(ValueError, match="architecture.captions.json"):
         load(_sidecar(tmp_path, bad))
 
@@ -76,7 +79,9 @@ def test_existing_file_and_directory_keys_report_nothing() -> None:
 
 def test_deleted_path_is_orphan_caption() -> None:
     assert orphans({"src/gone.py": "x"}, KNOWN, set()) == [
-        CaptionFinding(path="src/gone.py", code="ORPHAN_CAPTION", reason="path not in the repo")
+        CaptionFinding(
+            path="src/gone.py", code="ORPHAN_CAPTION", reason="path not in the repo"
+        )
     ]
 
 
@@ -99,9 +104,15 @@ def test_orphans_never_deletes_prose() -> None:
 def test_the_authored_sidecar_has_no_orphans() -> None:
     """``planned_paths`` is empty: a caption for a not-yet-created file turns this red
     until the file lands — author captions for planned paths only once they exist."""
-    tracked = set(subprocess.run(
-        ["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True,
-    ).stdout.split())
+    tracked = set(
+        subprocess.run(
+            ["git", "ls-files"],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+    )
     caps = load(REPO)
     assert "@start" in caps
     assert orphans(caps, tracked, set()) == []
@@ -111,14 +122,22 @@ def test_the_authored_sidecar_has_no_orphans() -> None:
 # for_cut() — AC2: path keying gives per-level captions for free
 # ---------------------------------------------------------------------
 
-CAPS = {"@start": "src/pkg/b.py", "src/": "Source.", "src/pkg/": "Package.", "src/pkg/b.py": "Start."}
+CAPS = {
+    "@start": "src/pkg/b.py",
+    "src/": "Source.",
+    "src/pkg/": "Package.",
+    "src/pkg/b.py": "Start.",
+}
 
 
 def test_directory_caption_appears_at_collapsed_levels() -> None:
     l0 = from_edges({("src", "lib", "import")}, Level.L0)
     l1 = from_edges({("src/pkg", "lib/x", "import")}, Level.L1)
     assert for_cut(l0, CAPS) == {"src/": "Source."}
-    assert for_cut(l1, CAPS) == {"src/": "Source.", "src/pkg/": "Package."}  # src/ contains src/pkg
+    assert for_cut(l1, CAPS) == {
+        "src/": "Source.",
+        "src/pkg/": "Package.",
+    }  # src/ contains src/pkg
 
 
 def test_file_caption_appears_at_file_and_symbol_levels() -> None:
@@ -131,6 +150,7 @@ def test_file_caption_appears_at_file_and_symbol_levels() -> None:
 # ---------------------------------------------------------------------
 # @start in the emitted mermaid — AC1
 # ---------------------------------------------------------------------
+
 
 def test_start_is_a_classdef_highlighted_node() -> None:
     c = from_edges({("src/pkg/b.py", "src/a.py", "call")}, Level.L2)
@@ -145,18 +165,27 @@ def test_start_is_a_classdef_highlighted_node() -> None:
 
 def test_start_highlights_its_containing_node_at_collapsed_levels() -> None:
     c = from_edges({("src", "lib", "import")}, Level.L0)
-    assert f"  class {node_id('src', Level.L0)} start" in to_mermaid(c, captions=CAPS).splitlines()
+    assert (
+        f"  class {node_id('src', Level.L0)} start"
+        in to_mermaid(c, captions=CAPS).splitlines()
+    )
 
 
 def test_no_captions_leaves_the_emitter_output_unchanged() -> None:
     c = from_edges({("src/pkg/b.py", "src/a.py", "call")}, Level.L2)
-    assert to_mermaid(c) == to_mermaid(c, captions=None) == to_mermaid(c, captions={"src/a.py": "x"})
+    assert (
+        to_mermaid(c)
+        == to_mermaid(c, captions=None)
+        == to_mermaid(c, captions={"src/a.py": "x"})
+    )
     assert "classDef" not in to_mermaid(c)
 
 
 def test_a_caption_only_edit_is_not_diagram_drift() -> None:
     c = from_edges({("src/pkg/b.py", "src/a.py", "call")}, Level.L2)
-    assert to_mermaid(c, captions=CAPS) == to_mermaid(c, captions={**CAPS, "src/pkg/b.py": "Reworded."})
+    assert to_mermaid(c, captions=CAPS) == to_mermaid(
+        c, captions={**CAPS, "src/pkg/b.py": "Reworded."}
+    )
 
 
 def test_directory_caption_covers_nodes_inside_it_but_not_its_ancestors() -> None:
@@ -168,12 +197,15 @@ def test_directory_caption_covers_nodes_inside_it_but_not_its_ancestors() -> Non
     l0 = from_edges({("src", "lib", "import")}, Level.L0)
     assert for_cut(l2, caps) == for_cut(l3, caps) == {"src/pkg/": "Package."}
     assert for_cut(l0, caps) == {}
-    assert for_cut(from_edges({("src/pkgx.py", "src/a.py", "call")}, Level.L2), caps) == {}
+    assert (
+        for_cut(from_edges({("src/pkgx.py", "src/a.py", "call")}, Level.L2), caps) == {}
+    )
 
 
 # ---------------------------------------------------------------------
 # §6.8 review fixes (M5)
 # ---------------------------------------------------------------------
+
 
 def test_directory_key_without_slash_gets_a_hint_not_a_false_deletion() -> None:
     [f] = orphans({"src/pkg": "x"}, KNOWN, set())
@@ -189,12 +221,16 @@ def test_symbol_key_exists_when_its_file_does() -> None:
     assert orphans({"src/a.py::main": "x"}, KNOWN, set()) == []
 
 
-@pytest.mark.parametrize("bad", [
-    '{"@start": ""}',
-    '{"@Start": "src/a.py"}',
-    '{"src/a.py": "x", "src/a.py": "y"}',
-    "[" * 100000,
-], ids=["empty-start", "unknown-directive", "duplicate-key", "deep-nesting"])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        '{"@start": ""}',
+        '{"@Start": "src/a.py"}',
+        '{"src/a.py": "x", "src/a.py": "y"}',
+        "[" * 100000,
+    ],
+    ids=["empty-start", "unknown-directive", "duplicate-key", "deep-nesting"],
+)
 def test_load_rejects_ambiguous_or_hostile_sidecars(tmp_path: Path, bad: str) -> None:
     with pytest.raises(ValueError, match="architecture.captions.json"):
         load(_sidecar(tmp_path, bad))
@@ -220,17 +256,21 @@ def test_captions_is_keyword_only() -> None:
 # Helpers M6/M12 consume (recorded obligations, built now — Ste "fix all now")
 # ---------------------------------------------------------------------
 
-@pytest.mark.parametrize(("raw", "safe"), [
-    ("Plain prose.", "Plain prose."),
-    ("two\nlines\r\n\there", "two lines here"),
-    ("```mermaid", "\\```mermaid"),
-    ("~~~ fence", "\\~~~ fence"),
-    ("# heading", "\\# heading"),
-    ("> quote", "&gt; quote"),  # the entity already defeats the blockquote
-    ("- item", "\\- item"),
-    ("| cell", "\\| cell"),
-    ("a <img onerror=x> & b", "a &lt;img onerror=x&gt; &amp; b"),
-])
+
+@pytest.mark.parametrize(
+    ("raw", "safe"),
+    [
+        ("Plain prose.", "Plain prose."),
+        ("two\nlines\r\n\there", "two lines here"),
+        ("```mermaid", "\\```mermaid"),
+        ("~~~ fence", "\\~~~ fence"),
+        ("# heading", "\\# heading"),
+        ("> quote", "&gt; quote"),  # the entity already defeats the blockquote
+        ("- item", "\\- item"),
+        ("| cell", "\\| cell"),
+        ("a <img onerror=x> & b", "a &lt;img onerror=x&gt; &amp; b"),
+    ],
+)
 def test_escape_prose_is_one_inert_markdown_line(raw: str, safe: str) -> None:
     assert escape_prose(raw) == safe
 
@@ -243,7 +283,12 @@ def test_json_island_cannot_close_its_script_tag() -> None:
 
 def test_generated_writes_are_confined_to_docs_architecture(tmp_path: Path) -> None:
     check_generated_target(tmp_path, tmp_path / "docs/architecture/component.md")
-    for bad in (CAPTIONS_PATH, "docs/other.md", "docs/architecture/../x.md", "/etc/passwd"):
+    for bad in (
+        CAPTIONS_PATH,
+        "docs/other.md",
+        "docs/architecture/../x.md",
+        "/etc/passwd",
+    ):
         with pytest.raises(ValueError):
             check_generated_target(tmp_path, tmp_path / bad)
 
@@ -256,4 +301,6 @@ def test_oversized_sidecar_is_rejected(tmp_path: Path) -> None:
 
 def test_start_style_is_one_named_constant() -> None:
     c = from_edges({("src/pkg/b.py", "src/a.py", "call")}, Level.L2)
-    assert f"  classDef start {START_STYLE}" in to_mermaid(c, captions=CAPS).splitlines()
+    assert (
+        f"  classDef start {START_STYLE}" in to_mermaid(c, captions=CAPS).splitlines()
+    )

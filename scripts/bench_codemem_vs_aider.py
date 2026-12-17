@@ -22,8 +22,9 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections.abc import Hashable
 from pathlib import Path
-from typing import Hashable, TypeVar
+from typing import TypeVar
 
 import tiktoken
 
@@ -182,6 +183,7 @@ def _run_codemem(repo: Path, budget: int) -> dict:
                 f"--budget={budget}",
                 f"--out={out_path}",
             ],
+            check=False,
             cwd=repo,
             capture_output=True,
             text=True,
@@ -233,6 +235,7 @@ def _run_aider(repo: Path, budget: int, *, tokeniser_equalise: bool = False) -> 
     try:
         result = subprocess.run(  # noqa: S603  # why: benchmark harness: argv from fixed tool names, no shell
             args,
+            check=False,
             cwd=repo,
             capture_output=True,
             text=True,
@@ -359,28 +362,30 @@ def _run_jcodemunch(repo: Path, budget: int) -> dict:
             args=["serve", "--transport", "stdio"],
             env=None,
         )
-        async with stdio_client(params) as (read, write):
-            async with ClientSession(read, write) as session:
-                await session.initialize()
-                idx = await session.call_tool(
-                    "index_folder",
-                    arguments={"path": str(repo)},
-                )
-                idx_data = _json.loads(idx.content[0].text)
-                if not idx_data.get("success", True):
-                    raise RuntimeError(f"index_folder failed: {idx_data}")
-                repo_id = idx_data["repo"]
-                result = await session.call_tool(
-                    "get_symbol_importance",
-                    arguments={
-                        "repo": repo_id,
-                        "top_n": top_n,
-                        "algorithm": "pagerank",
-                    },
-                )
-                response_text = result.content[0].text
-                rows = _parse_munch_gen1(response_text)
-                return response_text, rows
+        async with (
+            stdio_client(params) as (read, write),
+            ClientSession(read, write) as session,
+        ):
+            await session.initialize()
+            idx = await session.call_tool(
+                "index_folder",
+                arguments={"path": str(repo)},
+            )
+            idx_data = _json.loads(idx.content[0].text)
+            if not idx_data.get("success", True):
+                raise RuntimeError(f"index_folder failed: {idx_data}")
+            repo_id = idx_data["repo"]
+            result = await session.call_tool(
+                "get_symbol_importance",
+                arguments={
+                    "repo": repo_id,
+                    "top_n": top_n,
+                    "algorithm": "pagerank",
+                },
+            )
+            response_text = result.content[0].text
+            rows = _parse_munch_gen1(response_text)
+            return response_text, rows
 
     try:
         text, rows = asyncio.run(asyncio.wait_for(_call(), timeout=120))
@@ -469,6 +474,7 @@ def _run_repomix(repo: Path, budget: int) -> dict:
                 "cl100k_base",
                 str(repo),
             ],
+            check=False,
             cwd=repo,
             capture_output=True,
             text=True,
@@ -568,6 +574,7 @@ def _run_yek(repo: Path, budget: int) -> dict:
                 "--json",
                 str(repo),
             ],
+            check=False,
             cwd=repo,
             capture_output=True,
             text=True,

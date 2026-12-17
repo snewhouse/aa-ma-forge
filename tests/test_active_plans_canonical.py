@@ -177,8 +177,8 @@ def test_active_dir_scan_is_not_vacuous() -> None:
 # `Dependencies:` — the same strict-writer rule (diagram-generation M7, Ticket 7)
 # ---------------------------------------------------------------------
 
-from aa_ma.deps import dependency_fields  # noqa: E402
-from aa_ma.grammar import CANONICAL_DEPENDENCY_RE  # noqa: E402
+from aa_ma.deps import dependency_fields
+from aa_ma.grammar import CANONICAL_DEPENDENCY_RE
 
 
 @pytest.mark.parametrize(

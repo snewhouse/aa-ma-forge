@@ -88,7 +88,7 @@ def test_exactly_one_helper_line() -> None:
 # same indent. A block the regex misses is caught by the call-count check below.
 FENCE_RE = re.compile(
     r"^(?P<ind>[ \t]*)```(?:bash|sh|shell)\b[^\n]*\n(?P<body>.*?)^(?P=ind)```[ \t]*$",
-    re.M | re.S,
+    re.MULTILINE | re.DOTALL,
 )
 CALL = "aa_ma_safe_append"
 

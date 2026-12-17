@@ -3,6 +3,7 @@
 codemem keeps one nonce per index directory under ``$XDG_STATE_HOME/codemem/trust``
 (M15 §6.8 re-run 2). Tests build hundreds of indexes in tmp dirs; set the variable
 once, before any test or subprocess runs, so none of them lands in ~/.local/state.
+Git runs with an empty global config and no system config, so local runs match CI.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import atexit
 import os
 import shutil
 import tempfile
+from pathlib import Path
 
 
 def pytest_configure(config) -> None:
@@ -21,3 +23,9 @@ def pytest_configure(config) -> None:
     cache = tempfile.mkdtemp(prefix="codemem-test-cache-")
     os.environ["XDG_CACHE_HOME"] = cache
     atexit.register(shutil.rmtree, cache, True)
+    # Git sees no developer or system config, as in CI: a global core.autocrlf=input made
+    # local runs fail where CI passed. A test that sets its own GIT_CONFIG_GLOBAL still wins.
+    gitconfig = Path(state) / "gitconfig"
+    gitconfig.touch()
+    os.environ["GIT_CONFIG_GLOBAL"] = str(gitconfig)
+    os.environ["GIT_CONFIG_NOSYSTEM"] = "1"

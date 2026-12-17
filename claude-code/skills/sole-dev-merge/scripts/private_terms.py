@@ -126,12 +126,14 @@ def _load_terms() -> list[str] | None:
         print(f"private-terms: {path} absent — private layer skipped", file=sys.stderr)
         return None
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
     except (OSError, UnicodeDecodeError) as exc:
         raise TermsUnreadable(
             f"private-terms: {path} unreadable ({exc.__class__.__name__})"
         ) from exc
-    stripped = (t.strip() for t in lines)
+    # why: U+FEFF is not whitespace to str.strip(); a stray mark (e.g. from concatenated
+    # lists) would glue onto a term and silently stop it matching.
+    stripped = (t.strip().lstrip("﻿").strip() for t in lines)
     terms = [t.lower() for t in stripped if t and not t.startswith("#")]
     if not terms:
         # why: an empty or truncated list would report private=active with nothing to

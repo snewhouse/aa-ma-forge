@@ -99,8 +99,8 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     _git(root, "commit", "-q", "-m", "init")
     _git(root, "push", "-q", "origin", "HEAD:refs/heads/main")
     claude = tmp_path / "claude"
-    (claude / "hooks").mkdir(parents=True)
-    hook = claude / "hooks" / "security-static-check.sh"
+    (claude / "hooks" / "lib").mkdir(parents=True)
+    hook = claude / "hooks" / "lib" / "security-static-check.sh"
     hook.write_text(STUB_HOOK)
     hook.chmod(0o755)
     monkeypatch.setenv("CLAUDE_HOME", str(claude))

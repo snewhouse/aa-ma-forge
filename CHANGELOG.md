@@ -14,8 +14,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - **`aa-ma-sync` now runs the security hook.** It looked for `security-static-check.sh` in `$CLAUDE_HOME/hooks/`, but `install.sh` links hooks into `$CLAUDE_HOME/hooks/lib/`, so every sync printed "security check not run" and skipped the check. It now runs the installed `hooks/lib/` copy, and only that one. A sync can therefore be refused when a staged, modified or untracked `.py` file has a finding; `[security-bypass: <reason>]` on its own line in the sync message lets it through, as for any commit.
-- **The test suite no longer sees the developer's git config.** `tests/conftest.py` points `GIT_CONFIG_GLOBAL` at an empty file and sets `GIT_CONFIG_NOSYSTEM`, so a local run matches CI. A global `core.autocrlf=input` had made `test_crlf_preserved` fail locally while CI passed.
-- **A byte-order mark no longer hides a private term.** `/sole-dev-merge`'s private-terms scanner read its list as plain UTF-8, so a leading U+FEFF stuck to the first term and it never matched while the summary still said `private=active`. The list is now read as `utf-8-sig`, with a stray mark stripped from every line.
+- **The test suite no longer sees the developer's git config.** `tests/conftest.py` sets `GIT_CONFIG_GLOBAL` to `os.devnull` and sets `GIT_CONFIG_NOSYSTEM`, so a local run matches CI. A global `core.autocrlf=input` had made `test_crlf_preserved` fail locally while CI passed.
+- **A byte-order mark no longer hides a private term.** `/sole-dev-merge`'s private-terms scanner read its list as plain UTF-8, so a U+FEFF stuck to a term and it never matched while the summary still said `private=active`. The list is now read as `utf-8-sig`, and a mark anywhere in a line is removed.
 - doc-drift Tier 2 "CHANGELOG Behind" now counts entries under `## Unreleased` instead of checking that the heading exists. An empty heading, as left after a release, no longer silences the warning while `feat`/`fix` commits have no entry.
 
 ## v0.21.0 (2026-12-16)

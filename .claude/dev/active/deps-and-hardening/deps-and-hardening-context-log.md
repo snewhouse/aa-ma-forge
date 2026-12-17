@@ -44,4 +44,12 @@
 - Acknowledged: the security hook scans unstaged and untracked `.py` too (not only what `aa-ma-sync` commits), so a stray flagged file blocks every sync and >250 untracked `.py` refuses it; changing that is a hook-contract decision → TODOS entry in M4. The plan-named tests stay (one overlaps the fixture; one name is narrower than its two assertions).
 - Lesson candidate: Edit/Write tool parameters turn `\uXXXX` into the literal character; write escape sequences in source through a script.
 
+## [2026-12-17] Milestone Completion: Milestone 1: Three silent-failure fixes (sync hook path, test git-config isolation, BOM)
+- Status: COMPLETE (pending the maintainer's approval at §7.3; merge at Step 2.0)
+- Key outcome: aa-ma-sync now runs the installed security hook from hooks/lib/; the suite is isolated from the developer's git config (local = CI); private-terms tolerates U+FEFF anywhere in a line.
+- Artifacts: src/aa_ma/sync.py, tests/conftest.py, claude-code/skills/sole-dev-merge/scripts/private_terms.py, tests/test_sync.py, tests/test_git_isolation.py (new), tests/skills/test_private_terms_helper.py, CHANGELOG.md, docs/research/deps-and-hardening-*.md, impl-review.md.
+- Tests: 4124 passed as-is and isolated; sdm bats 190/190; fences diagram/tests/impact PASS; §6.8 PASS WITH WARNINGS (0 CRITICAL).
+
+- Count note: the planning-time "4116 passed, 5 skipped" (reference, plan M1 Baseline) came from a verification agent running `pytest tests --ignore=tests/perf` under isolation; BASELINE uses the default `uv run pytest` (4120 passed, 2 skipped at 89b5f73b). Different selections, not a regression.
+
 _This log will be updated via context compaction as the task progresses._

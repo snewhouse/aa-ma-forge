@@ -39,6 +39,12 @@
 ### Key symbols (codemem, HEAD 48bf3c8d)
 - `aa_ma.sync._security_check(run, msgfile)`; `codemem_mcp_server.build_server() -> FastMCP`; `_with_autobuild` / `_ensure_fresh` in server.py; `codemem.mcp_tools._build_if_missing(db_path, repo_root, cap)`.
 
+### Facts established in Milestone 1
+- `aa-ma-sync` resolves the hook at `$CLAUDE_HOME/hooks/lib/security-static-check.sh` only (sync.py:421-423). The hook scans staged, modified and untracked `.py` (cap `MAX_PY_FILES=250`, security-static-check.sh:188; 250 × 2.1k lines ≈ 30 s), so a stray flagged `.py` refuses a sync (TODOS entry due in M4).
+- `tests/conftest.py::pytest_configure` sets `GIT_CONFIG_GLOBAL=os.devnull`, `GIT_CONFIG_NOSYSTEM=1`; full suite 4124 passed both with and without the developer's config (HEAD be357339).
+- `aa-ma-sync --result` refuses text containing a gate evidence token (e.g. `CRITICAL_PATH_REVIEW`).
+- Edit/Write tool parameters decode `\uXXXX` into the literal character; write escapes in source from a script.
+
 Architecture View: see plan.md §13
 
 _Last Updated: 2026-12-17_

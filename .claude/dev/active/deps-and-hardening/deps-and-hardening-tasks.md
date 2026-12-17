@@ -132,12 +132,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. .pip-audit-ignore: header comments only (0 entries). dependabot.yml uv ecosystem ignores mcp + fastmcp semver-major (syntax from GitHub's options reference via Context7). CHANGELOG ### Security bullet names fastmcp 3.4.10 (advisories cited by GHSA alias). deps-audit tests 7 passed; CI deps step run locally under bash -eo pipefail: ignores=0, pip-audit 2.10.1 'No known vulnerabilities found' rc 0 (control on main's lock finds all three IDs). OSV re-check 137 packages, 0 vulns. PYSEC grep prints nothing once .claude/dev/active (plan records, history) is excluded — deviation in context-log. Dependabot critical-path review line in provenance. Local pip-audit runs on /usr/bin/python3 because the uv-managed CPython lacks venv (env defect, reference.md).
 
 ### Sub-step 2.5: HARD-gate approval
-- Status: IN_PROGRESS
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 2.4
 - Acceptance Criteria:
   - milestone gate passes on deps/fastmcp-3; GATE APPROVAL for the exact Milestone 2 heading in context-log
-- Result Log: [placeholder]
+- Result Log: Mode: HITL — maintainer approved the start and the HARD gate. Boundary on deps/fastmcp-3: code-intel refresh at 996463e0; predicted-vs-actual unpredicted=0; impact overall MEDIUM (dependency upgrade, cascade covered); §6.6 3 reviews 0 CRITICAL / 7 WARNING fixed (950f2939, 1df8ffd1) or deferred to M4; §6.7 conditions pass (4), diagram edges=16 phantom=0 after codemem build, tests 4129 passed, impact unexplained=0 (both re-run after 4a676c4d); §6.8 5 agents 0 CRITICAL / 1 WARNING fixed (4a676c4d) / 10 INFO. Approval record for the exact Milestone 2 heading is in context-log; fastmcp 3.4.16 kept (maintainer).
 
 ## Milestone 3: Dependabot merges
 - Status: PENDING

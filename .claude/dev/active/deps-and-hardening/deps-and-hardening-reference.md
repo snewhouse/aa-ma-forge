@@ -47,8 +47,6 @@
 
 Architecture View: see plan.md §13
 
-_Last Updated: 2026-12-17_
-
 ### Facts established in Milestone 2
 - Lock: local uv 0.13.10 `uv lock --upgrade-package fastmcp` keeps `revision = 5`; uv 0.12.3 `uv lock` rewrites it to 3; uv 0.12.3 `lock --check` and `sync --locked` accept revision 5 (rc 0). Branch lock = fastmcp 3.4.16, fastmcp-slim 3.4.16, mcp 1.30.0, py-key-value-aio 0.4.6; no diskcache/pydocket/fakeredis/redis.
 - fastmcp 3.4.16: `server.tool(fn, name=..., run_in_thread=False)` accepted; default `run_in_thread=True` breaks codemem's cold concurrent build (`index.db.rebuild` FileNotFoundError / `disk I/O error`); `run(transport="stdio", show_banner=False)` leaves only an INFO "Starting MCP server" line on stderr; `tools/list` differs from 2.14.7 only by `inputSchema.additionalProperties: false`; `get_tools()` gone, `list_tools()` returns a list; `get_tool`/`tool.run`/`structured_content` unchanged.
@@ -56,3 +54,5 @@ _Last Updated: 2026-12-17_
 - Dependabot `ignore` syntax: `- dependency-name: <name>` + `update-types: ["version-update:semver-major"]` (GitHub dependabot-options-reference, via Context7 `/github/docs`).
 - Local env: the uv-managed CPython 3.13.5 and 3.11.13 lack the `venv` stdlib module, so `uv run pip-audit` fails to import locally; run the locked version as `uvx --python /usr/bin/python3 --from 'pip-audit==2.10.1' pip-audit …`. CI is unaffected (fresh setup-uv Python).
 - Advisory aliases: PYSEC-2026-2475 = GHSA-m8x7-r2rg-vh5g, PYSEC-2026-2476 = GHSA-rww4-4w9c-7733, PYSEC-2026-2447 = GHSA-w8v5-vhqr-4h9v.
+
+_Last Updated: 2026-12-17_

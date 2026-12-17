@@ -22,7 +22,7 @@
 - Fence 4 for M3/M5: retro `aa-ma-impact --base --head` plus `Impact-Explained:` lines.
 - Git isolation in `pytest_configure`, not an autouse fixture (module-scoped fixtures run git).
 - Dependabot ignores semver-major for both mcp and fastmcp.
-- M5 cut runs with a uv 0.12.3 shim and `--no-push`; the maintainer approves the publish and owns any rollback.
+- M5 cut runs with a uv 0.12.3 shim and `--no-push`; the maintainer approves the publish and owns any rollback. [Superseded 2026-12-17 by the M2 prototype: no uv 0.12.3 shim — local uv, then uv 0.12.3 `lock --check`; see Step 2.0 below.]
 - `README.md` of codemem does not cite the ignores (checked); ADR-0022:73 stays as a frozen record.
 
 **Research Findings:**

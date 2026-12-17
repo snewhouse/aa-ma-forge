@@ -169,7 +169,7 @@ Files:
 - Record main's `tools/list` snapshot (names, input schemas minus `additionalProperties`, output schemas, descriptions) into a fixture file under `tests/codemem/fixtures/`.
 - **Effort:** 0.6 h · **Complexity:** 45% · **Acceptance:** on the fastmcp 2.14.7 lock, `test_lock_has_no_vulnerable_fastmcp_or_diskcache`, `test_stdio_server_writes_no_banner` (2.14.7 prints its banner by default) and `test_tools_list_contract_unchanged` (2.14.7 has no `additionalProperties` key, and the test requires `False`) fail with AssertionError; `test_error_dict_convention` and `test_concurrent_cold_calls_build_one_valid_index` pass as guards; the commit touches only `tests/`. · **Artefacts:** tests
 
-#### Step 2.2: Pin and re-lock with CI's uv
+#### Step 2.2: Pin and re-lock (local uv, checked with CI's uv)
 - **Effort:** 0.4 h · **Complexity:** 45% · **Acceptance:** lock test passes; header diff empty; every added/removed package is in fastmcp's tree. · **Artefacts:** pyproject, uv.lock
 
 #### Step 2.3: Server and test API changes
@@ -295,7 +295,7 @@ Files:
 - [ ] Context-log records `RELEASE-CHOICE level=<major|minor|patch> headline="<text>" evals=<run|skip>` from the maintainer; the provenance line for the `release.sh` call matches it.
 - [ ] The M5 HARD-gate approval record is on origin/main before `release.sh` runs (L-087); the working tree is clean including untracked files and `HEAD == origin/main` (`release.sh:40-43`).
 - [ ] L-076: the Step 5.0 branch records `DATE-CHECK planned=<date> constants=<none|list>`; immediately before the cut `date +%F` (the form `release.sh:55` uses for the CHANGELOG heading) is re-run (no file write, the tree must stay clean) and must equal it, else stop; the observed value goes into the close-out provenance at Step 5.2.
-- [ ] The cut runs with local uv (no uv 0.12.3 shim (revised after the M2 prototype, 2026-12-17: uv 0.12.3 `uv lock` rewrites `revision = 5`→`3`; context-log Step 2.0); commitizen's `pre_bump_hooks` run `uv lock`), and after the `--no-push` cut `uvx --from 'uv==0.12.3' uv lock --check` exits 0: `scripts/release.sh <level> --headline "<text>" --dry-run` exits 0, then the same with `--no-push`; the bump commit's `uv.lock` diff is only the project's own version line and its header is unchanged. If not: stop; the maintainer runs the runbook rollback (`git tag -d v<ver>; git reset --hard origin/main`, which this session may not run) and the cause is fixed first.
+- [ ] The cut runs with local uv (no uv 0.12.3 shim — revised after the M2 prototype, 2026-12-17: uv 0.12.3 `uv lock` rewrites `revision = 5`→`3`; context-log Step 2.0; commitizen's `pre_bump_hooks` run `uv lock`), and after the `--no-push` cut `uvx --from 'uv==0.12.3' uv lock --check` exits 0: `scripts/release.sh <level> --headline "<text>" --dry-run` exits 0, then the same with `--no-push`; the bump commit's `uv.lock` diff is only the project's own version line and its header is unchanged. If not: stop; the maintainer runs the runbook rollback (`git tag -d v<ver>; git reset --hard origin/main`, which this session may not run) and the cause is fixed first.
 - [ ] The maintainer approves the push (recorded at Step 5.2 as `MAIN-PUSH APPROVED <ts>`); then the two publish lines `release.sh` skipped under `--no-push` (`release.sh:96-99`): `git push --follow-tags origin main`, and `gh release create v<ver> --title v<ver> --notes-file <the v<ver> CHANGELOG section>`.
 - [ ] `git ls-remote --tags origin v<ver>` and `gh release view v<ver>` succeed; latest main CI concluded success; `scripts/install.sh` exit 0.
 - [ ] On `chore/deps-and-hardening-m5-close`: `CRITICAL_PATH_REVIEW — Milestone 5 … — version-pipeline: VERSION`, the retro `aa-ma-impact --milestone 5 --base <main right after the Step 5.0 merge> --head v<ver>` output (`unexplained=0`), `Impact-Explained:` lines for the Contract rows citing the bump commit, the Result Logs and TESTS_VERIFIED; merged via `/sole-dev-merge`.
@@ -326,7 +326,7 @@ Files:
 #### Step 5.0: M4 go-live; release choice and approval record on a branch, merged (HITL)
 - **Effort:** 0.5 h · **Complexity:** 25% · **Acceptance:** RELEASE-CHOICE, `DATE-CHECK planned=<date>` and GATE APPROVAL for Milestone 5 on origin/main. · **Artefacts:** context-log
 
-#### Step 5.1: Date re-check, dry-run, no-push cut with the uv 0.12.3 shim, lock check, approved publish (HITL)
+#### Step 5.1: Date re-check, dry-run, no-push cut with local uv, uv 0.12.3 lock check, approved publish (HITL)
 - **Effort:** 0.6 h · **Complexity:** 45% · **Acceptance:** tag and release exist; CI green; install.sh exit 0. · **Artefacts:** release
 
 #### Step 5.2: Close-out branch merged
@@ -353,9 +353,9 @@ Files:
 1. fastmcp 3.x requires `mcp>=1.24.0,<2.0` and has no `[disk]` extra — PyPI `fastmcp-slim` 3.4.16 requires_dist; `docs/research/deps-and-hardening-fastmcp-3-migration.md`.
 2. fastmcp 3.4.10 has no OSV advisory; 3.4.9 has GHSA-7xgj-8392-5q4r; after the upgrade the only advisories in the locked tree (diskcache 5.6.3, fastmcp 2.14.7) are gone — OSV API, querybatch over all 151 locked packages.
 3. codemem uses only `FastMCP(name=)`, `server.tool(fn, name=)`, `run(transport="stdio")`; tests use `get_tool`, `get_tools` (once, `test_mcp_server.py:163`), `tool.run().structured_content` — grep; `get_tools` removal in fastmcp's upgrade guide (Context7).
-4. fastmcp 2.14.7 runs sync tools inline (`fastmcp/tools/tool.py:382`); 3.x defaults to a worker thread; codemem's cold build is not thread-safe within one process (`journal/lock.py:87-90`, `incremental.py:436-438`) — verified by reading; whether `server.tool(..., run_in_thread=False)` is accepted is UNVERIFIED until prototype (d).
+4. fastmcp 2.14.7 runs sync tools inline (`fastmcp/tools/tool.py:382`); 3.x defaults to a worker thread; codemem's cold build is not thread-safe within one process (`journal/lock.py:87-90`, `incremental.py:436-438`) — verified by reading; whether `server.tool(..., run_in_thread=False)` is accepted is UNVERIFIED until prototype (d). [Verified 2026-12-17: accepted for all 16 tools — prototype (d), context-log Step 2.0.]
 5. `show_banner=False` also stops the update check (`settings.py:360-386`, `transport.py:246` in 3.4.16) — read in the cached 3.4.16 source. fastmcp 2.14.7 also prints the banner and runs the check by default (`fastmcp/server/server.py:597`, `utilities/cli.py:204,258`), so codemem's stderr carries it today.
-6. Dependabot's `ignore` syntax for semver-major — UNVERIFIED; Context7 at Step 2.4.
+6. Dependabot's `ignore` syntax for semver-major — UNVERIFIED; Context7 at Step 2.4. [Verified 2026-12-17 via Context7 `/github/docs`; reference.md M2 facts.]
 7. The full suite passes under git-config isolation (4116 passed, 5 skipped at 48bf3c8d) — measured.
 
 ## 12. Engineering Standards Declaration

@@ -108,7 +108,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - commit touches only tests/
 - Result Log: Mode: AFK — auto-dispatched. RED committed alone in 5356d6a1 (tests/ only: test_fastmcp3_upgrade.py, fixtures/tools_list_contract.json). Snapshot recorded from main over stdio on fastmcp 2.14.7: 16 tools, no additionalProperties key. On 2.14.7: 3 failed with AssertionError (lock: locked fastmcp 2.14.7; banner: FastMCP banner on stderr; contract: snapshot equal, additionalProperties None not False); error-dict and cold-concurrency pass as guards. ruff clean; private-terms scan 0 hits.
 
-### Sub-step 2.2: Pin and re-lock with CI's uv
+### Sub-step 2.2: Pin and re-lock (local uv, checked with CI's uv)
 - Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.1
@@ -122,7 +122,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Dependencies: Sub-step 2.2
 - Acceptance Criteria:
   - all five new tests and tests/codemem pass; full suite exits 0; uv.lock header still equal to main's
-- Result Log: Mode: AFK — auto-dispatched. server.py: both server.tool( calls pass run_in_thread=False; run(transport=stdio, show_banner=False); no other server.py change (diff = 3 lines). test_mcp_server.py: list_tools() iterated as a list. build_server callers: tests + __main__ only, signature unchanged (risk LOW). test_fastmcp3_upgrade.py 5/5 pass; cold-concurrency 5/5 repeats pass; tests/codemem 1206 passed / 0 failed; full suite 4129 passed / 2 skipped / 0 failed (172 s); uv.lock header still equal to main's. Only warning: anyio pytest-plugin CallSpec2 (unrelated).
+- Result Log: Mode: AFK — auto-dispatched. server.py: both server.tool( calls pass run_in_thread=False; run(transport=stdio, show_banner=False); no other server.py change (diff = 3 lines) [superseded at the §6.6 review, 1df8ffd1: plus a 4-line why-comment, maintainer decision]. test_mcp_server.py: list_tools() iterated as a list. build_server callers: tests + __main__ only, signature unchanged (risk LOW). test_fastmcp3_upgrade.py 5/5 pass; cold-concurrency 5/5 repeats pass; tests/codemem 1206 passed / 0 failed; full suite 4129 passed / 2 skipped / 0 failed (172 s); uv.lock header still equal to main's. Only warning: anyio pytest-plugin CallSpec2 (unrelated).
 
 ### Sub-step 2.4: Remove the ignores; dependabot.yml; CHANGELOG
 - Status: COMPLETE
@@ -250,7 +250,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - M4 merged, install.sh, main CI success; RELEASE-CHOICE, DATE-CHECK planned and GATE APPROVAL on origin/main
 - Result Log: [placeholder]
 
-### Sub-step 5.1: Date re-check, dry-run, no-push cut with the uv shim, lock check, approved publish
+### Sub-step 5.1: Date re-check, dry-run, no-push cut with local uv, uv 0.12.3 lock check, approved publish
 - Status: PENDING
 - Mode: HITL
 - Dependencies: Sub-step 5.0

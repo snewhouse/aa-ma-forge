@@ -62,7 +62,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. Full suite as-is 4124 passed / 0 failed; with GIT_CONFIG_GLOBAL=/dev/null 4124 passed / 0 failed; PATH=.venv/bin bats tests/commands/sdm/ 190/190 ok; git diff --quiet main -- uv.lock rc 0. env={ sites in tests/ without os.environ (7 grep hits): test_impact.py:855 (__import__('os').environ), test_check_conventions.py:150/187/199 (run_cli merges os.environ), test_grill_mode_resolver.py:153/162 (_run copies os.environ), test_extract_lessons_resolution.py:39 (HOME=tmp, no global config) — all safe. CHANGELOG ### Fixed +3 bullets. Critical-path review line for hook-modification in provenance.
 
 ## Milestone 2: codemem on fastmcp 3.x; all three audit ignores removed
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 1
 - Gate: HARD
 - Audit-Profile: full
@@ -71,7 +71,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Mode: AFK
 - Complexity: 65%
 - Effort: 4 h
-- Result Log: HARD gate approved by the maintainer (2026-12-17). 11/11 criteria verified before approval (server.py why-comment and the PYSEC-grep exclusion of .claude/dev/active recorded as deviations). fastmcp 3.4.16 locked (local uv; uv 0.12.3 lock --check/sync --locked rc 0; header unchanged); diskcache/pydocket/fakeredis/redis gone; .pip-audit-ignore empty, pip-audit + OSV (137 packages) clean. Tools inline (run_in_thread=False), banner off. Fences diagram/tests (4129)/impact (unexplained=0) pass; §6.8 PASS WITH WARNINGS (0 CRITICAL, 1 WARNING fixed). Merges at Step 3.0 via /sole-dev-merge.
+- Result Log: HARD gate and §7.3 sign-off approved by the maintainer (2026-12-17). 11/11 criteria verified before approval (server.py why-comment and the PYSEC-grep exclusion of .claude/dev/active recorded as deviations). fastmcp 3.4.16 locked (local uv; uv 0.12.3 lock --check/sync --locked rc 0; header unchanged); diskcache/pydocket/fakeredis/redis gone; .pip-audit-ignore empty, pip-audit + OSV (137 packages) clean. Tools inline (run_in_thread=False), banner off. Fences diagram/tests (4129)/impact (unexplained=0) pass; §6.8 PASS WITH WARNINGS (0 CRITICAL, 1 WARNING fixed). Merges at Step 3.0 via /sole-dev-merge.
 - Impact-Explained: tests/security/test_deps_audit.py — run unchanged as the deps gate
 - Impact-Explained: tests/codemem/test_mcp_server_integration.py — unchanged: prototype (a) shows get_tool/tool.run/structured_content unchanged on fastmcp 3.4.16 (passes as-is)
 - Impact-Explained: tests/codemem/test_x2_envelope.py — unchanged: prototype (a) shows get_tool/tool.run/structured_content unchanged on fastmcp 3.4.16 (passes as-is)

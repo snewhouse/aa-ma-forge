@@ -160,10 +160,10 @@ class TestBudgetDefault:
         from codemem import mcp_tools
 
         async def _defaults():
-            tools = await server_mod.build_server().get_tools()
+            tools = await server_mod.build_server().list_tools()
             return {
-                n: t.parameters["properties"]["budget"].get("default")
-                for n, t in tools.items()
+                t.name: t.parameters["properties"]["budget"].get("default")
+                for t in tools
                 if "budget" in t.parameters["properties"]
             }
 

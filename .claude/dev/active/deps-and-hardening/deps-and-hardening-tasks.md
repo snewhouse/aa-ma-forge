@@ -116,12 +116,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. packages/codemem-mcp/pyproject.toml fastmcp>=3.4.10,<4 (root mcp dev pin unchanged). uv.lock re-locked with local uv 0.13.10 (uv lock --upgrade-package fastmcp): fastmcp 2.14.7 -> 3.4.16, +fastmcp-slim 3.4.16, py-key-value-aio 0.3.0 -> 0.4.6, +aiofile +caio, 17 removed incl. diskcache/pydocket/fakeredis/redis/lupa; byte-identical to the prototype lock; all 22 changes in uv tree --universal --package fastmcp (prototype check). Header diff vs main empty; uv 0.12.3 lock --check rc 0, sync --locked rc 0; uv tree has no diskcache/pydocket/fakeredis. New tests: lock + contract pass; banner and cold-concurrency fail until 2.3 (concurrency: index.db.rebuild FileNotFoundError, the race the prototype measured).
 
 ### Sub-step 2.3: Server and test API changes
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.2
 - Acceptance Criteria:
   - all five new tests and tests/codemem pass; full suite exits 0; uv.lock header still equal to main's
-- Result Log: [placeholder]
+- Result Log: Mode: AFK — auto-dispatched. server.py: both server.tool( calls pass run_in_thread=False; run(transport=stdio, show_banner=False); no other server.py change (diff = 3 lines). test_mcp_server.py: list_tools() iterated as a list. build_server callers: tests + __main__ only, signature unchanged (risk LOW). test_fastmcp3_upgrade.py 5/5 pass; cold-concurrency 5/5 repeats pass; tests/codemem 1206 passed / 0 failed; full suite 4129 passed / 2 skipped / 0 failed (172 s); uv.lock header still equal to main's. Only warning: anyio pytest-plugin CallSpec2 (unrelated).
 
 ### Sub-step 2.4: Remove the ignores; dependabot.yml; CHANGELOG
 - Status: PENDING

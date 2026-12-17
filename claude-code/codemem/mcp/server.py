@@ -324,10 +324,10 @@ def build_server() -> FastMCP:  # noqa: C901  # why: pre-existing (21 before M15
     for handlers in (m1_handlers, m3_handlers):
         for canonical, handler in handlers.items():
             wrapped = _with_autobuild(handler)
-            server.tool(wrapped, name=canonical)
+            server.tool(wrapped, name=canonical, run_in_thread=False)
             _registered_names.append(canonical)
             for alias in ALIASES.get(canonical, []):
-                server.tool(wrapped, name=alias)
+                server.tool(wrapped, name=alias, run_in_thread=False)
                 _registered_names.append(alias)
 
     return server
@@ -348,4 +348,4 @@ def list_registered_tool_names() -> set[str]:
 if __name__ == "__main__":
     # Ensure `_registered_names` reflects the *running* server on
     # stdio-transport startup; no separate build step required.
-    build_server().run(transport="stdio")
+    build_server().run(transport="stdio", show_banner=False)

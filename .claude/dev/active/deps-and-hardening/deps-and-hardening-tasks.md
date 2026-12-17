@@ -108,12 +108,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. RED committed alone in 5356d6a1 (tests/ only: test_fastmcp3_upgrade.py, fixtures/tools_list_contract.json). Snapshot recorded from main over stdio on fastmcp 2.14.7: 16 tools, no additionalProperties key. On 2.14.7: 3 failed with AssertionError (lock: locked fastmcp 2.14.7; banner: FastMCP banner on stderr; contract: snapshot equal, additionalProperties None not False); error-dict and cold-concurrency pass as guards. ruff clean; private-terms scan 0 hits.
 
 ### Sub-step 2.2: Pin and re-lock with CI's uv
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.1
 - Acceptance Criteria:
   - lock test passes; header diff empty; uv 0.12.3 lock --check and sync --locked rc 0; every added/removed package in fastmcp's tree
-- Result Log: [placeholder]
+- Result Log: Mode: AFK — auto-dispatched. packages/codemem-mcp/pyproject.toml fastmcp>=3.4.10,<4 (root mcp dev pin unchanged). uv.lock re-locked with local uv 0.13.10 (uv lock --upgrade-package fastmcp): fastmcp 2.14.7 -> 3.4.16, +fastmcp-slim 3.4.16, py-key-value-aio 0.3.0 -> 0.4.6, +aiofile +caio, 17 removed incl. diskcache/pydocket/fakeredis/redis/lupa; byte-identical to the prototype lock; all 22 changes in uv tree --universal --package fastmcp (prototype check). Header diff vs main empty; uv 0.12.3 lock --check rc 0, sync --locked rc 0; uv tree has no diskcache/pydocket/fakeredis. New tests: lock + contract pass; banner and cold-concurrency fail until 2.3 (concurrency: index.db.rebuild FileNotFoundError, the race the prototype measured).
 
 ### Sub-step 2.3: Server and test API changes
 - Status: PENDING

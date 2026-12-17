@@ -1,0 +1,262 @@
+# deps-and-hardening Tasks (HTP)
+
+_Hierarchical Task Planning roadmap. plan.md is the authority for every criterion; this file tracks state. Sub-step N.0 of each milestone after the first takes the previous milestone live (merge via /sole-dev-merge, install.sh, post-merge checks)._
+
+## Milestone 1: Three silent-failure fixes (sync hook path, test git-config isolation, BOM)
+- Status: ACTIVE
+- Dependencies: None
+- Gate: SOFT
+- Audit-Profile: full
+- Critical-Path: hook-modification
+- Mode: AFK
+- Complexity: 35%
+- Effort: 1.3 h
+- Acceptance Criteria:
+  - sync.py `_security_check` resolves only `$CLAUDE_HOME/hooks/lib/security-static-check.sh`; absent → the stderr "security check not run" line, continue
+  - test_sync.py fixture at hooks/lib/; `test_security_check_ignores_hook_outside_lib` proves a hook only at hooks/ is not run
+  - `pytest_configure` sets GIT_CONFIG_GLOBAL (empty `gitconfig` in the codemem-test-state- dir) and GIT_CONFIG_NOSYSTEM=1; test overrides still win
+  - `test_global_git_config_is_isolated` uses a monkeypatched HOME=tmp_path, never the real ~/.gitconfig
+  - `uv run pytest -q` exits 0 as-is and with GIT_CONFIG_GLOBAL=/dev/null
+  - private_terms.py reads utf-8-sig and strips U+FEFF on every line; BOM test passes
+  - RED commit touches only tests/ and precedes the fix (L-082)
+  - CHANGELOG ### Fixed: 3 bullets, incl. the sync-can-be-refused + [security-bypass: <reason>] note
+  - CRITICAL_PATH_REVIEW for this milestone naming claude-code/skills/sole-dev-merge/scripts/private_terms.py
+
+### Sub-step 1.0: Pull, install, branch, baseline, plan artefacts
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - main pulled, install.sh run, branch fix/deps-and-hardening-m1 cut
+  - AA-MA artefacts and the two docs/research/deps-and-hardening-*.md files committed
+  - provenance BASELINE line with as-is and isolated pass/fail counts; git status clean
+- Result Log: [placeholder]
+
+### Sub-step 1.1: RED — four failing tests, committed alone
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.0
+- Acceptance Criteria:
+  - as-is run fails exactly 5: the 4 new tests (AssertionError) + test_crlf_preserved (CalledProcessError); all else passes
+  - committed by hand; `git show --name-only` lists only tests/ files; Result Log via aa-ma-sync --aa-ma-only
+- Result Log: [placeholder]
+
+### Sub-step 1.2: GREEN — the three fixes
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.1
+- Acceptance Criteria:
+  - the 4 tests and test_crlf_preserved pass; test_sync.py fixture moved to hooks/lib/ in this commit
+- Result Log: [placeholder]
+
+### Sub-step 1.3: Suite twice, sdm bats, CHANGELOG, review line
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.2
+- Acceptance Criteria:
+  - both suite runs exit 0; `PATH=.venv/bin:$PATH bats tests/commands/sdm/` exits 0; `git diff --quiet main -- uv.lock` exits 0
+  - Result Log lists each `env={` site in tests/ lacking os.environ and why it is safe
+  - CRITICAL_PATH_REVIEW line present
+- Result Log: [placeholder]
+
+## Milestone 2: codemem on fastmcp 3.x; all three audit ignores removed
+- Status: PENDING
+- Dependencies: Milestone 1
+- Gate: HARD
+- Audit-Profile: full
+- Critical-Path: hook-modification
+- Prototype-Required: YES
+- Mode: AFK
+- Complexity: 65%
+- Effort: 4 h
+- Impact-Explained: tests/security/test_deps_audit.py — run unchanged as the deps gate
+- Acceptance Criteria:
+  - prototype measured (a)-(e); PROTOTYPE line for this milestone with verdict-changes-plan
+  - packages/codemem-mcp/pyproject.toml `fastmcp>=3.4.10,<4`; root mcp dev pin unchanged
+  - uv.lock re-locked with uv 0.12.3; header unchanged; every added/removed package in fastmcp's tree; no diskcache/pydocket/fakeredis
+  - server.py: every tool and alias `run_in_thread=False`; `run(transport="stdio", show_banner=False)`; no other server.py change
+  - test_mcp_server.py uses list_tools() as a list
+  - test_fastmcp3_upgrade.py: lock, banner, tools/list contract snapshot (additionalProperties is False), error-dict convention, cold concurrent calls
+  - .pip-audit-ignore has no entries; deps-audit test and local pip-audit exit 0; OSV re-check line `OSV new-lock packages=<N> vulns=0`
+  - dependabot.yml ignores mcp and fastmcp semver-major (syntax checked via Context7); dependabot test passes
+  - CHANGELOG ### Security bullet with fastmcp 3.4.10; PYSEC grep (excluding docs/adr, docs/research, .claude/dev/completed, TODOS.md) prints nothing
+  - Impact-Explained lines for unchanged conditional Contract test rows, added after the prototype
+  - CRITICAL_PATH_REVIEW naming .github/dependabot.yml; GATE APPROVAL in context-log
+
+### Sub-step 2.0: M1 go-live; branch; prototype in a worktree (HITL verdict)
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - M1 merged via /sole-dev-merge, latest main CI success, install.sh exit 0, recorded
+  - deps/fastmcp-3 cut; prototype in worktree ../aa-ma-forge-proto on prototype/fastmcp-3 (never merged)
+  - PROTOTYPE line + (a)-(e) measurements with command output in context-log; maintainer sees the verdict
+- Result Log: [placeholder]
+
+### Sub-step 2.1: The five tests, committed alone
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.0
+- Acceptance Criteria:
+  - tools/list snapshot recorded from main into tests/codemem/fixtures/tools_list_contract.json
+  - on fastmcp 2.14.7: lock, banner and contract tests fail with AssertionError; error-dict and cold-concurrency tests pass
+  - commit touches only tests/
+- Result Log: [placeholder]
+
+### Sub-step 2.2: Pin and re-lock with CI's uv
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.1
+- Acceptance Criteria:
+  - lock test passes; header diff empty; every added/removed package in fastmcp's tree
+- Result Log: [placeholder]
+
+### Sub-step 2.3: Server and test API changes
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.2
+- Acceptance Criteria:
+  - all five new tests and tests/codemem pass; full suite exits 0; uv.lock header still equal to main's
+- Result Log: [placeholder]
+
+### Sub-step 2.4: Remove the ignores; dependabot.yml; CHANGELOG
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.3
+- Acceptance Criteria:
+  - deps-audit test and local pip-audit exit 0 with no ignores; OSV re-check line; PYSEC grep empty; CRITICAL_PATH_REVIEW written
+- Result Log: [placeholder]
+
+### Sub-step 2.5: HARD-gate approval
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 2.4
+- Acceptance Criteria:
+  - milestone gate passes on deps/fastmcp-3; GATE APPROVAL for the exact Milestone 2 heading in context-log
+- Result Log: [placeholder]
+
+## Milestone 3: Dependabot merges
+- Status: PENDING
+- Dependencies: Milestone 2
+- Gate: SOFT
+- Audit-Profile: infra
+- Critical-Path: hook-modification
+- TDD-Waiver: tooling-config
+- Mode: HITL
+- Complexity: 35%
+- Effort: 1.7 h
+- Acceptance Criteria:
+  - Step 3.0 takes M2 live: merged, install.sh, live JSON-RPC initialize with serverInfo.name "codemem", main CI incl. deps green, #105 closed with a comment (approved)
+  - main checkout on chore/deps-and-hardening-m3-log for all M3 records; nothing committed on a Dependabot branch
+  - per PR: @dependabot rebase (approved), new head sha, files ⊆ {pyproject.toml, uv.lock, .github/workflows/security.yml}, lock header unchanged, PyPI-only lock sources, action SHA = upstream tag (#102/#103), CI green, DIFF-CHECK line
+  - each merge via `sdm.sh finish <n>` in its own worktree → STATUS: OK; operator cleanup only with the maintainer's yes
+  - #104 gate (ruff check, ruff format --check, ruff --isolated --select S, pytest) passes, else close and redo on deps/ruff-0.17 as its own reviewed unit
+  - CRITICAL_PATH_REVIEW naming .github/workflows/security.yml
+  - retro aa-ma-impact --milestone 3 unexplained=0 in provenance; Impact-Explained lines for the Contract rows
+
+### Sub-step 3.0: M2 go-live; log branch; rebase requests
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - M2 merged, live initialize response carries serverInfo.name == "codemem", #105 CLOSED
+  - log branch checked out; first PR's DIFF-CHECK line written
+- Result Log: [placeholder]
+
+### Sub-step 3.1: Merge the five small PRs one at a time
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 3.0
+- Acceptance Criteria:
+  - five DIFF-CHECK and five STATUS: OK lines in provenance
+- Result Log: [placeholder]
+
+### Sub-step 3.2: #104 ruff gate, then merge or redo
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 3.1
+- Acceptance Criteria:
+  - ruff 0.17 locked on main; main CI green; retro impact exit 0
+- Result Log: [placeholder]
+
+## Milestone 4: TODOS.md triage
+- Status: PENDING
+- Dependencies: Milestone 3
+- Gate: SOFT
+- Audit-Profile: docs-only
+- TDD-Waiver: docs-only
+- Mode: HITL
+- Complexity: 50%
+- Effort: 3 h
+- Acceptance Criteria:
+  - 5 read-only agents, one contiguous slice each; every row: verdict, evidence, priority, reason; tables in context-log
+  - ≥10 SPOT-CHECK lines (≥2 per slice) before approval; 5 APPROVED slice records
+  - one TODOS.md commit meeting checks (a)-(e) of plan.md (Completed moves with evidence; approved priorities only; P1 summary = open P1 set; new entries: option B, bats isolation, CI OSV audit, watchfiles floor; heading set preserved, untouched entries byte-identical)
+  - Result Log counts satisfy before = OPEN + PARTLY + DONE + OBSOLETE + already-completed and after = before + new
+
+### Sub-step 4.0: M3 log branch merged; branch; slice TODOS; dispatch 5 agents
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - M3 log branch PR MERGED, install.sh exit 0 (recorded); 5 verdict tables in context-log
+- Result Log: [placeholder]
+
+### Sub-step 4.1: Spot-check; maintainer approval
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 4.0
+- Acceptance Criteria:
+  - ≥10 SPOT-CHECK lines and 5 APPROVED records
+- Result Log: [placeholder]
+
+### Sub-step 4.2: Rewrite TODOS.md; checks
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 4.1
+- Acceptance Criteria:
+  - checks (a)-(e) and the count equation hold; milestone gate passes on the branch
+- Result Log: [placeholder]
+
+## Milestone 5: Release
+- Status: PENDING
+- Dependencies: Milestone 4
+- Gate: HARD
+- Audit-Profile: infra
+- Critical-Path: version-pipeline
+- TDD-Waiver: docs-only
+- Mode: HITL
+- Complexity: 45%
+- Effort: 1.4 h
+- Acceptance Criteria:
+  - Step 5.0 takes M4 live and merges RELEASE-CHOICE, DATE-CHECK planned and the GATE APPROVAL ("go to cut — k/k pre-cut criteria"; title = this heading)
+  - release.sh preconditions: clean tree incl. untracked, HEAD == origin/main
+  - `date +%F` re-run before the cut equals the planned date (no file write)
+  - cut with the uv 0.12.3 shim: dry-run exit 0, then --no-push; bump commit's uv.lock diff = project version line only, header unchanged; else stop, the maintainer rolls back
+  - publish after the maintainer's approval: git push --follow-tags origin main; gh release create (release.sh:96-99)
+  - tag and release exist; main CI success; install.sh exit 0
+  - close-out branch: CRITICAL_PATH_REVIEW naming VERSION, retro aa-ma-impact --milestone 5 unexplained=0, Impact-Explained lines, MAIN-PUSH APPROVED, observed date, TESTS_VERIFIED; merged
+
+### Sub-step 5.0: M4 go-live; release choice and approval record merged
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Acceptance Criteria:
+  - M4 merged, install.sh, main CI success; RELEASE-CHOICE, DATE-CHECK planned and GATE APPROVAL on origin/main
+- Result Log: [placeholder]
+
+### Sub-step 5.1: Date re-check, dry-run, no-push cut with the uv shim, lock check, approved publish
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 5.0
+- Acceptance Criteria:
+  - tag and release exist; CI green; install.sh exit 0
+- Result Log: [placeholder]
+
+### Sub-step 5.2: Close-out branch merged
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 5.1
+- Acceptance Criteria:
+  - chore/deps-and-hardening-m5-close MERGED; latest main CI success; git status clean
+- Result Log: [placeholder]

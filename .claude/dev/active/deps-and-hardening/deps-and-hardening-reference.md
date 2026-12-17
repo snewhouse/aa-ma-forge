@@ -1,0 +1,44 @@
+# deps-and-hardening Reference
+
+## Immutable Facts and Constants
+
+### Deadline
+- `.pip-audit-ignore` entries PYSEC-2026-2475, PYSEC-2026-2476 (fastmcp <3.2) and PYSEC-2026-2447 (diskcache) expire **2027-01-12**; `tests/security/test_deps_audit.py` fails expired entries; CI `deps` job (`.github/workflows/security.yml:51-80`) passes them as `--ignore-vuln`.
+
+### Versions (planning baseline, main 48bf3c8d)
+- Locked: fastmcp 2.14.7, mcp 1.30.0, watchfiles 1.3.0, diskcache 5.6.3 (via `py-key-value-aio[disk]` 0.3.0), ruff 0.15.9. `uv.lock` header `version = 1`, `revision = 5`.
+- Target: `fastmcp>=3.4.10,<4` (3.4.9 carries GHSA-7xgj-8392-5q4r; 3.4.10 and 3.4.16 have no OSV advisory; latest 3.x = 3.4.16; fastmcp 3.x is a metapackage over `fastmcp-slim[client,server]==<same>`).
+- fastmcp-slim 3.x requires `mcp<2.0,>=1.24.0` and `py-key-value-aio[filetree,keyring,memory]<0.5.0,>=0.4.4` (no `[disk]` → no diskcache); Python ≥3.10 (repo ≥3.11).
+- Root dev pin `pyproject.toml:158` `mcp>=1.29.1,<2` stays; `pyproject.toml:26` `watchfiles>=0.21,<2.0`.
+- codemem pin today: `packages/codemem-mcp/pyproject.toml:25` `fastmcp>=2.0`.
+- CI uv: `version: '0.12.3'` (`security.yml:42` and 7 more); local uv 0.13.10. Lock with `uvx --from 'uv==0.12.3' uv lock …` (L-069).
+- PyPI's advisory feed misses PYSEC-2026-338 / GHSA-vv7q-7jx5-f767 (fastmcp <3.2.0) that OSV lists — CI pip-audit (default PyPI service) cannot see OSV-only advisories (TODOS entry, M4).
+- diskcache 5.6.4 released 2026-12-15, no OSV record against it (moot once diskcache leaves the tree).
+
+### Paths
+- Sync hook bug: `src/aa_ma/sync.py:421-424` builds `$CLAUDE_HOME/hooks/security-static-check.sh`; `scripts/install.sh` links hooks into `$CLAUDE_HOME/hooks/lib/` (`:162-168`, generic loop `:486`); test fixture `tests/test_sync.py:102-103`, assertion `:866`.
+- Hook bypass marker: `[security-bypass: <reason>]` on its own line (`claude-code/hooks/security-static-check.sh:32,53`).
+- Git isolation: `tests/conftest.py::pytest_configure` already sets `XDG_STATE_HOME` (`codemem-test-state-`) and `XDG_CACHE_HOME`; `tests/analysis/test_stamp.py:589` sets its own `GIT_CONFIG_GLOBAL`. Measured: full suite under `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1` = 4116 passed, 5 skipped (48bf3c8d); as-is fails `tests/test_sync.py::test_crlf_preserved` (`:501-503`, CalledProcessError).
+- BOM bug: `claude-code/skills/sole-dev-merge/scripts/private_terms.py:129` `read_text(encoding="utf-8")`; `str.strip()` does not remove U+FEFF.
+- MCP server: `claude-code/codemem/mcp/server.py` — `from fastmcp import FastMCP` (:30), `FastMCP(name="codemem")` (:97), `server.tool(wrapped, name=canonical|alias)` (:327, :330), `build_server().run(transport="stdio")` (:351). Launched by `.mcp.json`: `uv --directory ${PWD} run python claude-code/codemem/mcp/server.py`, env `CODEMEM_REPO_ROOT=${PWD}`.
+- Server test API: `tests/codemem/test_mcp_server.py:67,76` `get_tool`, `:163-165` `get_tools().items()` (only use); `test_mcp_server_integration.py:56-58`, `test_x2_envelope.py:38-39` `get_tool` + `tool.run(kwargs).structured_content`.
+- Cold-build race: `packages/codemem-mcp/src/codemem/journal/lock.py:87-90` (`fcntl.lockf`, per process), `incremental.py:436-438` (fixed `<db>.rebuild`), `mcp_tools/__init__.py:299` `_build_if_missing`; fastmcp 2.14.7 runs sync tools inline (`fastmcp/tools/tool.py:382`); 3.x defaults `run_in_thread=True`; `FastMCP.tool(fn, *, name=..., run_in_thread: bool = True)` exists in fastmcp-slim 3.4.10 (`server/server.py:1793`).
+- Banner: fastmcp 2.14.7 prints a banner and runs a PyPI version check by default (`server.py:597`, `utilities/cli.py:204,258`); in 3.4.16 the check runs only inside `log_server_banner`, so `show_banner=False` stops both.
+- Measured MCP contract (2.14.7 vs 3.4.10 vs 3.4.16): 16 tools (14 canonical + `find_references`, `find_dead_code`); identical descriptions, params, defaults, outputSchema, structuredContent and text; only change: `inputSchema.additionalProperties: false`.
+- sdm: `claude-code/skills/sole-dev-merge/scripts/sdm.sh` `cmd_finish` requires PR head == local branch (:314), same repo (:315), PR head oid == HEAD (:318); merge strategy rebase; deletes the remote branch with `--force-with-lease`.
+- Release: `scripts/release.sh <major|minor|patch> --headline "<text>" [--dry-run] [--no-push] [--skip-evals]`; preconditions on main, clean incl. untracked, HEAD == origin/main (:40-43); heading date `date +%F` (:55); `--no-push` exits at :93; publish = `git push --follow-tags origin main` + `gh release create` (:96-99). commitizen `pre_bump_hooks = ["uv lock --quiet"]` (pyproject:129); `VERSION` holds `__version__ = "0.21.0"`.
+- Fence 4: `src/aa_ma/impact.py`, `IMPACT_EXCLUDE` (:73-79) covers `.claude/dev/**`, `docs/architecture/**`, `tests/golden/**`, `uv.lock`, `CHANGELOG.md` — not `docs/research/**`; `aa-ma-impact <plan> <tasks> --milestone N --base SHA [--head REF]`; `Impact-Explained: <path> — <reason>` in tasks.md.
+- Critical-Path globs: `src/aa_ma/plan_parsers.py:101-124` (`.github/dependabot.yml`, `.github/workflows/**`, `claude-code/skills/sole-dev-merge/**` → hook-modification; `VERSION`, `scripts/release.sh` → version-pipeline; `src/aa_ma/sync.py` in none).
+- Dependabot PRs open (2026-12-09): #102 setup-uv 10.4.0→10.4.2, #103 setup-node 7.1.0→7.2.0, #104 ruff 0.15.9→0.17.6, #105 mcp 1.30.0→2.3.0 (lock also moves fastmcp → 4.2.8), #106 griffe 2.3.2→2.4.1, #107 commitizen 4.19.1→4.20.1, #108 hypothesis 6.170.14→6.170.27. CI workflows: only `security.yml` (push, pull_request, schedule; `contents: read`; no secrets).
+- TODOS.md (48bf3c8d): 5 `##` sections, 126 `###` entries (107 open-side, 19 under `## Completed`), no duplicate headings.
+
+### Research files
+- docs/research/deps-and-hardening-fastmcp-3-migration.md — what changes moving codemem from fastmcp 2.14.7 to >=3.2,<4 (Valid-Through: see file header)
+- docs/research/deps-and-hardening-mcp-sdk-2-server.md — can codemem drop fastmcp for the official mcp 2.3.0 server (option B, not chosen) (Valid-Through: see file header)
+
+### Key symbols (codemem, HEAD 48bf3c8d)
+- `aa_ma.sync._security_check(run, msgfile)`; `codemem_mcp_server.build_server() -> FastMCP`; `_with_autobuild` / `_ensure_fresh` in server.py; `codemem.mcp_tools._build_if_missing(db_path, repo_root, cap)`.
+
+Architecture View: see plan.md §13
+
+_Last Updated: 2026-12-17_

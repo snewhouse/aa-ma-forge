@@ -23,14 +23,14 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - CRITICAL_PATH_REVIEW for this milestone naming claude-code/skills/sole-dev-merge/scripts/private_terms.py
 
 ### Sub-step 1.0: Pull, install, branch, baseline, plan artefacts
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - main pulled, install.sh run, branch fix/deps-and-hardening-m1 cut
   - AA-MA artefacts and the two docs/research/deps-and-hardening-*.md files committed
   - provenance BASELINE line with as-is and isolated pass/fail counts; git status clean
-- Result Log: [placeholder]
+- Result Log: Mode: HITL — approved. Branch fix/deps-and-hardening-m1 from main 48bf3c8d (= origin/main = live worktree; install.sh run by the maintainer). Plan artefacts + 2 research files committed 89b5f73b (pre-commit passed; privacy scan 0 hits). BASELINE: as-is 4119 passed / 1 failed (test_crlf_preserved CalledProcessError) / 2 skipped; isolated 4120 passed / 0 failed. Validator Tier 2 WARN (4 non-M1 warnings, all fixed in plan before commit).
 
 ### Sub-step 1.1: RED — four failing tests, committed alone
 - Status: PENDING

@@ -53,3 +53,27 @@
 - Count note: the planning-time "4116 passed, 5 skipped" (reference, plan M1 Baseline) came from a verification agent running `pytest tests --ignore=tests/perf` under isolation; BASELINE uses the default `uv run pytest` (4120 passed, 2 skipped at 89b5f73b). Different selections, not a regression.
 
 _This log will be updated via context compaction as the task progresses._
+
+## [2026-12-17] Step 2.0 — M1 go-live and fastmcp-3 prototype (a)–(e)
+
+**M1 go-live:** PR #129 (`fix/deps-and-hardening-m1`) MERGED 2026-12-17T13:29:21Z; main d32733ba CI: Security Scanning success (run 50064163053), CodeQL success (50064161438); `scripts/install.sh` exit 0 (82 symlinks; live worktree at d32733ba). Branch `deps/fastmcp-3` cut from d32733ba.
+
+**Prototype:** worktree `../aa-ma-forge-proto`, branch `prototype/fastmcp-3` (local, never merged), commit 8cf5ff50: pin `fastmcp>=3.4.10,<4`, re-lock, spike `claude-code/codemem/mcp/spike_fastmcp3.py` + run outputs. server.py unchanged in the prototype; the spike patches `FastMCP.tool` to inject `run_in_thread=False`.
+
+- **(e) versions:** `fastmcp=3.4.16 fastmcp-slim=3.4.16 mcp=1.30.0 py=3.13.5` (the re-lock resolves the newest 3.x).
+- **(a) tests/codemem on 3.4.16, server unchanged:** `1 failed, 1200 passed, 1 skipped, 2 deselected` — the one failure is `test_mcp_server.py:163` `AttributeError: 'FastMCP' object has no attribute 'get_tools'` (planned). `test_mcp_server_integration.py` and `test_x2_envelope.py` pass unchanged: `get_tool`/`tool.run`/`structured_content` are unchanged in 3.4.16.
+- **(b) stdio round-trip through `.mcp.json`'s command** (`uv --directory <dir> run python claude-code/codemem/mcp/server.py`, `CODEMEM_REPO_ROOT=<dir>`): proto serverInfo `codemem 3.4.16`, main `codemem 2.14.7`; `proto tools=16 main tools=16 same=True`. Banner: default run prints it (box-drawing, "FastMCP") on both; with `run(transport="stdio", show_banner=False)` stderr is 162 chars, box-drawing=False, 'FastMCP' absent, only `INFO Starting MCP server 'codemem' with transport 'stdio'`.
+- **(c) concurrency harness** (tmp git repo with one committed `.py`, empty `XDG_CACHE_HOME`, `asyncio.gather` of n `search_symbols` calls via `get_tool(...).run`, then a third call; 5 repeats each):
+  - default `run_in_thread=True`, cold, n=2: **0/5 ok** — `build failed: OperationalError: disk I/O error` / `FileNotFoundError` (also one `UntrustedIndex` warning); n=8: 0/5 ok. Third call afterwards: no error, `stale=False` (self-heals, but the concurrent calls return errors).
+  - default, warm, n=2 and n=8: 5/5 ok.
+  - `run_in_thread=False`, cold and warm, n=2 and n=8: **5/5 ok each** (40/40), third call `stale=False`, matches=1.
+- **(d)** `server.tool(fn, name=..., run_in_thread=False)` accepted: 16 tools registered, `run_in_thread` values `{False}`. Risk 1's fallback (threading.Lock in `mcp_tools/__init__.py`) is not needed; the Contract stays as planned.
+- **VERDICT: YES** — `b=True d=True inline-concurrency-all-ok=True default-thread-concurrency-all-ok=False` (the default thread mode reproduces the cold-build race; `run_in_thread=False` removes it).
+
+**Findings that change the plan (verdict-changes-plan: YES):**
+1. **Lock recipe.** `uvx --from 'uv==0.12.3' uv lock --upgrade-package fastmcp` rewrites the header `revision = 5` → `3` (main has carried `revision = 5` since 01acbcea, 2026-10-27, and CI's uv 0.12.3 accepts it). Local uv 0.13.10 `uv lock --upgrade-package fastmcp` gives a byte-identical body and keeps the header; `uvx --from 'uv==0.12.3' uv lock --check` rc 0 and `uv sync --locked` rc 0. Step 2.2 therefore locks with local uv and proves CI-compatibility with uv 0.12.3 `lock --check` + `sync --locked`; the header-unchanged criterion stays. This narrows L-069 (the rule assumed the lock header matched CI's uv's own revision).
+2. **Harness wording.** `search_symbols` always returns an `error` key (None on success), so "both results carry no `error` key" can never hold; the test asserts `error` is None (falsy) instead.
+3. **Package diff:** 22 packages added/removed/updated, all in `uv tree --universal --package fastmcp` on main or the branch (async-timeout via redis, tzdata marker-gated); `uv tree` on the branch has no diskcache/pydocket/fakeredis.
+4. **Impact-Explained** for the two conditional Contract rows (integration, x2-envelope): unchanged, API holds.
+
+**Maintainer decision (2026-12-17, Step 2.0 HITL):** verdict accepted; the three plan changes above adopted (lock with local uv + uv 0.12.3 `lock --check`/`sync --locked`, header kept; concurrency test asserts `error` is None; Impact-Explained for the integration and x2-envelope rows). Prototype worktree removed; local branch `prototype/fastmcp-3` (8cf5ff50) kept, never pushed or merged. Angle-3 plan-verification check on the delta dispatched before Step 2.2.

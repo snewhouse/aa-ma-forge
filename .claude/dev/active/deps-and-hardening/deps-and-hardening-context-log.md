@@ -77,3 +77,8 @@ _This log will be updated via context compaction as the task progresses._
 4. **Impact-Explained** for the two conditional Contract rows (integration, x2-envelope): unchanged, API holds.
 
 **Maintainer decision (2026-12-17, Step 2.0 HITL):** verdict accepted; the three plan changes above adopted (lock with local uv + uv 0.12.3 `lock --check`/`sync --locked`, header kept; concurrency test asserts `error` is None; Impact-Explained for the integration and x2-envelope rows). Prototype worktree removed; local branch `prototype/fastmcp-3` (8cf5ff50) kept, never pushed or merged. Angle-3 plan-verification check on the delta dispatched before Step 2.2.
+
+## [2026-12-17] Step 2.4 decisions
+- PYSEC grep: the plan's exclusion list omits `.claude/dev/active/` (it excludes `.claude/dev/completed`, where these records go at archive); the two hits there (reference.md deadline fact, context-log research summary) are history and stay. With `':!.claude/dev/active'` added the grep prints nothing. CHANGELOG and the test docstring cite the GHSA aliases instead of the PYSEC IDs.
+- Local pip-audit runs on /usr/bin/python3 (3.14.4) with the locked pip-audit 2.10.1, because the uv-managed CPython lacks `venv` (environmental, pre-existing; reference.md M2 facts).
+- No workflow change: an empty `.pip-audit-ignore` gives an empty `--ignore-vuln` list in the deps job (verified with the job's own loop under `bash -eo pipefail`).

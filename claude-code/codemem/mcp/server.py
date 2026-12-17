@@ -321,6 +321,10 @@ def build_server() -> FastMCP:  # noqa: C901  # why: pre-existing (21 before M15
 
         return wrapper
 
+    # why: run_in_thread=False keeps fastmcp 2.x's inline execution. The cold index build
+    # (fixed <db>.rebuild name, per-process fcntl lock) is not thread-safe within one
+    # process, and fastmcp 3.x threads sync tools by default. Cost: a cold build blocks
+    # ping/cancel on the event loop (~1 s on this repo); fine for one stdio client.
     for handlers in (m1_handlers, m3_handlers):
         for canonical, handler in handlers.items():
             wrapped = _with_autobuild(handler)

@@ -33,13 +33,13 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: HITL — approved. Branch fix/deps-and-hardening-m1 from main 48bf3c8d (= origin/main = live worktree; install.sh run by the maintainer). Plan artefacts + 2 research files committed 89b5f73b (pre-commit passed; privacy scan 0 hits). BASELINE: as-is 4119 passed / 1 failed (test_crlf_preserved CalledProcessError) / 2 skipped; isolated 4120 passed / 0 failed. Validator Tier 2 WARN (4 non-M1 warnings, all fixed in plan before commit).
 
 ### Sub-step 1.1: RED — four failing tests, committed alone
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 1.0
 - Acceptance Criteria:
   - as-is run fails exactly 5: the 4 new tests (AssertionError) + test_crlf_preserved (CalledProcessError); all else passes
   - committed by hand; `git show --name-only` lists only tests/ files; Result Log via aa-ma-sync --aa-ma-only
-- Result Log: [placeholder]
+- Result Log: Mode: AFK — auto-dispatched. RED committed alone in 9d08a8ec (tests/ only: test_sync.py, test_git_isolation.py new, test_private_terms_helper.py). Targeted: 4 failed, all AssertionError (hook not found at hooks/lib; hooks/ stub run; core.autocrlf=input leaked; BOM hid both terms). Full as-is suite: 5 failed (the 4 + test_crlf_preserved CalledProcessError), 4119 passed, 2 skipped. Fixture stays at hooks/ until GREEN.
 
 ### Sub-step 1.2: GREEN — the three fixes
 - Status: PENDING

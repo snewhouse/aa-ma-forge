@@ -111,7 +111,7 @@ Files:
 **Acceptance Criteria:**
 - [ ] Prototype on `prototype/fastmcp-3` (Skill(prototype)), measured: (a) `tests/codemem` result; (b) a stdio round-trip through `.mcp.json`'s launch command returns a `tools/list` result with the same tool names as main; (c) the `test_concurrent_cold_calls_build_one_valid_index` harness (below) run against a repo with **no index** and against a warm index, with and without `run_in_thread=False`, each reporting success/failure and whether a third call then returns `stale: false`; (d) whether `server.tool(fn, name=..., run_in_thread=False)` is accepted. (e) the exact `fastmcp` and `fastmcp-slim` versions it ran (the re-lock resolves the newest 3.x, not the 3.4.10 floor). Verdict line `PROTOTYPE — Milestone 2 … — <verdict> — verdict-changes-plan: YES|NO`.
 - [ ] `packages/codemem-mcp/pyproject.toml`: `fastmcp>=3.4.10,<4`. Root `pyproject.toml:158` dev pin `mcp>=1.29.1,<2` unchanged.
-- [ ] `uv.lock` re-locked with CI's uv (`uvx --from 'uv==0.12.3' uv lock --upgrade-package fastmcp`): `diff <(git show main:uv.lock | head -3) <(head -3 uv.lock)` is empty (L-069); every package added or removed in the lock diff appears in `uv tree --package fastmcp` on main or on the branch; `uv tree` shows no `diskcache`, `pydocket` or `fakeredis`.
+- [ ] `uv.lock` re-locked with local uv (`uv lock --upgrade-package fastmcp`) and proven CI-compatible with `uvx --from 'uv==0.12.3' uv lock --check` and `uvx --from 'uv==0.12.3' uv sync --locked` (both rc 0) (revised after the M2 prototype, 2026-12-17: uv 0.12.3 `uv lock` rewrites `revision = 5`→`3`; context-log Step 2.0); `diff <(git show main:uv.lock | head -3) <(head -3 uv.lock)` is empty; every package added or removed in the lock diff appears in `uv tree --package fastmcp` on main or on the branch; `uv tree` shows no `diskcache`, `pydocket` or `fakeredis`.
 - [ ] `claude-code/codemem/mcp/server.py`: every tool and alias registers with `run_in_thread=False` (fastmcp 2.x ran sync tools inline; codemem's cold build uses a fixed `<db>.rebuild` temp name and a `fcntl.lockf` lock that does not exclude threads of one process, `journal/lock.py:87-90`, `incremental.py:436-438`); `run(transport="stdio", show_banner=False)` (this also stops fastmcp's PyPI update check, which runs only inside the banner). `git diff main -- claude-code/codemem/mcp/server.py` touches only the `server.tool(` calls and the `run(` line.
 - [ ] `tests/codemem/test_mcp_server.py:163-165` use `list_tools()` and iterate the returned list (no `.items()`); all `tests/codemem` pass.
 - [ ] `tests/codemem/test_fastmcp3_upgrade.py`:
@@ -119,7 +119,7 @@ Files:
   - `test_stdio_server_writes_no_banner`: spawn the server over stdio, `initialize` + `tools/list`; the tool-name set equals the set recorded from main at Step 2.1; stderr contains no `FastMCP` banner text and no box-drawing characters (U+2500–U+257F) — a `Starting MCP server` log line is allowed;
   - `test_tools_list_contract_unchanged`: over stdio `tools/list`, per tool `(inputSchema minus additionalProperties, outputSchema, description)` equals a snapshot recorded from main at Step 2.1; and every `inputSchema.get("additionalProperties") is False` (the one expected 3.x change, asserted explicitly);
   - `test_error_dict_convention`: `tools/call search_symbols {"query": "a;b"}` returns `isError` false and `structuredContent` keys equal `{error, matches, index_sha, head_sha, stale, stale_reason}`;
-  - `test_concurrent_cold_calls_build_one_valid_index`: in a `tmp_path` git repo with one committed `.py` file, `CODEMEM_REPO_ROOT` set to it and `XDG_CACHE_HOME` an empty temp dir (no index), `asyncio.gather` two `(await server.get_tool("search_symbols")).run({"query": "<a symbol in the file>"})` calls on `build_server()`; both results carry no `error` key; a third call returns no `error` and `stale` is `false`.
+  - `test_concurrent_cold_calls_build_one_valid_index`: in a `tmp_path` git repo with one committed `.py` file, `CODEMEM_REPO_ROOT` set to it and `XDG_CACHE_HOME` an empty temp dir (no index), `asyncio.gather` two `(await server.get_tool("search_symbols")).run({"query": "<a symbol in the file>"})` calls on `build_server()`; both results carry `error` None (`search_symbols` always returns the key — prototype finding); a third call returns `error` None and `stale` is `false`.
 - [ ] `.pip-audit-ignore` holds only its header comments (`grep -vcE '^\s*(#|$)' .pip-audit-ignore` prints 0); `uv run pytest tests/security/test_deps_audit.py` and `uv export --frozen --no-emit-workspace --no-emit-project -o req.txt && uv run pip-audit --disable-pip --require-hashes --strict -r req.txt` both exit 0.
 - [ ] `.github/dependabot.yml`: the `uv` ecosystem ignores `version-update:semver-major` for `mcp` and `fastmcp` (syntax checked against GitHub's docs via Context7 at the step, cited in reference); `test_dependabot_watches_actions_and_uv_weekly_with_a_cooldown` still passes.
 - [ ] CHANGELOG `### Security` has a bullet containing `fastmcp 3.4.10`; `git grep -nE 'PYSEC-2026-24(47|75|76)' -- ':!docs/adr' ':!docs/research' ':!.claude/dev/completed' ':!TODOS.md'` prints nothing (ADR-0022:73 is a frozen decision record and stays; TODOS:528-530 closes in M4).
@@ -209,7 +209,7 @@ Files:
 
 **Risks:**
 1. Each merge moves main, so the next uv-lock PR conflicts: rebase one at a time, merge, then request the next rebase.
-2. Dependabot re-locks with its own uv and changes the lock header: close that PR (approved) and redo the bump locally with uv 0.12.3 on an own branch.
+2. Dependabot re-locks with its own uv and changes the lock header: close that PR (approved) and redo the bump locally with local uv on an own branch, proven with uv 0.12.3 `lock --check` + `sync --locked` (revised after the M2 prototype, 2026-12-17: uv 0.12.3 `uv lock` rewrites `revision = 5`→`3`; context-log Step 2.0).
 3. The branch delete inside `sdm.sh finish` (a `git push --force-with-lease … :refs/heads/<branch>`) is stopped by the permission check: `STATUS: BRANCH_NOT_DELETED` is reported to the maintainer, who deletes it.
 
 #### Contract
@@ -295,7 +295,7 @@ Files:
 - [ ] Context-log records `RELEASE-CHOICE level=<major|minor|patch> headline="<text>" evals=<run|skip>` from the maintainer; the provenance line for the `release.sh` call matches it.
 - [ ] The M5 HARD-gate approval record is on origin/main before `release.sh` runs (L-087); the working tree is clean including untracked files and `HEAD == origin/main` (`release.sh:40-43`).
 - [ ] L-076: the Step 5.0 branch records `DATE-CHECK planned=<date> constants=<none|list>`; immediately before the cut `date +%F` (the form `release.sh:55` uses for the CHANGELOG heading) is re-run (no file write, the tree must stay clean) and must equal it, else stop; the observed value goes into the close-out provenance at Step 5.2.
-- [ ] The cut runs with uv 0.12.3 first on PATH (a two-line shim in the scratchpad, `exec uvx --from 'uv==0.12.3' uv "$@"`), because commitizen's `pre_bump_hooks` run `uv lock` (L-069): `scripts/release.sh <level> --headline "<text>" --dry-run` exits 0, then the same with `--no-push`; the bump commit's `uv.lock` diff is only the project's own version line and its header is unchanged. If not: stop; the maintainer runs the runbook rollback (`git tag -d v<ver>; git reset --hard origin/main`, which this session may not run) and the cause is fixed first.
+- [ ] The cut runs with local uv (no uv 0.12.3 shim (revised after the M2 prototype, 2026-12-17: uv 0.12.3 `uv lock` rewrites `revision = 5`→`3`; context-log Step 2.0); commitizen's `pre_bump_hooks` run `uv lock`), and after the `--no-push` cut `uvx --from 'uv==0.12.3' uv lock --check` exits 0: `scripts/release.sh <level> --headline "<text>" --dry-run` exits 0, then the same with `--no-push`; the bump commit's `uv.lock` diff is only the project's own version line and its header is unchanged. If not: stop; the maintainer runs the runbook rollback (`git tag -d v<ver>; git reset --hard origin/main`, which this session may not run) and the cause is fixed first.
 - [ ] The maintainer approves the push (recorded at Step 5.2 as `MAIN-PUSH APPROVED <ts>`); then the two publish lines `release.sh` skipped under `--no-push` (`release.sh:96-99`): `git push --follow-tags origin main`, and `gh release create v<ver> --title v<ver> --notes-file <the v<ver> CHANGELOG section>`.
 - [ ] `git ls-remote --tags origin v<ver>` and `gh release view v<ver>` succeed; latest main CI concluded success; `scripts/install.sh` exit 0.
 - [ ] On `chore/deps-and-hardening-m5-close`: `CRITICAL_PATH_REVIEW — Milestone 5 … — version-pipeline: VERSION`, the retro `aa-ma-impact --milestone 5 --base <main right after the Step 5.0 merge> --head v<ver>` output (`unexplained=0`), `Impact-Explained:` lines for the Contract rows citing the bump commit, the Result Logs and TESTS_VERIFIED; merged via `/sole-dev-merge`.
@@ -309,7 +309,7 @@ Files:
 **Risks:**
 1. CHANGELOG Unreleased misses an item: each M1–M4 merge's bullet checked before the dry-run.
 2. Evals flaky (`aa-ma-plan/artifact-names`, TODOS): the maintainer decides `--skip-evals` or a re-run.
-3. The local uv rewrites the lock header in the bump commit: prevented by the uv 0.12.3 shim, caught by the `--no-push` diff check.
+3. The local uv rewrites the lock header in the bump commit: caught by the `--no-push` diff check (local uv keeps `revision = 5`; a uv 0.12.3 shim would rewrite it to 3 — M2 prototype).
 
 #### Contract
 ```text
@@ -340,7 +340,7 @@ Files:
 
 | Dependency | Class | Notes |
 |---|---|---|
-| `uv` 0.12.3 via `uvx` | Required | CI's pin; every lock change (L-069) |
+| `uv` 0.12.3 via `uvx` | Required | CI's pin; checks every lock change (`lock --check`, `sync --locked`); locking itself uses local uv (M2 prototype) |
 | `bats`, `shellcheck`, `pip-audit` (dev group) | Dev-only | suites, CI parity |
 | `gh` | Required | PR comments, close #105, sdm.sh |
 | `/sole-dev-merge` (`sdm.sh`) | Required | the only route to main |
@@ -443,7 +443,7 @@ sequenceDiagram
   B->>G: tests, impact, hook-modification review
   G->>M: sole-dev-merge
   M->>W: install.sh
-  M->>P: M2 prototype, lock with uv 0.12.3, stdio round-trip, cold concurrent calls
+  M->>P: M2 prototype, lock (local uv, uv 0.12.3 check), stdio round-trip, cold concurrent calls
   P->>B: verdict, then tests, pin, inline tools, no banner
   B->>G: HARD gate approval, deps audit with no ignores
   G->>M: sole-dev-merge, close PR 105

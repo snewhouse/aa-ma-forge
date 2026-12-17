@@ -77,7 +77,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Acceptance Criteria:
   - prototype measured (a)-(e); PROTOTYPE line for this milestone with verdict-changes-plan
   - packages/codemem-mcp/pyproject.toml `fastmcp>=3.4.10,<4`; root mcp dev pin unchanged
-  - uv.lock re-locked with uv 0.12.3; header unchanged; every added/removed package in fastmcp's tree; no diskcache/pydocket/fakeredis
+  - uv.lock re-locked with local uv, uv 0.12.3 lock --check + sync --locked rc 0 (prototype: 0.12.3 lock rewrites revision 5→3); header unchanged; every added/removed package in fastmcp's tree; no diskcache/pydocket/fakeredis
   - server.py: every tool and alias `run_in_thread=False`; `run(transport="stdio", show_banner=False)`; no other server.py change
   - test_mcp_server.py uses list_tools() as a list
   - test_fastmcp3_upgrade.py: lock, banner, tools/list contract snapshot (additionalProperties is False), error-dict convention, cold concurrent calls
@@ -112,7 +112,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Mode: AFK
 - Dependencies: Sub-step 2.1
 - Acceptance Criteria:
-  - lock test passes; header diff empty; every added/removed package in fastmcp's tree
+  - lock test passes; header diff empty; uv 0.12.3 lock --check and sync --locked rc 0; every added/removed package in fastmcp's tree
 - Result Log: [placeholder]
 
 ### Sub-step 2.3: Server and test API changes
@@ -236,7 +236,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - Step 5.0 takes M4 live and merges RELEASE-CHOICE, DATE-CHECK planned and the GATE APPROVAL ("go to cut — k/k pre-cut criteria"; title = this heading)
   - release.sh preconditions: clean tree incl. untracked, HEAD == origin/main
   - `date +%F` re-run before the cut equals the planned date (no file write)
-  - cut with the uv 0.12.3 shim: dry-run exit 0, then --no-push; bump commit's uv.lock diff = project version line only, header unchanged; else stop, the maintainer rolls back
+  - cut with local uv (no 0.12.3 shim — M2 prototype: 0.12.3 lock rewrites revision 5→3), then uv 0.12.3 lock --check rc 0: dry-run exit 0, then --no-push; bump commit's uv.lock diff = project version line only, header unchanged; else stop, the maintainer rolls back
   - publish after the maintainer's approval: git push --follow-tags origin main; gh release create (release.sh:96-99)
   - tag and release exist; main CI success; install.sh exit 0
   - close-out branch: CRITICAL_PATH_REVIEW naming VERSION, retro aa-ma-impact --milestone 5 unexplained=0, Impact-Explained lines, MAIN-PUSH APPROVED, observed date, TESTS_VERIFIED; merged

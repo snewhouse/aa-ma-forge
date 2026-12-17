@@ -73,3 +73,10 @@ Generated: 2026-12-17 | Mode: automated | Revision: 3 (2 revise loops)
 - v1: 2026-12-17. Wave 1 had 2 CRITICAL and 28 WARNING; Wave 2 had 5 CRITICAL (1 disputed) and 20 WARNING → FAIL.
 - v2: 2026-12-17. Loop 1: 6 CRITICALs resolved, 1 new CRITICAL (M5 DATE-CHECK vs clean tree) → FAIL.
 - v3: 2026-12-17. Loop 2: all resolved; 2 WARNING + 5 INFO → PASS WITH WARNINGS. The warnings (PYSEC grep pathspec; contract-snapshot RED) and the INFOs were applied afterwards.
+
+## Re-check: Angle 3 on the M2 prototype decision delta (2026-12-17)
+Trigger: `PROTOTYPE — Milestone 2 … — YES — verdict-changes-plan: YES`. One impact agent, read-only.
+- Result: **PASS WITH WARNINGS** — 0 CRITICAL, 10 WARNING, 2 INFO.
+- OK: CI (`setup-uv 0.12.3`, `uv sync --locked`, `uv export --frozen`) has accepted `revision = 5` since 01acbcea; commitizen `pre_bump_hooks` and `release.sh` read only the version line; no test reads the lock header; integration + x2-envelope tests use only `get_tool`/`tool.run`/`structured_content` (unchanged in 3.4.16); Contract unchanged (Risk 1 fallback not taken); Step 2.1 RED/GREEN split unaffected.
+- WARNINGs fixed in the plan/tasks/reference the same day: M2 lock criterion and Step 2.2 criterion (local uv + uv 0.12.3 `lock --check`/`sync --locked`); harness wording (`error` None); M3 Risk 2 and M5 cut (no uv 0.12.3 shim — it would rewrite the header and trip M5's stop rule); reference.md lock fact; deps table and §13 Flow wording; Impact-Explained lines (already in 20c7cf50).
+- Open (flagged, not fixed here): `docs/lessons.md` L-069 prescribes locking with CI's uv; it needs narrowing (lesson candidate for the maintainer's approval).

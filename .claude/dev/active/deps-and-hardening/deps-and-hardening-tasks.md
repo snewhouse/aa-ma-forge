@@ -141,7 +141,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: HITL — maintainer approved the start and the HARD gate. Boundary on deps/fastmcp-3: code-intel refresh at 996463e0; predicted-vs-actual unpredicted=0; impact overall MEDIUM (dependency upgrade, cascade covered); §6.6 3 reviews 0 CRITICAL / 7 WARNING fixed (950f2939, 1df8ffd1) or deferred to M4; §6.7 conditions pass (4), diagram edges=16 phantom=0 after codemem build, tests 4129 passed, impact unexplained=0 (both re-run after 4a676c4d); §6.8 5 agents 0 CRITICAL / 1 WARNING fixed (4a676c4d) / 10 INFO. Approval record for the exact Milestone 2 heading is in context-log; fastmcp 3.4.16 kept (maintainer).
 
 ## Milestone 3: Dependabot merges
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 2
 - Gate: SOFT
 - Audit-Profile: infra

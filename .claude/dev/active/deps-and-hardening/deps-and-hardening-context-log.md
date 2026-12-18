@@ -343,3 +343,10 @@ DATE-CHECK planned=2026-12-18 constants=none
 - Headline: the maintainer's first answer picked the option labelled "Security and maintenance", whose text was "fastmcp 3.x security fix, dependency updates, TODOS triage"; the HARD-gate question and Step 5.1 confirmed the longer text, which the release carries.
 - §6.8 (infra): 0 CRITICAL / 0 WARNING / 6 INFO; fences: DIAGRAM edges=16 phantom=0, IMPACT unexplained=0, TESTS passed=4129; retro impact 614a7a8f..v0.22.0 unexplained=0.
 - The close-out branch `chore/deps-and-hardening-m5-close` is merged via /sole-dev-merge after this commit; its PR number, main SHA and main CI result are recorded by the archive step (/archive-aa-ma), which runs on the next branch.
+
+## [2026-12-18] Milestone Completion: Milestone 5: Release
+- Status: COMPLETE (approved by the maintainer at §7.3, 2026-12-18: "Approve + merge close-out")
+- Key outcome: v0.22.0 published — fastmcp 3.x security fix, dependency updates (ruff 0.17 rule set), TODOS triage; main CI green; install.sh exit 0.
+- Artifacts: CHANGELOG v0.22.0 heading, README line, VERSION, pyproject.toml, uv.lock (5994da01); tag v0.22.0; GitHub Release v0.22.0.
+- Tests: TESTS_VERIFIED passed=4129; main CI success at 614a7a8f and 5994da01.
+- All five milestones are COMPLETE; next: merge the close-out branch, then /archive-aa-ma deps-and-hardening.

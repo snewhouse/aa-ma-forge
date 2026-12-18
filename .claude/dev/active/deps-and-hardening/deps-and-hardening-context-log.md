@@ -150,3 +150,140 @@ _This log will be updated via context compaction as the task progresses._
 - **Branch:** `docs/deps-and-hardening-m4-todos` from main 97c374fd. TODOS.md unchanged since 48bf3c8d (`git diff --quiet 48bf3c8d..origin/main -- TODOS.md`): 5 `##` sections, 126 `###` entries (107 open-side, 19 under `## Completed`), no duplicate headings.
 - **Triage:** 5 read-only agents, contiguous slices of the 107 open-side entries (22/22/21/21/21; TODOS lines 5-104, 105-330, 331-511, 512-718, 719-876), brief: verdict, evidence (`path:line` or a 7+ char sha), proposed priority, reason, plus an `overlaps` column against the 18 items M1–M3 carried here.
 - **Validator pre-M4 (WARN) decisions:** the carried-item list (18, beyond criterion (d)'s 4) becomes a sixth table "new entries" with proposed priorities for the maintainer's approval at Step 4.1 (W1/W2); edits to existing entries (PARTLY-FIXED body updates, the blast_radius fixture note) go into the approved tables as CHANGE rows, so (e)'s byte-identity applies only to entries with no approved change (W3); (d)'s "fixed items" = the fastmcp 3.x migration entry plus any entry the agents tie to M1–M3 fixes (W4); the carried "weak test" item is tests/codemem/test_git_mining.py::test_repo_root_rejects_outside_path (passes on an unmigrated-DB sqlite3.OperationalError, never reaching the git reject it names) (W7).
+
+## [2026-12-18] Step 4.0 — Triage verdict tables (5 agents, read at origin/main 97c374fd)
+- **Totals (107 open-side entries):** OPEN 64, PARTLY-FIXED 27, DONE 15, OBSOLETE 1. Priority changes proposed: 12 P2→P3 (slice 1 #11 #14; slice 2 #4 #6 #21; slice 3 #9 #10 #11 #14; slice 4 #4 #10), no upgrades. Unverified until the Step 4.1 spot-checks; nothing changes in TODOS.md before the 5 APPROVED records.
+- **Cross-slice notes:** 8cfbf9af (this plan, M1) closes slice 1 #12, #17, the autocrlf part of #2 and the BOM part of #11. Slice 4 #4 (fastmcp 3.x) is PARTLY-FIXED by 1e194b7d; its residual is the watchfiles floor (carried item), so it is reworded rather than duplicated. Triggers met but work not started: slice 4 #6, #7, #8.
+
+### Slice 1 (TODOS lines 5-104, 22 entries)
+| # | heading | verdict | evidence | priority | reason |
+|---|---|---|---|---|---|
+| 1 | P1 backlog: revisit at a later session (parked 2026-11-11) | PARTLY-FIXED | 5e913f39; packages/codemem-mcp/src/codemem/analysis/git_mining.py:118 | P1 same | pointer list stale: item 1 done (residual = #19); 4 P1s still open |
+| 2 | PR #127 review notes: tracked CLAUDE.md (2026-12-16) | PARTLY-FIXED | tests/conftest.py:29-30 (8cfbf9af); tests/test_doc_counts.py:3; CLAUDE.md:27 | P3 same | autocrlf done; docstring personal detail + aa-ma-sync missing from CLAUDE.md open |
+| 3 | PR #125 round-2 review notes and the ignored CLAUDE.md (2026-12-16) | PARTLY-FIXED | .gitignore:1; scripts/check_ai_trailers.py:29,40,43 | P3 same | CLAUDE.md question resolved; check_ai_trailers LOWs open |
+| 4 | Follow-ups from the AI-trailer and Tier 2 PR review (2026-12-16) | OPEN | scripts/check_codemem_doc_drift.py:230; .github/workflows/security.yml:186 | P3 same | MEDIUM substring check unchanged |
+| 5 | PR #122 review notes: adopt-local-skills M7 close-out (2026-12-16) | OBSOLETE | CHANGELOG.md:7 | close | only actionable item done; rest notes on frozen archive |
+| 6 | Private-terms scan: residual gaps after adopt-local-skills M4 §6.8 (2026-12-15) | OPEN | claude-code/skills/sole-dev-merge/scripts/private_terms.py:66 | P3 same | all 4 gaps remain |
+| 7 | PR #120 review notes: adopt-local-skills 7.0 evidence (2026-12-16) | DONE | .claude/dev/completed/adopt-local-skills/adopt-local-skills-provenance.log:141 | close | fixes landed; leftovers left as is in frozen plan |
+| 8 | PR #119 review notes: `/commit-and-push`, `/git-status-smart`, `/please-proceed` (2026-12-16) | OPEN | claude-code/skills/commit-and-push/SKILL.md:31; .../scripts/detect-checks.sh:63-66 | P2 same | 4 MEDIUMs unchanged |
+| 9 | PR #118 review notes: model-invocable `/sole-dev-merge` (2026-12-15) | PARTLY-FIXED | docs/adr/0030-promote-local-skills.md:81; claude-code/skills/sole-dev-merge/SKILL.md:3; tests/skills/test_model_invocation_list.py:37 | P2 same | ADR LOW fixed; consent MEDIUM + test LOW open |
+| 10 | PR #117 review notes: doc-drift-detection and /doc-sync (2026-12-15) | PARTLY-FIXED | claude-code/skills/doc-drift-detection/references/detection-procedure.md:96,122,137 | P2 same | 1 LOW fixed; 5 MEDIUMs open |
+| 11 | PR #116 review notes: private-terms scanner (2026-12-15) | PARTLY-FIXED | 8cfbf9af; private_terms.py:129,137,272,279,300,66 | P2→P3 | fail-open BOM MEDIUM fixed; rest fails closed or LOW |
+| 12 | aa-ma-sync never runs the security hook: wrong install path (2026-12-15) | DONE | src/aa_ma/sync.py:423; 8cfbf9af | close | path fixed with test |
+| 13 | PR #115 review notes: plan-verification lesson IDs and the env-var-drift snippet (2026-12-15) | OPEN | claude-code/skills/plan-verification/SKILL.md:11,136; claude-code/skills/env-var-drift/SKILL.md:57 | P2 same | nothing addressed |
+| 14 | PR #114 review notes: extract-lessons resolve and session-handover (2026-12-15) | PARTLY-FIXED | claude-code/skills/extract-lessons/SKILL.md:63 | P2→P3 | MEDIUM fixed; only LOWs remain |
+| 15 | PR #113 review notes: `/double-check` and the private-terms helper (2026-12-15) | OPEN | claude-code/skills/double-check/SKILL.md:153,158 | P2 same | both MEDIUMs open; helper OSError LOW fixed, _HOME_RE LOW = #11 |
+| 16 | `/sole-dev-merge` is GitHub-only: add GitLab (2026-12-14) | OPEN | claude-code/skills/sole-dev-merge/scripts/sdm.sh:273 | P2 same | not started |
+| 17 | Tests: local runs differ from CI when the global git config sets `core.autocrlf` (2026-12-14) | DONE | tests/conftest.py:29-30; 8cfbf9af; tests/test_git_isolation.py:5 | close | pytest isolated; bats not (carried item 2 still needed) |
+| 18 | evals: `aa-ma-plan/artifact-names` is flaky (2 of 4 runs failed, 2026-12-07) | OPEN | scripts/run-evals.sh:45; evals/aa-ma-plan/artifact-names/case.yaml:10 | P2 same | no keep switch, no fix |
+| 19 | AA-MA logs written with the Edit/Write tools follow symlinks (2026-12-07) | OPEN | claude-code/hooks/lib/aa-ma-chart-guard.sh:211-214; SECURITY.md:110 | P2 same | not done |
+| 20 | codemem resolves a stdlib import to a same-named repo module (2026-12-07) | OPEN | packages/codemem-mcp/src/codemem/resolver.py:83-86 | P3 same | unchanged |
+| 21 | CI: the full pytest suite runs inside the job named `codemem smoke test` (2026-11-11) | OPEN | .github/workflows/security.yml:270-274 | P3 same | not renamed |
+| 22 | PR #81 (scan-untrusted: extensionless files UNKNOWN) + PR #82 (CI runner image) review notes: 7 LOW (2026-10-31) | OPEN | claude-code/skills/secops/scripts/scan-untrusted.sh:239; tests/security/test_ci_python_pin.py:16,28 | P3 same | LOWs unchanged |
+Notes: 8cfbf9af closes #12, #17, autocrlf part of #2, BOM part of #11. #11/#15 share the _HOME_RE gap. Overlap: #17 covers carried item 2 for pytest only (bats still open).
+
+### Slice 2 (TODOS lines 105-330, 22 entries)
+| # | heading | verdict | evidence | priority | reason |
+|---|---|---|---|---|---|
+| 1 | PR #79 (secops: scan-untrusted script) review notes: 2 MEDIUM (1 fixed) + 11 LOW (2026-10-30) | PARTLY-FIXED | claude-code/skills/secops/scripts/scan-untrusted.sh:63,97,106 | P3 same | one MEDIUM fixed; symlink-speed MEDIUM + LOWs open |
+| 2 | PR #78 (secops: untrusted-code scans are advisory) review notes: 1 MEDIUM + 4 LOW: all fixed or superseded on `feat/secops-scan-untrusted` (2026-10-30) | DONE | claude-code/skills/secops/SKILL.md:24 | close | superseded by script |
+| 3 | secops: a tested scan script for code the operator did not write — DONE (`feat/secops-scan-untrusted`, 2026-10-30) | DONE | scan-untrusted.sh; .github/workflows/security.yml:266-267 | close | script + CI bats in place |
+| 4 | PR #77 (secops review steps in the body) review notes: 1 MEDIUM (narrowed; see the untrusted-scan entry) + 4 LOW (2 fixed), deferred under the stop rule | PARTLY-FIXED | claude-code/skills/secops/SKILL.md:26,45-47 | P2→P3 | MEDIUM gone; 2 LOWs |
+| 5 | PR #76 (secops trigger) review notes: 3 MEDIUM (fixed, PR #77) + 4 LOW (1 fixed), deferred under the stop rule | PARTLY-FIXED | 041ddaf5; claude-code/rules/coding-standards.md:43 | P3 same | routing-row LOW open |
+| 6 | PR #75 (run-evals warning on the summary line) review notes + eval re-check findings | PARTLY-FIXED | scripts/run-evals.sh:96-102 | P2→P3 | P2 part fixed in #76; LOWs + flaky case remain |
+| 7 | PR #74 (run-evals clean checkout) review notes: 1 MEDIUM (fixed) + 9 LOW, deferred under the stop rule | PARTLY-FIXED | scripts/run-evals.sh:45,47; .github/workflows/security.yml:254-267 | P2 same | 9 LOWs incl. CI gap |
+| 8 | M13 sdm review (PR #72): 4 LOW — fixed before v0.18.0 (M14.0b) | DONE | SECURITY.md:117 | close | record only |
+| 9 | M12 sdm C1 review (PR #71): deferred (1 MEDIUM + 3 LOW) | OPEN | claude-code/skills/language-conventions/SKILL.md:23; tests/test_autoload_budget.py:35 | P3 | unchanged |
+| 10 | pyproject.toml:74 TODO-format comment (M12 §6.8 INFO) | OPEN | pyproject.toml:76 | P3 | one-line fix; line ref stale |
+| 11 | M11 sdm C1/C2 review: deferred (2 MEDIUM + 8 LOW) | OPEN | src/aa_ma/impact.py:100,297,527-543 | P3 same | unaddressed |
+| 12 | code-conventions-impact M11 §6.3/§6.6: deferred findings (fence 4) | OPEN | packages/codemem-mcp/src/codemem/mcp_tools/sanitizers.py:40; pyproject.toml:163 | P3 same | open |
+| 13 | code-conventions-impact M10 §6.6 review: deferred W6 + efficiency/reuse INFOs | OPEN | measure.py:828; sdm.sh:55 | P3 same | unchanged |
+| 14 | PR for code-conventions-impact 10.0 (live worktree, ADR-0025) review notes: 5 LOW + 1 LOW (C2), deferred under the stop rule | OPEN | scripts/install.sh:107,491 | P3 same | LOWs open |
+| 15 | PR #65 (M16 codemem index location) review notes: 1 MEDIUM + 2 LOW, deferred under the stop rule | PARTLY-FIXED | code-intel-refresh.sh:73 (82f31c8a); tests/codemem/test_safety_parity.py:183 | P3 same | MEDIUM fixed; 2 LOWs |
+| 16 | Hook hot-path and helper tidy-ups (M7 §6.6 review, deferred) | OPEN | claude-code/hooks/ruff-format.sh:63,85-92; aa-ma-log.sh:43,46 | P3 same | unchanged |
+| 17 | Move the commit-time security checks into a git pre-commit hook (upgrade path, ADR-0022 amendment) | PARTLY-FIXED | .pre-commit-config.yaml:14-28 (78321f64, 11bcc860); security-static-check.sh | P2 same | pre-commit half done; hook shrink open; overlaps carried item 5 |
+| 18 | security-static-check LOWs (split from the PR #30 Stage C entry, 2026-10-13) | PARTLY-FIXED | security-static-check.sh:10-11,119-130,333 | P3 same | 1 of 4 done |
+| 19 | Refuse to append AA-MA records through a symlink (all writers, not just fence 3) | DONE | 5e913f39; aa-ma-log.sh:212; tests/test_append_sites.py | close (was P1) | confirmed |
+| 20 | Fence 3 (TESTS_VERIFIED) follow-ups from the M9 §6.6 review | PARTLY-FIXED | tests-verified.sh:29,70,147 | P3 same | default-branch helper partly; rest open |
+| 21 | Gate scripts: use the installed copy unless the repo is the plugin itself (M9 §6.8) | PARTLY-FIXED | 2097d5e1; tests-verified.sh:179 | P2→P3 | core fix done; Pass-Regex bound remains |
+| 22 | Hooks resolve the active plan from $PWD | OPEN | aa-ma-commit-drift.sh:127 + 3 hooks | P2 same | unchanged |
+Notes: #1-#4 secops leftovers merge candidate; #6/#7 duplicate run-evals fail-open; #13/#20 same sdm.sh:55 default-branch gap. Overlaps: carried item 5 via #17/#18.
+
+### Slice 3 (TODOS lines 331-511, 21 entries)
+| # | heading | verdict | evidence | priority | reason | overlaps |
+|---|---|---|---|---|---|---|
+| 1 | session-start says "AA-MA ACTIVE" for a milestone that is only next PENDING | OPEN | claude-code/hooks/lib/aa-ma-parse.sh:146 | P3 same | still labels first PENDING as ACTIVE | - |
+| 2 | Check the AA-MA commit signature at the `commit-msg` stage, not in the command text | OPEN | claude-code/hooks/aa-ma-commit-signature.sh:155 | P2 same | no commit-msg hook | - |
+| 3 | pre-compact: deferred §6.8 M5 INFOs | OPEN | claude-code/hooks/pre-compact-aa-ma.sh:162 | P3 same | none of 5 done | - |
+| 4 | pre-compact: deferred M5 live-run-3 findings (MEDIUM/LOW, stop rule) | PARTLY-FIXED | claude-code/hooks/pre-compact-aa-ma.sh:100; f3631904 | P3 same | embedded-gitdir + comment fixed; 6 remain | - |
+| 5 | /sole-dev-merge M2 SKILL.md: review-step items (from the stop-rule PR review) | DONE | claude-code/skills/sole-dev-merge/SKILL.md:73 | close | all 5 items in SKILL.md | - |
+| 6 | security-auditor threat model: severity list and coverage (fix/auditor-threat-model-scope review) | PARTLY-FIXED | claude-code/agents/security-auditor.md:28 | P3 same | P1 item done; 5 wording/coverage items open | - |
+| 7 | `sdm.sh ship`: the CI wait ends at the first registered check | OPEN | claude-code/skills/sole-dev-merge/scripts/sdm.sh:284 | P3 same | re-read not added | - |
+| 8 | Stage G2 appear-wait: leading-zero cap and counting (fix/g2-appear-wait-hardening review) | DONE | claude-code/skills/sole-dev-merge/scripts/sdm.sh:238 | close | G2 deleted; fix in sdm.sh | - |
+| 9 | sole-dev-merge-simplify plan: review notes for M1 (docs/sole-dev-merge-simplify-plan review) | PARTLY-FIXED | claude-code/skills/sole-dev-merge/scripts/sdm.sh:144 | P2→P3 | only baseRefName pin left | - |
+| 10 | sdm.sh M1 §6.8 review notes: 14 WARNING + 15 INFO, deferred under the exit contract | PARTLY-FIXED | claude-code/skills/sole-dev-merge/scripts/sdm.sh:135 | P2→P3 | title and ./-prefix items remain | - |
+| 11 | sdm.sh M1 PR review (C1/C2, round 1): 1 MEDIUM + 3 LOW, deferred under the stop rule | PARTLY-FIXED | claude-code/skills/sole-dev-merge/scripts/sdm.sh:61 | P2→P3 | P2 items done; LOWs remain | - |
+| 12 | sdm.sh fix/sdm-failure-lines PR #57 review (C1/C2, 2 rounds): 0 CRITICAL/HIGH, 1 MEDIUM fixed, 7 LOW deferred under the stop rule | OPEN | claude-code/skills/sole-dev-merge/scripts/sdm.sh:134 | P3 same | LOWs unchanged | - |
+| 13 | sole-dev-merge-simplify M2 §6.8 notes: 10 WARNING + 16 INFO (wrong instructions fixed; the rest here) | OPEN | claude-code/hooks/aa-ma-commit-signature.sh:151 | P3 same | rule 8 neither retired nor justified | - |
+| 14 | /sole-dev-merge M2 PR #58 review (C1/C2, round 1): 1 MEDIUM + 2 LOW, deferred under the stop rule | PARTLY-FIXED | claude-code/skills/sole-dev-merge/SKILL.md:46; tests/codemem/test_plugin_surface.py:96 | P2→P3 | MEDIUM + CHANGELOG LOW done; plugin-surface LOW tied to #13 | - |
+| 15 | /sole-dev-merge SKILL.md recovery (fix/sdm-skill-recovery review, round 2): 1 MEDIUM + 2 LOW, deferred under the stop rule | OPEN | claude-code/skills/sole-dev-merge/SKILL.md:53 | P2 same | unchanged | - |
+| 16 | `measure.py` docstring: "the report-based rule of /sole-dev-merge Stage C" is history | DONE | src/aa_ma/analysis/measure.py:4; ddc87f26 | close | reworded | - |
+| 17 | `emit_aa_ma_footer`: reuse CCI's milestone merge-base helper | OPEN | claude-code/hooks/lib/aa-ma-footer.sh:45; claude-code/hooks/lib/aa-ma-parse.sh:629 | P3 same | now actionable (helper on main) | - |
+| 18 | /sole-dev-merge: source the repo's own `aa-ma-footer.sh` only inside aa-ma-forge | DONE | claude-code/skills/sole-dev-merge/scripts/sdm.sh:30 | close | resolved by #19 | - |
+| 19 | Installed-lib trust: never resolve AA-MA code from the working repo | DONE | 2097d5e1; tests/test_lib_resolution.py:1 | close | merged and tested | - |
+| 20 | p1 hardening residuals (deferred from M4.3, 2026-12-07) | OPEN | claude-code/hooks/lib/aa-ma-chart-guard.sh:151 | P2 same | all 4 remain | - |
+| 21 | codemem git-config refusal: make it visible, and allow inert keys (2026-12-08) | DONE | e28e6d1d; packages/codemem-mcp/src/codemem/safety.py:319 | close | merged | - |
+Notes: 6 DONE (#5 #8 #16 #18 #19 #21); #2/#13/#14 linked (one task); #7 #9 #10 #11 #12 are sdm.sh LOW residuals (merge candidate); no overlaps with the 18 carried items.
+
+### Slice 4 (TODOS lines 512-718, 21 entries)
+| # | heading | verdict | evidence | priority | reason |
+|---|---|---|---|---|---|
+| 1 | A reusable `secops-ci` template for other repos | OPEN | claude-code/skills/secops/SKILL.md | P2 same | not built; may fold into reuse-kit (#9) |
+| 2 | security-static-check: per-file forks cap a commit at 250 .py files | OPEN | claude-code/hooks/security-static-check.sh:188 | P3 same | unchanged; partial overlap carried item 5 |
+| 3 | Review the security pins Dependabot cannot bump (quarterly; next 2027-01-12) | OPEN | .github/workflows/security.yml:42,93 | P3 same | recurring, next 2027-01-12 |
+| 4 | Migrate codemem to fastmcp 3.x (and aa-ma to watchfiles 1.x) before 2027-01-12 | PARTLY-FIXED | packages/codemem-mcp/pyproject.toml:25 (1e194b7d); pyproject.toml:26 | P2→P3 | fastmcp half done (M2); watchfiles floor left = carried item 4 → reword, no duplicate |
+| 5 | Refactor the 10 functions M8.2 suppressed with `noqa: C901` / `PLR0913` | OPEN | src/aa_ma/render/mermaid_lint.py:368 | P3 same | suppressions remain |
+| 6 | Remove the `AA_MA_PLAN_MARKER_DEBUG` alias | OPEN | claude-code/hooks/aa-ma-plan-skip-warn.sh:45 | P3 same | trigger met (v0.21.0) |
+| 7 | Remove the codemem `blast_radius` alias | OPEN | claude-code/codemem/mcp/server.py:141,275; tests/codemem/fixtures/tools_list_contract.json:28 | P3 same | trigger met; fixture note (carried item 9) |
+| 8 | Review fence 4 once `IMPACT_CUTOVER` is live | OPEN | src/aa_ma/impact.py:64-67 | P2 same | trigger met (3 post-cutover plans) |
+| 9 | Companion plan seed: `reuse-kit` | OPEN | no plan dir | P2 same | not started |
+| 10 | Fail the build on a dangling plugin reference | PARTLY-FIXED | packages/codemem-mcp/src/codemem/draw/plugin_surface.py:267; tests/codemem/test_plugin_surface.py:72 | P2→P3 | allowlist + pinned test exist |
+| 11 | Fix the `edges` composite PK that never de-duplicates | OPEN | packages/codemem-mcp/src/codemem/storage/schema.sql:67 | P2 same | no migration |
+| 12 | codemem: isolate the rest of its git calls from repo config | DONE | 1a74cc20; git_mining.py:99,126,263 | close | confirmed |
+| 13 | codemem positioning after kill Signal 4 fired (2026-10-14) | OPEN | docs/codemem/positioning.md:59 | P2 same | rewrite not done |
+| 14 | Re-narrow the graphify skill trigger after every graphify upgrade | OPEN | standing procedure | P3 same | recurring manual |
+| 15 | codemem freshness follow-ups (M15 §6.6, deferred by Ste 2026-10-14) | OPEN | mcp_tools/__init__.py:111; server.py:293 | P3 same | 4 items open |
+| 16 | codemem freshness: §6.8 deferrals (M15, recorded 2026-10-14) | PARTLY-FIXED | tests/codemem/test_freshness.py:225,305; server.py:313 | P3 same | several open |
+| 17 | codemem index dir: owner/mode check on the cache dir (M16 background security review, 2026-10-23) | OPEN | packages/codemem-mcp/src/codemem/indexer.py:565 | P3 same | no check |
+| 18 | codemem index dir: orphaned cache dirs (M16, 2026-10-23) | OPEN | packages/codemem-mcp/src/codemem/cli.py | P3 same | no gc |
+| 19 | X4: graphify tree-sitter call edges as codemem's non-Python fallback | OPEN | indexer.py:58 | P2 same | deferral holds |
+| 20 | Make aa-ma-tui runnable from any project | OPEN | pyproject.toml:32 | P3 same | unblocked |
+| 21 | install.sh: back up every `hooks/lib/` target it replaces; `lib/aa-ma-footer.sh` is never linked | PARTLY-FIXED | scripts/install.sh:205-206,446-448 | P3 same | footer half done |
+Notes: triggers met for #6, #7, #8. #1/#9 overlap. Carried item 4 = #4 residual (reword); item 9 touched by #7; item 8 partly by #16; item 5 partly by #2.
+
+### Slice 5 (TODOS lines 719-876, 21 entries)
+| # | heading | verdict | evidence | priority | reason | overlaps |
+|---|---|---|---|---|---|---|
+| 1 | §6.8 M4 deferred INFOs — README skills-table test; `plan_elements=<N>/12` → `/13` | OPEN | tests/commands/test_aa_ma_share_command.py:76; docs/spec/plan-marker-grammar.md:59 | P3 same | neither part done; /12 sites now also phase-0-runtime-log.md:45, aa-ma-quick-reference.md:317 | - |
+| 2 | `/aa-ma-share` refuses `*-map.md` — decide whether charting maps are shareable | OPEN | scripts/aa-ma-share-allow.sh:8 | P3 same | not decided; duplicates #7 | - |
+| 3 | Teach fingerprint._phase_1_3 about grilling done in a charting session (`--from-map`) | OPEN | src/aa_ma/plan_markers/fingerprint.py:142 | P3 same | no MAP_IMPORTED disjunct | - |
+| 4 | §6.8 M5 deferred INFOs — install.sh lib loop; mawk-shimmed bats; template-count test | OPEN | scripts/install.sh:432 | P3 same | all 3 parts open; lib blocks now 5 | - |
+| 5 | Teach fingerprint._phase_3 about Skill(aa-ma-research) / aa-ma-researcher | OPEN | src/aa_ma/plan_markers/fingerprint.py:158 | P3 same | no aa-ma-research disjunct | - |
+| 6 | docs/research/README.md with the Valid-Through rule | OPEN | docs/research/skill-ecosystem-audit.md:6 | P3 same | README still missing | - |
+| 7 | Let /aa-ma-share publish charting maps | OPEN | scripts/aa-ma-share-allow.sh:8 | P3 same | same work as #2 | - |
+| 8 | Retire the dead global ~/.claude/skills/research | OPEN | ~/.claude/skills/research/SKILL.md:21 | P3 same | still installed, outside repo | - |
+| 9 | Tighten the render/explorer CSP | OPEN | src/aa_ma/render/html.py:37 | P2 same | unchanged | - |
+| 10 | Record function-local imports in codemem | OPEN | packages/codemem-mcp/src/codemem/parser/python_ast.py:144 | P2 same | unchanged | - |
+| 11 | TS/TSX/JS calls inside module-scope arrow functions | OPEN | packages/codemem-mcp/src/codemem/parser/rules/typescript.yml:13 | P3 same | unchanged | - |
+| 12 | Plugin sigils checked like `@import` | OPEN | src/aa_ma/render/mermaid_lint.py:115 | P3 same | no plugin-surface edges yet | - |
+| 13 | Explorer captions | OPEN | src/aa_ma/render/explorer.js:31 | P3 same | not done | - |
+| 14 | `cut._neighbourhood` early exit | OPEN | packages/codemem-mcp/src/codemem/draw/cut.py:211 | P3 same | unchanged | - |
+| 15 | Incremental assess re-analysis (v2) | OPEN | src/aa_ma/analysis/cli.py:302 | P2 same | not started | - |
+| 16 | `unshare -rn` hardening for `aa-ma-analysis run` | OPEN | src/aa_ma/analysis/run.py:8 | P2 same | not implemented | - |
+| 17 | `codemem refresh` is still a placeholder | DONE | 196b1572; packages/codemem-mcp/src/codemem/cli.py:93 | close | refresh implemented | - |
+| 18 | Understand density: one `path:line` citation per factual unit | OPEN | claude-code/agents/codebase-onboarding-synthesizer.md:41 | P1 same | templates not tightened | - |
+| 19 | Collapse measured-secret hits to one finding per file and rule | OPEN | src/aa_ma/analysis/measure.py:460 | P2 same | one finding per hit | - |
+| 20 | Review other measured-HIGH sources for refuter bypass | OPEN | src/aa_ma/analysis/measure.py:140 | P1 same | unchanged | - |
+| 21 | Smaller assess/understand hardening (M2/M3 backlog) | OPEN | src/aa_ma/analysis/stamp.py:24 | P3 same | ownership bullet open; others unverified | - |
+Notes: #2/#7 same work (merge candidates); #1 and #4 now cover more sites than their text; no overlaps with the 18 carried items.
+

@@ -340,12 +340,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - Result Log counts satisfy before = OPEN + PARTLY + DONE + OBSOLETE + already-completed and after = before + new
 
 ### Sub-step 4.0: M3 log branch merged; branch; slice TODOS; dispatch 5 agents
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - M3 log branch PR MERGED, install.sh exit 0 (recorded); 5 verdict tables in context-log
-- Result Log: [placeholder]
+- Result Log: PR #135 merged (main 97c374fd, CI green); install.sh exit 0; branch docs/deps-and-hardening-m4-todos; 5 triage tables in context-log (107 entries: OPEN 64, PARTLY-FIXED 27, DONE 15, OBSOLETE 1; 12 P2->P3 proposed)
 
 ### Sub-step 4.1: Spot-check; maintainer approval
 - Status: PENDING

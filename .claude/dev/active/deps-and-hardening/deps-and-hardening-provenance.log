@@ -66,3 +66,4 @@
 [2026-12-18T08:08:43+00:00] MILESTONE COMPLETE — M3 — Commit: a9ac7b29 — Criteria: 7/7 verified
 [2026-12-18T080856Z] DOUBLE_CHECK — status=Verified effort=quick report=.claude/reports/double-check/2026-12-18T080856Z-deps-and-hardening-milestone-3.md
 [2026-12-18T08:50:43+00:00] M3 GO-LIVE — PR #135 MERGED → main 97c374fd; main CI Security Scanning + CodeQL success; install.sh exit 0; branch docs/deps-and-hardening-m4-todos cut; 5 triage agents dispatched
+[2026-12-18T08:54:31+00:00] STEP COMPLETE — 4.0 — PR #135 merged (main 97c374fd, CI green); install.sh exit 0; branch docs/deps-and-hardening-m4-todos; 5 triage tables in context-log (107 entries: OPEN 64, PARTLY-FIXED 27, DONE 15, OBSOLETE 1; 12 P2->P3 proposed)

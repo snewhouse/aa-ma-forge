@@ -657,7 +657,7 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **Why:** deps-and-hardening M3 (found while adopting ruff 0.17). **Effort:** S · **Priority:** P2
 
 ### codemem tests: one server.py module loader, not per-file copies (2026-12-18)
-**What:** Six test files (`tests/codemem/test_mcp_server.py`, `test_mcp_server_integration.py`, `test_fastmcp3_upgrade.py`, `test_location.py`, `test_x2_envelope.py`, `tests/test_doc_counts.py`; find them with `grep -rln spec_from_file_location tests | xargs grep -l 'mcp/server.py'`) load `claude-code/codemem/mcp/server.py` by path with the same importlib code; move it to one shared helper.
+**What:** Six test files (`tests/codemem/test_mcp_server.py`, `test_mcp_server_integration.py`, `test_fastmcp3_upgrade.py`, `test_location.py`, `test_x2_envelope.py`, `tests/test_doc_counts.py`; find them with `grep -rln spec_from_file_location tests | xargs grep -l 'server\.py"'` (four of them build the path from parts, so `mcp/server.py` never appears)) load `claude-code/codemem/mcp/server.py` by path with the same importlib code; move it to one shared helper.
 **Why:** deps-and-hardening M2 §6.6. **Effort:** S · **Priority:** P3
 
 ### fastmcp 3: `timeout=` is refused with `run_in_thread=False` (2026-12-18)

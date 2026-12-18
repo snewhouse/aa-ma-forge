@@ -3,37 +3,29 @@
 ## AA-MA Tooling
 
 ### P1 backlog: revisit at a later session (parked 2026-11-11)
-**What:** five P1 entries are open. None blocks a release; Ste parked them for a later session. Find them with `grep -n 'Priority:\*\* P1' TODOS.md`.
-- Refuse to append AA-MA records through a symlink (all writers, not just fence 3) — security hardening, wants `/aa-ma-plan`.
-- codemem: isolate the rest of its git calls from repo config.
+**What:** two P1 entries are open as of 2026-12-18. None blocks a release; Ste parked them for a later session. Find them with `grep -n 'Priority:\*\* P1' TODOS.md`.
 - Understand density: one `path:line` citation per factual unit.
 - Review other measured-HIGH sources for refuter bypass.
-- `/sole-dev-merge` Stage D: only CRITICAL/HIGH block and restart a merge run.
 **Why:** triage session 2026-11-11, after the archive check showed no open AA-MA plan. The run-evals nested-worktree item was listed here in error: it was fixed on 2026-10-29 (0b80d72a, clean checkout outside the repo) and re-verified 2026-12-06 with a real `.worktrees/*/evals` case, which the stubbed run never saw. **Effort:** varies · **Priority:** P1
+**Triage 2026-12-18:** the symlink-append, installed-lib and codemem git-isolation P1s are done (now under `## Completed`); the Stage D item was already there.
 
 ### PR #127 review notes: tracked CLAUDE.md (2026-12-16)
 **What:** LOWs: with the bare `CLAUDE.md` ignore gone, a nested `<dir>/CLAUDE.md` is trackable, so private per-folder notes belong in `CLAUDE.local.md` (ignored at any depth); `CLAUDE.md`'s build-commands block omits the `aa-ma-sync` CLI (`pyproject.toml:43`); `tests/test_doc_counts.py:3` docstring carries a personal detail (pre-existing; generalise it). Also: `tests/test_sync.py::test_crlf_preserved` fails on a machine with global `core.autocrlf=input` (the CRLF write normalises to no change, so `git commit` exits 1); pin `core.autocrlf=false` in the test repo fixture (test-first).
 **Why:** C1/C2 review of PR #127 and its local full-suite run; none blocks. **Effort:** S · **Priority:** P3
+**Triage 2026-12-18:** partly fixed. Done: autocrlf (tests/conftest.py:29, 8cfbf9af). Open: the test_doc_counts.py docstring detail and `aa-ma-sync` in CLAUDE.md's commands block.
 
 ### PR #125 round-2 review notes and the ignored CLAUDE.md (2026-12-16)
 **What:** LOWs in `scripts/check_ai_trailers.py` unless named: a force-push to main whose `before` the clone lacks checks only the head commit (`sha^!`), so trailers lower in rewritten history pass (walk the pushed commits instead; main is never force-pushed by rule); `SHA_RE.match` accepts a trailing newline (use `fullmatch`); commit subjects printed to the Actions log could be read as workflow commands (read-only job; prefix the lines); `tests/test_check_ai_trailers.py`'s workflow test does not pin `on.push.branches == [main]` or each step's own `if`; the shipped doc-drift Tier 2 now counts only `- ` entries in every project using the skill (Keep a Changelog style; say so, or accept `[-*]` outside the forge). Separately: `.gitignore:2` ignores the repo's `CLAUDE.md`, so its "never include AI attribution" rule has never reached cloud sessions; the committed `attribution` setting now covers the trailer itself, but decide whether `CLAUDE.md` (or a shareable part of it) should be tracked.
 **Why:** C1/C2 round-2 review of PR #125 and its merge follow-up; none blocks. **Effort:** S · **Priority:** P3
+**Triage 2026-12-18:** partly fixed. Done: CLAUDE.md is tracked (.gitignore:1). Open: the check_ai_trailers LOWs (scripts/check_ai_trailers.py:29).
 
 ### Follow-ups from the AI-trailer and Tier 2 PR review (2026-12-16)
 **What:** MEDIUM: `scripts/check_codemem_doc_drift.py:228` still decides "CHANGELOG Behind" with `"unreleased" in text`, so any mention of the word, or an empty `## Unreleased`, silences it; count `- ` entries in the section, as the skill's Tier 2 now does (test-first). LOWs: on `pull_request` CI runs the PR's own copy of `scripts/check_ai_trailers.py`, so a PR can edit its own gate (run the base copy via `git show "$BASE_SHA:scripts/check_ai_trailers.py"` if outside PRs ever matter); main has no branch protection, so a push with a trailer is flagged only after it lands (a ruleset requiring the check needs a bypass for `release.sh`'s direct push); a human co-author named Claude fails the check (accepted, solo repo); an indented `Co-authored-by:` line passes (git does not treat it as a trailer either).
 **Why:** C1/C2 pre-merge review of the AI-trailer and Tier 2 PR; none blocks. **Effort:** S · **Priority:** P3
 
-### PR #122 review notes: adopt-local-skills M7 close-out (2026-12-16)
-**What:** LOWs, all in the archived plan (`.claude/dev/completed/adopt-local-skills/`): the Impact-Explained lines for README.md, pyproject.toml and VERSION explain the release commit 9a539f39, which is the close branch's merge-base and outside its diff (they cover the M7 window as a whole; L-087); the 7.2 Result Log says "## Unreleased has 0 bullets" while the CHANGELOG had no Unreleased heading at all (restored empty on 2026-12-16; `release.sh` still needs a bullet under it); the maintainer's first name appears in added plan lines (already public there); TODOS again names the commit-and-push porcelain quoting weakness (already public, tracked at P2 above).
-**Why:** C1/C2 pre-merge review of PR #122; none blocks. **Effort:** S · **Priority:** P3
-
 ### Private-terms scan: residual gaps after adopt-local-skills M4 §6.8 (2026-12-15)
 **What:** left open on purpose after the M4 security review (all CRITICALs and the chosen WARNINGs were fixed): (1) the ship ABORT line prints a matched home path or e-mail in clear (local stdout only; private terms are masked); (2) Unicode NFC/NFD and full case-folding can make a term miss (NFC + `casefold()`); (3) `claude-code/skills/sole-dev-merge/SKILL.md` is at its 150-line budget (`test_within_line_budget`): the next edit needs a trim first, e.g. point the Step 3 ABORT bullets at `sdm.sh help`; (4) a first push to an empty remote scans the whole history at 3 git calls per commit (fails closed on the 120 s per-call cap; batch with one `git log -p` if it ever matters).
 **Why:** M4 §6.8 security, code and future-proofing reviews; none blocks. **Effort:** S · **Priority:** P3
-
-### PR #120 review notes: adopt-local-skills 7.0 evidence (2026-12-16)
-**What:** MEDIUM: the first PROBE M6 line recorded `listed=commit-and-push` though only a flag-flipped copy listed it; fixed on the next branch (corrected PROBE line, reference.md PROBE rule 4 for `disable-model-invocation` skills). LOWs fixed there too: 7.0 Result Log paths now carry `~/.claude/`; the PR #119 entry's citations (`SKILL.md:31`, `doc-drift-detection/CHECK-DEFINITIONS.md:188`). Left as is: step 7.1's heading still says "m6 branch" (M6 merged in PR #119; 7.1 merged the m7 branch, as its Result Log and context-log say). PR #121 LOWs, also left: PROBE rule 3's template lacks the optional `flagged=` field rule 4 defines; the M7 PROBE criterion was reworded after the evidence (recorded in context-log). C2 LOW: the PR #119 entry publicly names the unquoted porcelain-to-`git add` weakness; the skill is already public, and the fix stays P2 below.
-**Why:** C1/C2 pre-merge review of PR #120; none blocks. **Effort:** S · **Priority:** P3
 
 ### PR #119 review notes: `/commit-and-push`, `/git-status-smart`, `/please-proceed` (2026-12-16)
 **What:** in `claude-code/skills/commit-and-push/` unless named. MEDIUM: porcelain paths go into `git add --` with no quoting rule, so a hostile untracked file name can reach the shell (use `git status --porcelain -z` + `git add --pathspec-from-file=- --pathspec-file-nul`, or require single quotes) — SKILL.md:31. MEDIUM: re-staging whole files after a formatter discards `git add -p` partial staging, and the commit question shows only `--stat` (stop when a staged file had unstaged hunks, or show `git diff --cached`) — SKILL.md:60. MEDIUM: the uv kind runs `ruff format .`/`ruff check --fix .` on the whole tree even in `--quick` (as can a Makefile/npm `format`); the "edits outside this commit" note covers only `--full` — scripts/detect-checks.sh:65. MEDIUM: the no-`uv.lock` fallback `python -P -m` fails where only `python3` exists, on Python < 3.11, or with an inactive venv (prefer `python3`, or bare `ruff`/`pytest` on PATH; bats pins the string only) — scripts/detect-checks.sh:63. LOWs: `SKILL_DIR` has no fallback in steps 1 and 3 (footer block guards it; sole-dev-merge names `~/.claude/skills/...`); README and the description say `--full` adds tests without "of the first detected kind"; consent shows command names, not target/hook bodies; `please-proceed` (model-invocable) says "use /commit-and-push", which the model cannot invoke, so it may improvise raw git (say: ask the user to run it); no-secrets staging is prose only; `claude-code/skills/doc-drift-detection/CHECK-DEFINITIONS.md:188` "Advisory" level unused; two doc-check bypass wordings (`skip-doc-check:` vs "continue anyway").
@@ -42,18 +34,17 @@
 ### PR #118 review notes: model-invocable `/sole-dev-merge` (2026-12-15)
 **What:** MEDIUM: no consent gate is left. Every `sdm.sh` gate checks content or CI (private-terms scan, CI green, `--match-head-commit`, same-repo head), and the push, merge and branch delete run inside `sdm.sh`, so the per-command `git push` permission rule never sees them; consent rests on the description's "Run only when the user asks". Harden: a SKILL.md rule to AskUserQuestion before `ship` and `finish` when the run did not start from the user's own merge request, or `finish` refusing without an operator-set `SDM_CONFIRM_HEAD=<sha>` — `claude-code/skills/sole-dev-merge/SKILL.md:3`, `scripts/sdm.sh:251,333,346`. LOWs: ADR-0030:81 says commit-and-push is the "fifth" flagged skill (now fourth; M6 updates it); `tests/skills/test_model_invocation_list.py:37` now accepts `false` for every skill, not only sole-dev-merge (narrow it, or drop the key and assert absent).
 **Why:** C1/C2 pre-merge review of PR #118 (ad-hoc, Ste's request); README and ADR-0020 wording fixed before merge; the M6 criterion and reference.md updated on this branch. **Effort:** S · **Priority:** P2
+**Triage 2026-12-18:** partly fixed. Done: the ADR LOW (docs/adr/0030-promote-local-skills.md:81). Open: the consent MEDIUM and the test LOW.
 
 ### PR #117 review notes: doc-drift-detection and /doc-sync (2026-12-15)
 **What:** in `claude-code/skills/doc-drift-detection/` (paths below are `references/detection-procedure.md` unless named). MEDIUM: run on this repo, Tier 1 flags the skill's own `tests/fixtures/` and the `# Forked from … v0.13.0` provenance lines in seven skills as auto-fixable, so one `--fix` yes would break `test_tier1.sh` and falsify the stamps (skip `*/tests/fixtures/*`; treat provenance comments as non-versioning) — :138. MEDIUM: the file-level suppression marker matches anywhere in a file, so docs that explain it (SKILL.md, CHECK-DEFINITIONS.md, this file, a user's CONTRIBUTING.md) are skipped silently (match the HTML comment in the first N lines only) — :122, :151, :248. MEDIUM: SKILL.md documents `--incremental`/`--json` and a JSON schema the procedure does not implement; `CHANGED_FILES` (:96) is never read (implement, or mark unimplemented) — SKILL.md:65-87. MEDIUM: the Tier 6 ask does not say the example `uv run --project` builds the repo, which runs its code (say so, or drop `uv run` from the example) — :324. MEDIUM: repo text (Tier 1/3a/6 lines, paths) reaches the agent without control characters stripped (pipe through `LC_ALL=C tr -d`) — :134, :236, :379. LOWs: `python-quality-gates/SKILL.md:39` still points at the retired doc-fix command and CHANGELOG auto-fix; CHECK-DEFINITIONS.md:245 says Tier 6 skips silently but it prints INFO; `tests/test_tier1.sh:37` keeps its own copy of the Step 1 resolver (extract it like `_step_blocks(1)`); Step 8 uses cwd-relative paths and an unquoted `for dir in $ACTIVE_DIRS` (:394); Tier 6 `grep -v ".git"` drops ".github"/"digit" lines and never checks single digits (:361); the README check uses the version as an unescaped regex (`grep -qwF`, :152) and never checks it is semver (:43); Tier 3a's `HEAD~10` fallback fails silently in short tagless repos (:226); Tier 1 `path:line` output is ambiguous for filenames with `:` or newline (:134); `DOC_COUNTS_APPROVED` is a global env var, not per-repo (:342).
 **Why:** C1/C2 pre-merge review of PR #117 (adopt-local-skills M5); none blocks. **Effort:** M · **Priority:** P2
+**Triage 2026-12-18:** partly fixed. Done: the python-quality-gates LOW. Open: all five MEDIUMs (detection-procedure.md:96, :122, :137).
 
 ### PR #116 review notes: private-terms scanner (2026-12-15)
 **What:** in `claude-code/skills/sole-dev-merge/scripts/private_terms.py`. MEDIUM: a UTF-8 BOM on the terms list hides its first term while the summary still says `private=active` (silent fail-open; read with `encoding="utf-8-sig"` or strip `\ufeff`, plus a test) — :129. MEDIUM: merge commits are diffed against the first parent only, so text a merge brings in from the already-public base counts as unpushed and can ABORT ship (fails closed; `--diff-merges=dense-combined` or diff against the advertised parent, plus a ship.bats case) — :269. LOWs: the `mergetag` header of a merged signed tag is published but not scanned (scan `git cat-file commit` minus tree/parent lines) — :266; backslash home paths (`C:\Users\…`, `\\wsl.localhost\…\home\…`) miss `_HOME_RE` — :66; e-mails in `Signed-off-by:`/`Co-authored-by:` trailers hit although identities are exempt — :266; a pure mode change on an existing binary re-flags the unchanged blob (skip when old oid == new oid) — :296; whole blobs are read into memory under a 120 s per-call cap (fails closed) — :306.
-**Why:** C1/C2 pre-merge review of PR #116 (adopt-local-skills M4); none blocks. Ste's own list has no BOM (checked 2026-12-15). **Effort:** S · **Priority:** P2
-
-### aa-ma-sync never runs the security hook: wrong install path (2026-12-15)
-**What:** `src/aa_ma/sync.py:422` (`_security_check`) looks for `$CLAUDE_HOME/hooks/security-static-check.sh`, but `scripts/install.sh` links the hook into `~/.claude/hooks/lib/`. So every `aa-ma-sync` commit prints "security check not run: … not found" and skips step (f). It says so on stderr (not silent), and the repo's pre-commit gitleaks still runs, but the Claude-side check is dead. Fix test-first: resolve the path the installer uses (`hooks/lib/`), keep the stderr line when absent, and add a test that installs to a temp `CLAUDE_HOME` and asserts the hook runs.
-**Why:** seen on commit 52c5cbad (adopt-local-skills step 5.0). Pre-existing, outside M5 scope. **Effort:** S · **Priority:** P2
+**Why:** C1/C2 pre-merge review of PR #116 (adopt-local-skills M4); none blocks. Ste's own list has no BOM (checked 2026-12-15). **Effort:** S · **Priority:** P3
+**Triage 2026-12-18:** partly fixed. Done: the BOM fail-open MEDIUM (private_terms.py:129, 8cfbf9af). Open: fail-closed and LOW items. See also: PR #113 review notes (same `_HOME_RE` gap).
 
 ### PR #115 review notes: plan-verification lesson IDs and the env-var-drift snippet (2026-12-15)
 **What:** MEDIUM: `claude-code/skills/plan-verification/SKILL.md:11,136` and `references/angles-1-5.md:8,191` still cite bare `L-067`/`L-068`/`L-069`. Those are private global lessons, and the forge's own `docs/lessons.md` uses the same IDs for unrelated lessons, so an agent in this repo looks up the wrong one. Write the rationale out in place (or say "global lessons"), and soften the CHANGELOG line that says such citations were remapped. LOWs in `claude-code/skills/env-var-drift/SKILL.md`: an unreadable `.py` makes the snippet exit with a traceback (catch `OSError`, log one line, continue); the regex also matches `obj.getenv(...)` and `del os.environ[...]` (anchor it, or name both in the caveat); the type check and read are not atomic (out of the threat model). CHANGELOG spells out the PAS/EVD ranges that `test_plan_authoring_ssot.py` forbids elsewhere; narrow the test docstring's "no file" or reword.
@@ -61,7 +52,8 @@
 
 ### PR #114 review notes: extract-lessons resolve and session-handover (2026-12-15)
 **What:** MEDIUM in `claude-code/skills/extract-lessons/SKILL.md`: the same-file check compares `realpath` outputs, so with `realpath` missing or failing both sides are empty and equal and the global row is skipped; **fixed** on the adopt-local-skills M3 branch with bash `-ef`, test-first (a realpath-missing case). LOWs in the same block: the fence toggle does not track which marker (backticks or `~~~`) opened a fence; a file whose only ID headings are non-lesson (`## ADR-0001`) takes that prefix (per-draft approval catches it). session-handover: an untracked file dropped into `.claude/handovers/` counts as user-written (design trade-off, no change planned).
-**Why:** C1/C2 pre-merge review of PR #114 (adopt-local-skills M2), rounds 1 and 2; round-1 MEDIUM and the private-term fixture were fixed before merge. **Effort:** S · **Priority:** P2
+**Why:** C1/C2 pre-merge review of PR #114 (adopt-local-skills M2), rounds 1 and 2; round-1 MEDIUM and the private-term fixture were fixed before merge. **Effort:** S · **Priority:** P3
+**Triage 2026-12-18:** partly fixed. Done: the MEDIUM (claude-code/skills/extract-lessons/SKILL.md:63). Open: LOWs only.
 
 ### PR #113 review notes: `/double-check` and the private-terms helper (2026-12-15)
 **What:** two MEDIUMs in `claude-code/skills/double-check/SKILL.md`. Step 7.4 treats only `git diff --quiet` exit 1 as "changed", so exit 128 (the cited commit is missing) reads as unchanged; treat any non-zero exit as changed. Step 7.7 leaves an uncommitted `provenance.log` line, which blocks the milestone gate; say to commit it with the next `aa_ma_sync`. LOWs in `tests/skills/_private_terms.py`: `_scan` catches only `UnicodeDecodeError` (an unreadable file crashes instead of exit 2); `_HOME_RE` misses Windows `C:\Users\<u>` and matches `/Users/<x>` inside URLs; the terms-absent stderr line prints the terms path. Cosmetic: the ops-mode `/rigor` row is the only slash form in a `Skill(...)` table.
@@ -70,10 +62,6 @@
 ### `/sole-dev-merge` is GitHub-only: add GitLab (2026-12-14)
 **What:** the skill drives the merge with `gh` (PR create, checks, merge, branch delete) and has no `glab` path, so it cannot merge on GitLab repos. Detect the host from the push URL and use `glab mr create` / `glab ci status` / `glab mr merge`, keeping the same stages and findings file. For a GitLab origin with a GitHub mirror, merge on the origin host only.
 **Why:** adopt-local-skills (2026-12-14) found its hint dead-ends on GitLab repos, which Ste also uses. commit-and-push now only names the right tool per host. **Effort:** M · **Priority:** P2
-
-### Tests: local runs differ from CI when the global git config sets `core.autocrlf` (2026-12-14)
-**What:** `tests/test_sync.py::test_crlf_preserved` fails locally and passes in CI. With a global `core.autocrlf=input`, `git add` turns the test's CRLF file back into the LF content already committed, so `git commit -qam crlf` has nothing to commit and exits 1. CI has no global git config. Fix: make the tests' temp repos ignore user and system git config. Either the `repo` fixture runs `git config core.autocrlf false`, or a `conftest.py` autouse fixture sets `GIT_CONFIG_GLOBAL` to an empty file and `GIT_CONFIG_NOSYSTEM=1` for every test, which also covers other settings (`init.defaultBranch`, `commit.gpgsign`, hooks). Prefer the conftest fixture, then check that `uv run pytest` passes with and without `GIT_CONFIG_GLOBAL=/dev/null`.
-**Why:** adopt-local-skills M0 had to run fence 3 with `GIT_CONFIG_GLOBAL=/dev/null` (provenance `ENV_NOTE`). A suite that depends on the developer's git config gives a baseline that does not match CI. **Effort:** S · **Priority:** P2
 
 ### evals: `aa-ma-plan/artifact-names` is flaky (2 of 4 runs failed, 2026-12-07)
 **What:** the case asks `/aa-ma-plan` to say which files the `shout-flag` plan will produce. The Skill grader passes every time, but the final reply sometimes doesn't name `shout-flag-tasks.md` (regex grader `names-tasks-file`), or omits two or more of the five artifacts (LLM grader `result`). At `b418be55`: the full run failed it once (score 0.33); a `--runs 3` re-run passed 2 of 3 (score 0.78). It passed on main on 2026-10-29 and failed on one prototype branch's copy that day. The probable cause is UNVERIFIED, because `run-evals.sh` deletes its output dir, so no transcript survived: the skill opens with brainstorm questions inside `max_turns: 12` before listing artifacts. Next: (1) keep the transcript for a failing run (e.g. an opt-in `RUN_EVALS_KEEP=1` that keeps `${OUT}/run`) and read the last message; (2) then fix the cause: either the skill names its five files when asked up front, or the case prompt or turn budget is wrong. Re-check with `scripts/run-evals.sh --case 'aa-ma-plan-artifact-names' --runs 6`.
@@ -118,27 +106,7 @@
 - [LOW] jq `@tsv` doubles backslashes in reported paths — `scan-untrusted.sh` output.
 - [LOW] The "rc 1 with nothing parsed → UNKNOWN" paths for Ruff/ShellCheck have no bats case — `scan-untrusted.bats`.
 **Why:** sole-dev-merge run 3 on PR #79, rounds 1–2, plus deferred items from runs 1–2 (2026-10-30). CI also found SC2015 (fixed, 8ce0a927) and joserfc CVE-2026-119284 (fixed by PR #80). PR #80's review had no findings. **Effort:** S–M · **Priority:** P3
-
-### PR #78 (secops: untrusted-code scans are advisory) review notes: 1 MEDIUM + 4 LOW: all fixed or superseded on `feat/secops-scan-untrusted` (2026-10-30)
-**What:**
-- **Superseded:** step 1 now points to `scripts/scan-untrusted.sh` for untrusted code, so the `--`/osv wording (MEDIUM) and the noisy config/attribute reporting (LOW) are gone from the prose; the script reports only scanner config files *changed* in the range and markers only in the file types their scanner reads. Step 1 now says to read each commit (`git log -p <base>..<head>`) (LOW).
-- [MEDIUM] Step 1's "put `--` before the file names" reads as covering osv-scanner too, whose lockfile is the value of `-L` (`-L -- <file>` errors), and the osv `--config` override sits beside the tested ones though it rests on docs only. Say "`--` before the Ruff and ShellCheck file names" and mark the osv override as documented, not tested. Fails loud, not as a false zero (C1 MEDIUM, C2 LOW) — `claude-code/skills/secops/SKILL.md:24`, `TODOS.md` PR #77 "Narrowed" bullet.
-- [LOW] "the diff is read in full" misses a secret added then removed inside the branch; say "per commit (`git log -p <base>..HEAD`)" (C1 + C2) — `claude-code/skills/secops/SKILL.md:24`.
-- [LOW] Reporting every `.gitattributes` and all Ruff settings is noise; report `-diff`/`binary` attributes and Ruff settings that ignore or exclude S rules or paths — `claude-code/skills/secops/SKILL.md:24`.
-- [LOW, fixed in the commit that filed this entry] The PR #77 "Narrowed" bullet said "(next entry)"; the untrusted-scan entry is above it — `TODOS.md` PR #77 entry.
-**Evidence:** at b17c08ec (`--runs 6`): shell-true 12/12, js-lockfile 12/12, scanner-map 11/12 (failing grader not recorded; the same 11/12 at 041ddaf5 was the `result` judge with secops loaded 6/6). C2 confirmed the kept overrides at b17c08ec: Ruff with `--` found 4/4 planted S602 behind noqa, file-level noqa, per-file-ignores/exclude and a gitignored dir; `shellcheck --norc --` 5 findings vs 0 under `.shellcheckrc disable=all`. **Why:** sole-dev-merge round 1 on PR #78 (2026-10-30). **Effort:** S · **Priority:** P3 (fold into the untrusted-scan script entry when that lands)
-
-### secops: a tested scan script for code the operator did not write — DONE (`feat/secops-scan-untrusted`, 2026-10-30)
-**Done:** `claude-code/skills/secops/scripts/scan-untrusted.sh` + `tests/commands/secops/scan-untrusted.bats` (52 cases, run in CI's bats job with gitleaks v8.18.4). gitleaks scans every blob version `base..head` introduces, named by blob id (covers history, `.gitattributes`, the default allowlist and repo ignore files at once); Ruff/ShellCheck/osv-scanner run on changed files by name after `--` with `--isolated --ignore-noqa --no-respect-gitignore` (+ S101 exempt in test paths) / `--norc` / `--config <empty>`. Mutation check: removing each of `--` (Ruff, ShellCheck), the Ruff overrides, `--norc`, osv `--config`, the range walk, shebang detection, adding a vendor/ skip, ShellCheck directive blanking, or the per-blob `gitleaks:allow` check turns at least one case red. Inline markers are read from whole files (head version; every blob for `gitleaks:allow`), never parsed out of a diff. Not testable by a case: the `-s gl -i gl` / `cd work` guard (no repo file can be named like a blob id under `gl/`). osv-scanner is stubbed (not installed here). Live (2026-10-30, at the final commit): `v0.18.0..main` on this repo gives 19 findings (17 Ruff S603/S607, 2 ShellCheck SC2016, one under a deliberate directive in `scripts/run-evals.sh`) and 4 SUPPRESSOR lines (3 `gitleaks:allow` in prose, 1 directive), about 2–3 s. Evals at cc58f32c (`--runs 6`): shell-true, js-lockfile, scanner-map 12/12 each.
-**Was:** `claude-code/skills/secops/scripts/scan-untrusted.sh`, written test-first, with one bats case per bypass below that plants a finding and asserts it is reported. Each bypass was reproduced in sdm review of `fix/secops-untrusted-config` (2026-10-30; ruff 0.15.4, gitleaks 8.18.0, ShellCheck 0.11.0):
-- File names as options: a file named `--exit-zero` or `--severity=error` silences Ruff / ShellCheck when the names are passed without `--`. Use `git diff -z --name-only --diff-filter=d` and `xargs -0 … --`.
-- gitleaks `-i` adds an ignore file; the scanned repo's own `.gitleaksignore` still applies. Clone to a temp dir and delete it from the working tree.
-- gitleaks `--no-git` misses a secret committed and then deleted in the branch; git mode on the clone finds it. A committed `.gitattributes` with `-diff` blinds git mode. Run both modes, after deleting `.gitleaksignore` and `.gitattributes` from the clone.
-- gitleaks' default config (and `[extend] useDefault = true`) carries a global path allowlist: `vendor/`, `node_modules/`, `go.sum`, `package-lock.json`, `.bin`/`.pdf`/`.zip`/`.exe`/`.dll`/`.svg` and more went unscanned. Ship an operator config with the default rules and no global `[allowlist]`.
-- Ruff on a directory honours `.gitignore`/`.ignore` and its default excludes and skips extensionless scripts; select Python files by extension or shebang and pass them by name. Same for shell files without `.sh`.
-- Without `-c`, gitleaks loads the repo's `.gitleaks.toml`.
-- osv-scanner reads `osv-scanner.toml` beside each lockfile unless `--config` is given (docs; not installed here, so its case needs osv-scanner in CI).
-Then replace step 1's advisory sentence with a pointer to the script and re-run the 3 secops evals with `--runs 6`. **Why:** a prose recipe was re-broken in each of three review rounds (L-078); deterministic, error-prone work belongs in `scripts/` (writing-for-agents "In this repo"). **Effort:** M · **Priority:** P2
+**Triage 2026-12-18:** partly fixed. Done: the extensionless MEDIUM (d85ec1cc). Open: the symlink-speed MEDIUM and the LOWs (scan-untrusted.sh:63, :97). See also: PR #77 and PR #76 review notes (secops leftovers).
 
 ### PR #77 (secops review steps in the body) review notes: 1 MEDIUM (narrowed; see the untrusted-scan entry) + 4 LOW (2 fixed), deferred under the stop rule
 **What:**
@@ -148,7 +116,8 @@ Then replace step 1's advisory sentence with a pointer to the script and re-run 
 - [LOW] Step 3 repeats the Related list's three skills and glosses (DRY) — `claude-code/skills/secops/SKILL.md:25, :44-46`.
 - [LOW] Step 3's "what scanners miss" list omits authorization/IDOR and crypto choice; mark it non-exhaustive or add them — `claude-code/skills/secops/SKILL.md:25`.
 - [LOW, fixed in this entry's commit] TODOS still listed the osv-scanner LOW as open.
-**Evidence:** at 041ddaf5, `--runs 6`: shell-true 12/12, js-lockfile 12/12, scanner-map 11/12 in two batches (secops loaded 6/6 by trace; every reply met the rubric, so the miss is the `result` judge). Re-run done at e3b58f72 (12/12 each); repeat after the narrowing. **Why:** sole-dev-merge round 1 on PR #77 (2026-10-29). **Effort:** S · **Priority:** P2 (the MEDIUM); the rest P3
+**Evidence:** at 041ddaf5, `--runs 6`: shell-true 12/12, js-lockfile 12/12, scanner-map 11/12 in two batches (secops loaded 6/6 by trace; every reply met the rubric, so the miss is the `result` judge). Re-run done at e3b58f72 (12/12 each); repeat after the narrowing. **Why:** sole-dev-merge round 1 on PR #77 (2026-10-29). **Effort:** S · **Priority:** P3 (the MEDIUM); the rest P3
+**Triage 2026-12-18:** partly fixed. Done: the MEDIUM, superseded by the scan script. Open: two LOWs (claude-code/skills/secops/SKILL.md:26). See also: PR #79 and PR #76 review notes.
 
 ### PR #76 (secops trigger) review notes: 3 MEDIUM (fixed, PR #77) + 4 LOW (1 fixed), deferred under the stop rule
 **What:**
@@ -160,6 +129,7 @@ Then replace step 1's advisory sentence with a pointer to the script and re-run 
 - [LOW] "(load it before reading the code)" is a new pattern (it took shell-true from 4–5 of 6 runs to 12 of 12). If another skill copies it, record it with that evidence in writing-for-agents "In this repo".
 - [LOW, fixed PR #77: "JS, R and other lockfiles"] The description scopes osv-scanner to "JS/R lockfiles", while the body also covers Go, Rust, Java, Ruby, PHP and .NET (C1 and C2) — `claude-code/skills/secops/SKILL.md:3, :15`.
 **Evidence:** at 2149ff4c, shell-true scored 24/24 over 12 runs (Skill called first in all 12), js-lockfile 12/12 and scanner-map 12/12 over 6 runs each. **Re-run** all 3 secops cases with `--runs 6` after any of these fixes. **Why:** sole-dev-merge round 1 on PR #76. **Effort:** S · **Priority:** P3
+**Triage 2026-12-18:** partly fixed. Done: the MEDIUMs (041ddaf5). Open: the routing-row LOW (claude-code/rules/coding-standards.md:43). See also: PR #79 and PR #77 review notes.
 
 ### PR #75 (run-evals warning on the summary line) review notes + eval re-check findings
 **What:**
@@ -167,7 +137,8 @@ Then replace step 1's advisory sentence with a pointer to the script and re-run 
 - **Fixed (PR #76, 2026-10-29):** `secops/shell-true`: across 3 runs against v0.18.0, `skill-fired` failed every time and `result` passed every time. Sonnet answers correctly but never loads `secops` for this prompt. Check the trigger wording in `claude-code/skills/secops/SKILL.md` against `evals/secops/shell-true/case.yaml`.
 - `execute-aa-ma-step/next-step` is flaky: 5 of 6 grader passes over 3 runs.
 - `run-evals.sh` writes `failed` from the first run only (`.arms.with[0].graders`), so with `--runs > 1` a later failing run shows `failed: []` (next-step did) — `scripts/run-evals.sh:93-94`.
-**Why:** PR #75 sole-dev-merge round 1 and the `--runs 3` re-check (2026-10-29). **Effort:** S · **Priority:** P2 (the secops trigger); the rest P3
+**Why:** PR #75 sole-dev-merge round 1 and the `--runs 3` re-check (2026-10-29). **Effort:** S · **Priority:** P3 (the secops trigger); the rest P3
+**Triage 2026-12-18:** partly fixed. Done: the P2 secops trigger (PR #76). Open: the LOWs and the flaky next-step case (scripts/run-evals.sh:96). See also: PR #74 review notes (same outside-count fail-open).
 
 ### PR #74 (run-evals clean checkout) review notes: 1 MEDIUM (fixed) + 9 LOW, deferred under the stop rule
 **What:**
@@ -183,9 +154,7 @@ Then replace step 1's advisory sentence with a pointer to the script and re-run 
 - [LOW] The "no result" exit block appears 3 times; use one helper — `scripts/run-evals.sh:48-52, 78-81, 85-89`.
 **Also:** the first valid eval run against v0.18.0 (2026-10-29: 31 cases, 27 pass) failed `execute-aa-ma-step/next-step` (result), `impact-analysis/private-helper` (skill-fired; it passed 2026-10-26), `plan-verification/missing-criteria` (result) and `secops/shell-true` (skill-fired). Each ran once. **Re-checked with `--runs 3` (2026-10-29):** private-helper and missing-criteria pass, so those single-run failures were noise. next-step and secops-shell-true are tracked in the PR #75 entry.
 **Why:** sole-dev-merge C1/C2 round 1 on PR #74 (2026-10-29). **Effort:** S · **Priority:** P2 (the MEDIUM and the CI gap); the rest P3
-
-### M13 sdm review (PR #72): 4 LOW — fixed before v0.18.0 (M14.0b)
-**What:** SECURITY.md "UNKNOWN, never zero" scope and "Claude Code sessions only"; spec TESTS_VERIFIED `skipped:` form and `inputs: local` prefix; TODOS pointers `impact-verified.sh:84` → `src/aa_ma/impact.py:292`. All fixed on main in M14.0b; kept here as the PR's review record.
+**Triage 2026-12-18:** partly fixed. Done: the MEDIUM. Open: the nine LOWs, incl. the CI gap (scripts/run-evals.sh:45, :47). See also: PR #75 review notes (same outside-count fail-open).
 
 ### M12 sdm C1 review (PR #71): deferred (1 MEDIUM + 3 LOW)
 **What:**
@@ -256,6 +225,7 @@ Then replace step 1's advisory sentence with a pointer to the script and re-run 
 - LOW (PR #63): ruff split a short `.mkdir()` across three lines (`tests/render/test_explorer_fixture.py:173`); join when the file is next touched.
 
 **Why:** sdm.sh C1/C2 on PR #65 (2026-10-23), filed at code-conventions-impact 10.0 (L-037). **Effort:** S · **Priority:** P3
+**Triage 2026-12-18:** partly fixed. Done: the MEDIUM (code-intel-refresh.sh:73, 82f31c8a). Open: both LOWs.
 
 ### Hook hot-path and helper tidy-ups (M7 §6.6 review, deferred)
 
@@ -276,6 +246,7 @@ Then replace step 1's advisory sentence with a pointer to the script and re-run 
 ### Move the commit-time security checks into a git pre-commit hook (upgrade path, ADR-0022 amendment)
 **What:** run the Ruff S subset and the secret/path regexes from the repo's pre-commit framework (inside git, on the real index, for every commit form), and shrink `security-static-check.sh` to a nudge.
 **Why:** the PreToolUse hook only sees the Bash command text, so env-var commits, aliases, `cd && git commit` and scripts bypass it by design (six review rounds, 2026-10-12/13). **Effort:** M · **Priority:** P2
+**Triage 2026-12-18:** partly fixed. Done: gitleaks and Ruff S run in pre-commit (.pre-commit-config.yaml:14, 78321f64, 11bcc860). Open: shrinking the hook to a nudge. Also (deps-and-hardening M3): the hook scans unstaged and untracked .py, so a stray flagged file blocks every aa-ma-sync commit, and more than 250 files refuses; the shrink removes that cause.
 
 ### security-static-check LOWs (split from the PR #30 Stage C entry, 2026-10-13)
 **What:**
@@ -285,17 +256,7 @@ Then replace step 1's advisory sentence with a pointer to the script and re-run 
 - A text hunk in one diff hides a `Binary files` line in the other.
 
 **Why:** the Stage C1/C2 review of PR #30 (2026-10-13); split out at sole-dev-merge-simplify 1.0 when the sole-dev-merge half went moot. **Effort:** S · **Priority:** P3
-
-### Refuse to append AA-MA records through a symlink (all writers, not just fence 3)
-**What:** fence 3 (`execute-aa-ma-milestone/scripts/tests-verified.sh`) now refuses to append when `provenance.log`, or any directory on its path, is a symlink. The other appenders have no such check (each needs a probe):
-- the diagram fence (`execute-aa-ma-milestone/SKILL.md:363`);
-- `references/post-impl-review.md:34,41`;
-- `verify-impl/SKILL.md:105`;
-- `hooks/pre-compact-aa-ma.sh:131,147` (provenance and context-log);
-- `hooks/aa-ma-commit-drift.sh`.
-
-One shared guard in `hooks/lib/aa-ma-parse.sh` would cover them all.
-**Why:** a repo can commit `<task>-provenance.log` as a link to `~/.bashrc`. The appended line carries repo-controlled text (the milestone heading), so the next shell start runs it. Found by the background security review of the fence 3 commit (de3f390, 2026-10-13). **Effort:** S · **Priority:** P1 — **Done 2026-12-07** (p1-untrusted-repo-hardening M2, merge 5e913f39: all 24 append sites go through `aa_ma_safe_append` in `hooks/lib/aa-ma-log.sh`, which refuses a symlink component, `..` or a path outside the root; `tests/test_append_sites.py` pins 0 raw `>>` appends)
+**Triage 2026-12-18:** partly fixed. Done: the header documents modified/untracked scanning (security-static-check.sh:10). Open: the other three LOWs.
 
 ### Fence 3 (TESTS_VERIFIED) follow-ups from the M9 §6.6 review
 **What:**
@@ -305,6 +266,7 @@ One shared guard in `hooks/lib/aa-ma-parse.sh` would cover them all.
 - One default-branch helper (`aa_ma_default_branch` in `hooks/lib/aa-ma-parse.sh`) for fence 3 and sole-dev-merge step 5, which pick the branch differently (remote-tracking vs local).
 
 **Why:** the M9 §6.6 reuse, quality and efficiency reviews (2026-10-13); the verified WARNINGs were fixed in M9 and these remain. **Effort:** S · **Priority:** P3
+**Triage 2026-12-18:** partly fixed. Done: tests-verified.sh uses aa_ma_default_base_ref (:29). Open: sdm.sh:55 still differs; the timeout/setsid and comment-strip items.
 
 ### Gate scripts: use the installed copy unless the repo is the plugin itself (M9 §6.8)
 **What:** the §6.7/§7.1 fences, and now fence 3 and `tests-verified.sh`, source `aa-ma-parse.sh` and run
@@ -315,7 +277,8 @@ aa-ma-forge checkout. Also bound the Pass-Regex scan (a backreference regex on l
 **Why:** M9 §6.8 security-auditor INFOs (pre-existing lookup order; a hang, not a bypass). M15 §6.6
 (2026-10-14): `scripts/code-intel-refresh.sh` already loads the lib from its own forge; move the shared
 guards (`blocked`, slug check, provenance symlink refusal, heading read — tests-verified.sh:22-58) into one
-sourced helper so the two scripts cannot drift. **Effort:** S · **Priority:** P2
+sourced helper so the two scripts cannot drift. **Effort:** S · **Priority:** P3
+**Triage 2026-12-18:** partly fixed. Done: installed-copy lookup (2097d5e1). Open: only the Pass-Regex hang bound (tests-verified.sh:179).
 
 ### Hooks resolve the active plan from $PWD
 **What:** four hooks list active plans with `aa_ma_list_active_tasks`, which reads `${PWD}/.claude/dev/active`:
@@ -346,6 +309,7 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 - Fix: a `commit-msg` hook, installed per repo or via pre-commit's `commit-msg` stage, that reads the real message file and applies the same rule as `aa-ma-footer.sh`. Keep the PreToolUse hook as an early warning.
 
 **Why:** a check that sees the actual message has no shapes to guess, and it ends the literal-text bypasses. **Effort:** M · **Priority:** P2
+**See also (2026-12-18 triage):** the sole-dev-merge-simplify M2 §6.8 notes (rule 8) and the PR #58 review (plugin-surface LOW): one task.
 
 ### pre-compact: deferred §6.8 M5 INFOs
 **What:**
@@ -367,17 +331,7 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 - Unicode bidi/line-separator characters (U+202E, U+2028/2029) survive both log writers.
 - Comment at the `linked=` assignment reads as its failure case; reword.
 **Why:** sole-dev-merge-fixes M5 live run 3, Stage C (code-reviewer 1M/5L, security-auditor 3L); deferred under Ste's stop rule (only CRITICAL/HIGH block). **Effort:** S · **Priority:** P3
-
-### /sole-dev-merge M2 SKILL.md: review-step items (from the stop-rule PR review)
-**What:** for sole-dev-merge-simplify 2.2, where the C1/C2 review steps and the stop rule move into SKILL.md:
-- A round-2 notes write must not drop round-1 notes: append to the notes file, or keep one per round.
-- The round cap and the round-1 HEAD exist only in prose; say in SKILL.md how round 3 is refused (L-1358).
-- "File the MEDIUMs in TODOS" has no fallback for a repo without TODOS.md and no commit point.
-- Security MEDIUMs reach the PR body word for word.
-- Nothing stops `ship` while a HIGH is open.
-
-**Why:** /sole-dev-merge on fix/sdm-stop-rule, round 1, 2026-10-20 (0C/0H); carried at sole-dev-merge-simplify 1.0. **Effort:** S · **Priority:** P3
-**Done:** sole-dev-merge-simplify M2 2.2 (2026-10-22) — SKILL.md step 2: notes appended per round under `### Round <n>`; round 3 refused (an open CRITICAL/HIGH after round 2 stops `ship`, re-plan); no TODOS.md → the final report; security notes name the class and `path:line`, no exploit steps, no closing keywords; never `ship` with an accepted CRITICAL/HIGH unfixed.
+**Triage 2026-12-18:** partly fixed. Done: the embedded-gitdir item and the comment (f3631904). Open: six findings.
 
 ### security-auditor threat model: severity list and coverage (fix/auditor-threat-model-scope review)
 **What:**
@@ -388,21 +342,12 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 - The spec line says "its default" (now two). The Priority wording in the entry above.
 
 **Why:** /sole-dev-merge on fix/auditor-threat-model-scope, round 1, 2026-10-20: 0C/0H, 3 MEDIUM + 6 LOW, so nothing blocked. The PR improves on main, which had a tooling-only default with the same list. **Effort:** S · **Priority:** P3. The P1 severity-list item is done in `fix/auditor-authz-g2-wait` (2026-10-20): unauthorized access is in the CRITICAL/HIGH list.
+**Triage 2026-12-18:** partly fixed. Done: the P1 item. Open: five wording/coverage items (claude-code/agents/security-auditor.md:28).
 
 ### `sdm.sh ship`: the CI wait ends at the first registered check
 **What:** `ship`'s appear-wait stops once any check registers, so a fast first check going green before a later workflow registers can end `--watch` green on partial CI and print `CI_STATE=green`. Re-homed from the old Stage G2 (sole-dev-merge-simplify M2): still true of `sdm.sh`. Narrowed by PR #57 (a check registered after the watch makes the re-read exit 8 → `CI_STATE=timeout`). The merge is safe either way: `finish` requires every check-run at HEAD completed, ≥ 1 success and none failed. Fix if it matters: re-read the check-run count once after the watch.
 **Why:** PR #50 review (2026-10-20), LOW, both reviewers. **Effort:** S · **Priority:** P3
-
-### Stage G2 appear-wait: leading-zero cap and counting (fix/g2-appear-wait-hardening review)
-**What:**
-- `^[0-9]+$` accepts `08`/`09`, which `[[ -ge ]]` rejects as invalid octal on every pass, so the cap never fires. Fails safe; operator env only. Use `^(0|[1-9][0-9]*)$`.
-- LOW:
-  - the "about 17 minutes" and "after Ns" figures count only the sleeps (each look can add up to 30 s);
-  - the defaults 120/10 are written twice;
-  - the real-wait test's `-ge 3` also counts the `--watch` call.
-
-**Why:** /sole-dev-merge on fix/g2-appear-wait-hardening, round 1, 2026-10-20: 0C/0H, 1 MEDIUM + 4 LOW, operator-set env only. Hardening an input outside the threat model keeps turning up the next edge (forge L-060), so leave this until the variables are used for real. **Effort:** S · **Priority:** P3
-**Closed:** sole-dev-merge-simplify M2 (2026-10-22) — moot: the old G2 is deleted. `sdm.sh` decodes the caps with `10#` (tests `09`, `010`), names the 120/10 defaults once (PR #57), and the stage-block test is gone.
+**See also (2026-12-18 triage):** the other sdm.sh LOW-residual entries (sole-dev-merge-simplify review notes, sdm.sh M1 §6.8 and PR reviews, PR #57).
 
 ### sole-dev-merge-simplify plan: review notes for M1 (docs/sole-dev-merge-simplify-plan review)
 **What:** fix each in the plan text when its sub-step starts.
@@ -418,7 +363,8 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
   - ~~LOW: say the MERGED arm skips the strategy re-read and the check-runs gate.~~ **Done:** sole-dev-merge-simplify M2 2.2 (2026-10-22), SKILL.md `BRANCH_NOT_DELETED` row.
   - ~~LOW: "a cleanup failure" re-run works only from the feature branch.~~ **Done:** sole-dev-merge-simplify M2 2.2 (2026-10-22), SKILL.md says "from the feature branch's worktree".
 
-**Why:** /sole-dev-merge on docs/sole-dev-merge-simplify-plan, 2026-10-20. Round 1: 0C, 1 HIGH applied (`finish` accepts MERGED at HEAD), 1 MEDIUM + 5 LOW deferred. Round 2 (fix only): 0C/0H, 1 MEDIUM + 2 LOW deferred under the stop rule. **Effort:** S · **Priority:** P2 (before M1 1.1)
+**Why:** /sole-dev-merge on docs/sole-dev-merge-simplify-plan, 2026-10-20. Round 1: 0C, 1 HIGH applied (`finish` accepts MERGED at HEAD), 1 MEDIUM + 5 LOW deferred. Round 2 (fix only): 0C/0H, 1 MEDIUM + 2 LOW deferred under the stop rule. **Effort:** S · **Priority:** P3 (before M1 1.1)
+**Triage 2026-12-18:** partly fixed. Open: only the baseRefName pin (sdm.sh:144). See also: the other sdm.sh LOW-residual entries in this section.
 
 ### sdm.sh M1 §6.8 review notes: 14 WARNING + 15 INFO, deferred under the exit contract
 **What:** the full list with `sdm.sh:line` is in `.claude/dev/completed/sole-dev-merge-simplify/sole-dev-merge-simplify-impl-review.md`. The ones worth doing first:
@@ -428,7 +374,8 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 - ~~Constants: name `70`, `timeout 30`, `--interval 30`, `per_page=100` and the `120`/`10` fallbacks once, each with a unit and reason.~~ **Done:** PR #57 (`0ca6a5fa`).
 - pre-commit's `./` prefix stops anchored `files:`/`exclude:` patterns matching (ported from the old Stage B).
 
-**Why:** §6.8 of sole-dev-merge-simplify M1, 2026-10-22: 1 CRITICAL fixed (ruff `--force-exclude`), 0 HIGH; plan §3 sends WARNING/INFO here. **Effort:** S · **Priority:** P2 (the failure-line items before M2's SKILL.md relies on ABORT parsing)
+**Why:** §6.8 of sole-dev-merge-simplify M1, 2026-10-22: 1 CRITICAL fixed (ruff `--force-exclude`), 0 HIGH; plan §3 sends WARNING/INFO here. **Effort:** S · **Priority:** P3 (the failure-line items before M2's SKILL.md relies on ABORT parsing)
+**Triage 2026-12-18:** partly fixed. Open: the title and `./`-prefix items (sdm.sh:135). See also: the other sdm.sh LOW-residual entries in this section.
 
 ### sdm.sh M1 PR review (C1/C2, round 1): 1 MEDIUM + 3 LOW, deferred under the stop rule
 **What:**
@@ -440,7 +387,8 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
   - ~~MEDIUM: the state is not re-read after the head wait, so a PR closed during it (head = HEAD) gets its body PATCHed and its CI watched; add `state == OPEN` to the loop and a `not-open` reason (`sdm.sh:165`).~~ **Done:** PR #57 (`0ca6a5fa`).
   - LOW: ~~the re-read `gh pr view` calls have no `timeout 30`;~~ **Done:** PR #57 (`0ca6a5fa`). Still open: the worst case before the CI result is now 2 × `CI_APPEAR_TIMEOUT_S` and help does not say so; the stub's lookup count is 0 when `CLI_LOG` is unset (latent); the "fork or another head branch" test covers only the fork (add `GH_PR_HEAD_REF=other`).
 
-**Why:** the branch's own `sdm.sh` merge of refactor/sdm-script (sole-dev-merge-simplify 1.4), 2026-10-22: C1 0C/0H/1M/3L, C2 0/0/0/0; fix re-check 0C/0H/1M/4L. **Effort:** S · **Priority:** P2 (the BASE_REF and closed-during-wait items)
+**Why:** the branch's own `sdm.sh` merge of refactor/sdm-script (sole-dev-merge-simplify 1.4), 2026-10-22: C1 0C/0H/1M/3L, C2 0/0/0/0; fix re-check 0C/0H/1M/4L. **Effort:** S · **Priority:** P3 (the BASE_REF and closed-during-wait items)
+**Triage 2026-12-18:** partly fixed. Done: the P2 items. Open: the LOWs (sdm.sh:61). See also: the other sdm.sh LOW-residual entries in this section.
 
 ### sdm.sh fix/sdm-failure-lines PR #57 review (C1/C2, 2 rounds): 0 CRITICAL/HIGH, 1 MEDIUM fixed, 7 LOW deferred under the stop rule
 **What:**
@@ -452,6 +400,7 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 - LOW (out of scope): a raw `/` in URL userinfo prints the userinfo up to `/` as the host in the ABORT (invalid URL, git cannot use it); and the scp form still cuts at the first `@` (no password field).
 
 **Why:** `sdm.sh`'s own merge of PR #57, 2026-10-22: round 1 C1 0C/0H/1M/6L, C2 0/0/0/2L; the MEDIUM (rc 8 read as CI_FAILED) fixed test-first (`5de1e8ed`→`0ca6a5fa`); round 2 (fix only) C1 1L, C2 1L (the same one). **Effort:** S · **Priority:** P3
+**See also (2026-12-18 triage):** the other sdm.sh LOW-residual entries (sole-dev-merge-simplify review notes, sdm.sh M1 §6.8 and PR review, `sdm.sh ship` CI wait).
 
 ### sole-dev-merge-simplify M2 §6.8 notes: 10 WARNING + 16 INFO (wrong instructions fixed; the rest here)
 **What:** full list in the plan's archived `impl-review.md` (Milestone 2). Fixed in M2 (Ste): SKILL.md BRANCH_NOT_DELETED/MERGE_FAILED/several-STATUS/pre-commit rc/no-ABORT exit/no secrets/no force-push wording, the hook's stale comments, and a drift test tying SKILL.md's STATUS/reason/quoted lines to `sdm.sh`. Open:
@@ -460,6 +409,7 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 - A08 (out of scope): inside aa-ma-forge the branch's own `sdm.sh check` runs before review; fine for own branches only.
 
 **Why:** §6.8 of sole-dev-merge-simplify M2, 2026-10-22: 0 CRITICAL; plan §3 sends WARNING/INFO here. **Effort:** S · **Priority:** P3
+**See also (2026-12-18 triage):** "Check the AA-MA commit signature at the `commit-msg` stage" and the PR #58 review: one task.
 
 ### /sole-dev-merge M2 PR #58 review (C1/C2, round 1): 1 MEDIUM + 2 LOW, deferred under the stop rule
 **What:**
@@ -467,7 +417,8 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 - LOW: `tests/codemem/test_plugin_surface.py:99` keeps `sole-dev-merge` off the orphan list only because hook comments name it; retiring rule 8 (entry above) or re-wording those comments makes the skill an orphan and fails the test unexpectedly. Give the skill a non-comment edge or name it in the expected set.
 - ~~LOW: CHANGELOG/ADR-0024 said SKILL.md is 125 lines; it is 130 after the §6.8 fixes.~~ **Done:** chore/sdm-simplify-finalize.
 
-**Why:** `/sole-dev-merge` (the new SKILL.md, first live run) on refactor/sdm-switch-over, 2026-10-22: C1 0C/0H/1M/2L, C2 0/0/0/0; one round. **Effort:** S · **Priority:** P2 (the MEDIUM: the model needs it the first time a fixer touches an out-of-scope file)
+**Why:** `/sole-dev-merge` (the new SKILL.md, first live run) on refactor/sdm-switch-over, 2026-10-22: C1 0C/0H/1M/2L, C2 0/0/0/0; one round. **Effort:** S · **Priority:** P3 (the MEDIUM: the model needs it the first time a fixer touches an out-of-scope file)
+**Triage 2026-12-18:** partly fixed. Done: the MEDIUM and the CHANGELOG LOW. Open: the plugin-surface LOW. See also: "Check the AA-MA commit signature at the `commit-msg` stage" and the sole-dev-merge-simplify M2 §6.8 notes (one task).
 
 ### /sole-dev-merge SKILL.md recovery (fix/sdm-skill-recovery review, round 2): 1 MEDIUM + 2 LOW, deferred under the stop rule
 **What:**
@@ -477,22 +428,9 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 
 **Why:** `/sole-dev-merge` on fix/sdm-skill-recovery, 2026-10-23: round 1 C1 0C/0H/1M/1L and C2 0C/0H/2M/1L (all fixed in round 2, Ste); round 2 C2 none, C1 0C/0H/1M/2L. Stop rule: no round 3. **Effort:** S · **Priority:** P2 (the MEDIUM)
 
-### `measure.py` docstring: "the report-based rule of /sole-dev-merge Stage C" is history
-**What:** `src/aa_ma/analysis/measure.py:4-5` cites "/sole-dev-merge Stage C", which sole-dev-merge-simplify M2 deleted (ADR-0024). Re-word it to "the former … Stage C (ADR-0008)". Any edit puts the file under the touched-file gate (ADR-0018 file-level compliance), which reports the file's existing ruff D-rule errors (`uv run ruff check src/aa_ma/analysis/measure.py`; 20 on 2026-10-22), so do the re-word together with that docstring cleanup.
-**Why:** sole-dev-merge-simplify 2.3 (2026-10-22) listed this comment; left out to keep a docs step from becoming a 20-error docstring refactor. **Effort:** S · **Priority:** P3
-**Done:** fix/measure-docstrings (2026-10-23). Comment re-worded; the 20 were 18 docstring errors (10 D209 auto-fixed, 8 D205 summaries rewritten) plus PLR0913 on `_tool` and C901 on `_job_codemem`, both pre-existing and suppressed with the D8 pay-down `# why:` (listed in the entry below). `ruff check` on the file: 0.
-
 ### `emit_aa_ma_footer`: reuse CCI's milestone merge-base helper
 **What:** `aa-ma-footer.sh` computes the branch's merge-base itself (`git merge-base HEAD "$ref"`). code-conventions-impact M11 plans `aa_ma_milestone_base` in `aa-ma-parse.sh` for the same question. Once both are on main, make the footer call that helper so the two cannot disagree.
 **Why:** sole-dev-merge-fixes plan 5.3 (DRY). Not on main yet: `grep -rn aa_ma_milestone_base claude-code src` is empty (2026-10-18). **Effort:** S · **Priority:** P3
-
-### /sole-dev-merge: source the repo's own `aa-ma-footer.sh` only inside aa-ma-forge
-**What:** `sdm_footer` in `sdm.sh` (was the `footer-resolve` chain; re-homed in sole-dev-merge-simplify M2) tries `<toplevel>/claude-code/hooks/lib/aa-ma-footer.sh` in **any** repo and sources it for the auto-fix commit's footer. Check that the repo is aa-ma-forge (plugin manifest name) before taking the repo copy; otherwise use the installed `~/.claude/hooks/lib` link.
-**Why:** §6.8 security review of M1 (INFO, A08). Low risk, because `sdm.sh check` already runs the repo's own pre-commit hooks (repo code) on the branch's files. **Effort:** S · **Priority:** P3 — resolved by the installed-lib trust entry below: `sdm_footer` now takes only the installed forge's copy.
-
-### Installed-lib trust: never resolve AA-MA code from the working repo
-**What:** the hooks, gate fences and skill snippets sourced `aa-ma-parse.sh` (and ran `uv run` CLIs) from `<toplevel>/claude-code/…` first, so any repo that ships that path ran its own code as the gate.
-**Why:** found by Phase 4.5 Angle 2 of the p1 plan (decided with Ste 2026-12-07). **Effort:** M · **Priority:** P1 — **Done 2026-12-07** (p1-untrusted-repo-hardening M1, merge 2097d5e1: every lib load takes `${CLAUDE_HOME:-~/.claude}/hooks/lib` only, the uv launchers derive the forge root from the installed link, and `tests/test_lib_resolution.py` scans shipped text for repo-tree paths)
 
 ### p1 hardening residuals (deferred from M4.3, 2026-12-07)
 **What:**
@@ -501,13 +439,6 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 - codemem's plugin-surface scan (`draw/plugin_surface.py`) skips leaf symlinks only: a symlinked `claude-code/`, `claude-code/<top>` or `scripts/lib/aa-ma-install-lib.sh` is followed on every refresh (only regex-matched names reach `plugin_edges`). Refuse when they resolve outside the repo (§6.8 M4 security W4).
 - codemem has two git-env builders, `indexer.SAFE_GIT` (index path) and `safety.safe_git_env()` (history path); fold the first into the second so one helper owns the overrides.
 **Why:** found by §6.8 of p1 M2/M3; each needs a planted symlink or is a refactor, so they were not worth widening M4. **Effort:** S · **Priority:** P2
-
-### codemem git-config refusal: make it visible, and allow inert keys (2026-12-08)
-**What:**
-- `hot_spots` and `co_changes` read the commits cache, which stops filling when `codemem.safety.check_git_config` refuses a repo; they then return empty or stale results with no error. Report `stale_reason: unsafe_repo` (and the refused key classes) on those responses, as `owners` / `symbol_history` already do. The post-commit refresh logs the refusal only to `refresh.log`.
-- Add clearly inert keys to `SAFE_GIT_CONFIG` in both twins (`codemem/safety.py`, `aa_ma/analysis/stamp.py`; `tests/codemem/test_safety_parity.py` keeps them equal): `commit.gpgsign` first (the M3.1 matrix saw nothing run), then any others a real repo trips (e.g. `rerere.enabled`, `merge.ff`). Each needs a one-line probe that git runs nothing for it, as `glab-resolved` had (p1 M3.1).
-**Why:** a side-agent review after p1 M4 install (2026-12-08). Measured the same day: 25 of Ste's repos under `~/projects` and `~/dev/carmen-provenance-labs`, 0 refused, so no current impact; the risk is a silent empty answer when one is. **Effort:** S · **Priority:** P2
-**Done 2026-12-08** (`fix/codemem-unsafe-repo-visible`): `hot_spots` / `co_changes` / `file_impact` require `repo_root` and answer the `unsafe_repo` envelope (MCP server incl. `aa_ma_context`, `codemem query`, `codemem impact`); `commit.gpgsign` allowlisted in both twins after a fake-gpg probe (ADR-0028 amendment). `rerere.enabled` / `merge.ff` not added: no real repo trips them.
 
 ### A reusable `secops-ci` template for other repos
 **What:** a drop-in set (security.yml jobs ruff-security / gitleaks / deps, `.gitleaksignore`, `.pip-audit-ignore`, `dependabot.yml`, a pre-commit gitleaks entry) plus a short install note in `Skill(secops)`.
@@ -524,10 +455,6 @@ A session rooted in the main checkout that `cd`s into a worktree for each comman
 
 Dependabot bumps the setup-uv SHA itself.
 **Why:** Dependabot watches only the github-actions and uv ecosystems; a curl URL, a pre-commit rev and an action input age silently (M8 §6.8 future-proofing). **Effort:** S · **Priority:** P3
-
-### Migrate codemem to fastmcp 3.x (and aa-ma to watchfiles 1.x) before 2027-01-12
-**What:** `fastmcp>=3.2,<4` in `packages/codemem-mcp/pyproject.toml` and `watchfiles>=1.0` in `pyproject.toml` (TUI watcher, `src/aa_ma/tui/watcher.py`). Re-test the TUI and a live MCP stdio round-trip. Then delete the three `.pip-audit-ignore` entries, or re-check diskcache: it has no fix yet.
-**Why:** M8.5 ignored PYSEC-2026-2475/2476 (fastmcp <3.2) and PYSEC-2026-2447 (diskcache) because they are unreachable from a stdio-only server. The ignores expire on 2027-01-12, and `test_deps_audit.py` then fails CI. **Effort:** M · **Priority:** P2
 
 ### Refactor the 10 functions M8.2 suppressed with `noqa: C901` / `PLR0913`
 **What:** split these so the per-site suppressions can go:
@@ -564,6 +491,7 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 
 **Effort:** S
 **Priority:** P3
+**Also (2026-12-18):** removing the alias must also remove its entry in tests/codemem/fixtures/tools_list_contract.json (the deps-and-hardening M2 snapshot), or test_tools_list_contract_unchanged fails.
 
 ### Review fence 4 once `IMPACT_CUTOVER` is live
 
@@ -597,8 +525,9 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **Context:** The detector already exists as a by-product — `docs/research/diagram-generation-plugin-surface-extraction.md` classifies 41 `Skill()` targets into 17 on-disk / 20 declared-external / 4 dangling, plus 7 orphans, in one regex pass. This is wiring, not new analysis. Needs the external allowlist the research already calls for (one of its three). Pairs with the three-valued reference contract now in `CLAUDE.md`. Belongs in the plugin-surface milestone of `/aa-ma-plan --from-map diagram-generation`.
 
 **Effort:** S
-**Priority:** P2
+**Priority:** P3
 **Depends on:** the diagram-generation plan's plugin-surface milestone
+**Triage 2026-12-18:** partly fixed. Done: the three-valued classifier with an allowlist, and a pinned test (plugin_surface.py:267, tests/codemem/test_plugin_surface.py:72). Open: generation does not exit non-zero; two dangling references are still listed.
 
 ### Fix the `edges` composite PK that never de-duplicates
 
@@ -611,17 +540,6 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **Effort:** M
 **Priority:** P2
 **Depends on:** diagram-generation M1 (establishes the partial-unique-index pattern)
-
-### codemem: isolate the rest of its git calls from repo config
-
-**What:** Route codemem's remaining git calls (`analysis/git_mining.py` `git log`, `owners` blame, `symbol_history` `git log -L`, `cli.py` refresh-commits) through `indexer.SAFE_GIT`, or adopt `src/aa_ma/analysis/stamp.py`'s allowlist-and-refuse model. Also: `git_tracked_files` resolves tracked symlinks, so a tracked `x.py -> /etc/...` is read into the index.
-
-**Why:** M15.2's security review showed `git ls-files` and `git status` run a repo's `core.fsmonitor` (measured 2026-10-14). M15.2 pinned the index path only (`ls-files`, `rev-parse`, `cat-file`); `git log`/`blame` can also run config-named commands (diff drivers, textconv). Matters once codemem answers in every repo at user scope (M15.8).
-
-**Effort:** M
-**Priority:** P1
-**Depends on:** code-conventions-impact M15.2 (`SAFE_GIT`)
-**Done 2026-12-07** (p1-untrusted-repo-hardening M3, merge 1a74cc20: `codemem.safety.check_git_config` refuses a repo whose own config sets a key outside the allowlist, and every git-history call runs with a scrubbed env, command-scope overrides and `/dev/null` stdin; blame reads HEAD with `--no-textconv`. Tracked symlinks resolving outside the repo are skipped by `discover_files` since p1 M4, merge 80657e26.)
 
 ### codemem positioning after kill Signal 4 fired (2026-10-14)
 
@@ -666,6 +584,7 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **Why:** These are M15 §6.8 WARNING/INFO findings that Ste recorded rather than fixed in the milestone.
 **Effort:** S
 **Priority:** P3
+**Triage 2026-12-18:** partly fixed. Done: the M16 items, the WAL-frame test, the tracked-symlink skip (80657e26). Open: the message leak (server.py:313), the 5 s doc tie, replay journal stamp, `trust --prune`, mtime-on-hash-match and the LOWs. See also: "CODE_INTEL_REFRESH and aa-ma-lint-views disagree on what is indexed".
 
 ### codemem index dir: owner/mode check on the cache dir (M16 background security review, 2026-10-23)
 
@@ -705,6 +624,62 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **Priority:** P3
 **Depends on:** plan-architecture-views M3 (the snippet)
 
+### Bats suites: isolate git config the way pytest does (2026-12-18)
+**What:** `tests/conftest.py:29` sets `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1` for pytest (8cfbf9af); the bats suites under `tests/hooks/` do not (only `tests/commands/commit-and-push-detect-checks.bats` sets them), so a local `core.autocrlf` or hooks setting can make a bats run differ from CI. Set both in the shared bats setup.
+**Why:** deps-and-hardening M1 fixed pytest only; M4 triage. **Effort:** S · **Priority:** P2
+
+### CI pip-audit: also query the OSV service (2026-12-18)
+**What:** The `deps` job audits the hashed `uv export` against PyPI's advisory feed, which missed advisories OSV carries: deps-and-hardening M2 found the fastmcp/diskcache ones through an OSV querybatch. Add an OSV query over the same export (pip-audit's OSV service, or osv-scanner).
+**Why:** deps-and-hardening M2. **Effort:** S · **Priority:** P2
+
+### Root pyproject: raise the `watchfiles` floor to >=1.0 (2026-12-18)
+**What:** `pyproject.toml:26` still allows `watchfiles>=0.21,<2.0`; the lock has 1.x. The residual of the closed fastmcp 3.x migration entry.
+**Why:** deps-and-hardening M2/M4. **Effort:** S · **Priority:** P3
+
+### Option B: replace fastmcp with the official mcp SDK server (2026-12-18)
+**What:** codemem's MCP server runs on fastmcp 3.x (deps-and-hardening M2). The official `mcp` SDK (already a dev dependency, `mcp>=1.29.1,<2`) has its own server; moving to it would drop a dependency with a run of advisories. Decide at the next fastmcp major.
+**Why:** deps-and-hardening M2 weighed it and chose the upgrade. **Effort:** M · **Priority:** P3
+
+### CODE_INTEL_REFRESH and aa-ma-lint-views disagree on what is indexed (2026-12-18)
+**What:** At the M2 boundary §6.0 `code-intel-refresh.sh` reported the index current (996463e0), but the §6.7 diagram fence (`aa-ma-lint-views`) still found sigil edges `index-unknown` until a full `uv run codemem build`. Make both read the same freshness test.
+**Why:** deps-and-hardening M2 boundary. See also: codemem freshness §6.8 deferrals. **Effort:** M · **Priority:** P2
+
+### Dependabot uv: the job fails on the workspace member and ignores rebase/recreate (2026-12-18)
+**What:** The uv update job runs `uv lock --upgrade-package codemem-mcp==0.1.0` and finds no solution; add an `ignore` for `codemem-mcp` in `.github/dependabot.yml`. Here `@dependabot rebase` is ignored and `@dependabot recreate` works only for github_actions PRs, so stale uv PRs are re-done by hand on a branch (M3 did this for the dev bumps and ruff).
+**Why:** deps-and-hardening M3. **Effort:** S · **Priority:** P2
+
+### Ruff tooling: sdm.sh runs PATH's ruff, and the root floor is `ruff>=0.4` (2026-12-18)
+**What:** `sdm.sh check` calls bare `ruff`, so another ruff on PATH (a conda 0.15.4 here) reformats files and strips 0.17-only `noqa` codes via RUF100; run the locked one. The root `ruff>=0.4` floor admits any version; pin it to the adopted rule set (`>=0.17,<0.18`).
+**Why:** deps-and-hardening M3 §6.8 WARNINGs; the maintainer deferred them to this triage. **Effort:** S · **Priority:** P2
+
+### test_git_mining: `test_repo_root_rejects_outside_path` passes for the wrong reason (2026-12-18)
+**What:** `tests/codemem/test_git_mining.py::test_repo_root_rejects_outside_path` passes on an unmigrated-DB `sqlite3.OperationalError` and never reaches the git reject it names. Migrate the DB first and assert the specific refusal.
+**Why:** deps-and-hardening M3 (found while adopting ruff 0.17). **Effort:** S · **Priority:** P2
+
+### codemem tests: one server.py module loader, not per-file copies (2026-12-18)
+**What:** Six test files (`tests/codemem/test_mcp_server.py`, `test_mcp_server_integration.py`, `test_fastmcp3_upgrade.py`, `test_location.py`, `test_x2_envelope.py`, `tests/test_doc_counts.py`; find them with `grep -rln spec_from_file_location tests`) load `claude-code/codemem/mcp/server.py` by path with the same importlib code; move it to one shared helper.
+**Why:** deps-and-hardening M2 §6.6. **Effort:** S · **Priority:** P3
+
+### fastmcp 3: `timeout=` is refused with `run_in_thread=False` (2026-12-18)
+**What:** codemem registers every tool with `run_in_thread=False` (deps-and-hardening M2, `claude-code/codemem/mcp/server.py`); fastmcp 3.4 refuses a per-tool `timeout=` on such tools, so a tool time limit must come from codemem itself (refresh already caps at 5 s). A note for anyone adding timeouts.
+**Why:** deps-and-hardening M2 prototype. **Effort:** S · **Priority:** P3
+
+### textual 8.x migration (Dependabot #131) (2026-12-18)
+**What:** Dependabot #131 bumps textual to 8.x; it stays open by decision (M3). Check `aa-ma-tui` against the 8.x changes, then merge.
+**Why:** deps-and-hardening M3 scope decision. **Effort:** M · **Priority:** P3
+
+### Ruff EXE rules are silent on WSL (2026-12-18)
+**What:** EXE001/EXE002 depend on the file's executable bit; on WSL local `ruff check` did not report two scripts with a shebang but no +x that CI flagged (`scripts/bench_codemem_vs_aider.py`, `scripts/bench_sweep.py`, fixed in M3). Check the git index mode (`git ls-files -s`) in pre-commit instead.
+**Why:** deps-and-hardening M3 CI failure. **Effort:** S · **Priority:** P3
+
+### test_bench_harness e2e (slow) fails under an empty XDG cache (2026-12-18)
+**What:** `tests/codemem/test_bench_harness.py` e2e (`-m slow`) fails because `codemem intel` does not build a missing index when `XDG_CACHE_HOME` is empty. Build in the test, or let `intel` build. Fails on main too.
+**Why:** deps-and-hardening M3 slow-suite run. **Effort:** S · **Priority:** P3
+
+### logging-and-comments: re-check the "verified on ruff 0.15.4" text on 0.17.6 (2026-12-18)
+**What:** `claude-code/skills/logging-and-comments` says its rules were verified on ruff 0.15.4; the repo now runs 0.17.6 with the expanded default rule set. Re-check and update the text.
+**Why:** deps-and-hardening M3. **Effort:** S · **Priority:** P3
+
 ## mattpocock-trio-adoption follow-ups (eng review 2026-09-20)
 
 ### install.sh: back up every `hooks/lib/` target it replaces; `lib/aa-ma-footer.sh` is never linked
@@ -715,6 +690,7 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 
 **Effort:** S
 **Priority:** P3
+**Triage 2026-12-18:** partly fixed. Done: lib/aa-ma-footer.sh is linked (scripts/install.sh:446). Open: a backup for every hooks/lib target (:205).
 
 ### §6.8 M4 deferred INFOs — README skills-table test; `plan_elements=<N>/12` → `/13`
 
@@ -733,6 +709,7 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 
 **Effort:** S
 **Priority:** P3
+**See also (2026-12-18 triage):** "Let /aa-ma-share publish charting maps" (same work).
 
 ### Teach fingerprint._phase_1_3 about grilling done in a charting session (`--from-map`)
 
@@ -788,6 +765,7 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **Effort:** XS
 **Priority:** P3
 **Depends on:** mattpocock-trio-adoption M5
+**See also (2026-12-18 triage):** "`/aa-ma-share` refuses `*-map.md`" (same decision).
 
 ### Retire the dead global ~/.claude/skills/research
 
@@ -841,12 +819,6 @@ tests binding localhost fail. Make it opt-in.
 **Why:** the offline env is best-effort; `make test` can still reach the network
 (`docs/research/codebase-analysis-skills-offline-command-run.md` §3). **Effort:** M · **Priority:** P2
 
-### `codemem refresh` is still a placeholder
-**What:** `codemem refresh` logs and exits 0 (`packages/codemem-mcp/src/codemem/cli.py`
-`_cmd_refresh`). Implement the incremental driver or remove the subcommand. assess runs a full
-`build` + `refresh-commits` per run today.
-**Why:** a command that succeeds without doing anything misleads callers. **Effort:** M · **Priority:** P3
-
 ### Understand density: one `path:line` citation per factual unit
 **What:** tighten the onboarding templates so every factual list item, row or sentence carries a
 citation `ground` can check.
@@ -875,6 +847,137 @@ path and a fixture path, before Deep is evaluated.
 **Why:** each fails closed or is a usability gap; none is a leak. **Effort:** M total · **Priority:** P3
 
 ## Completed
+
+### PR #122 review notes: adopt-local-skills M7 close-out (2026-12-16)
+**What:** LOWs, all in the archived plan (`.claude/dev/completed/adopt-local-skills/`): the Impact-Explained lines for README.md, pyproject.toml and VERSION explain the release commit 9a539f39, which is the close branch's merge-base and outside its diff (they cover the M7 window as a whole; L-087); the 7.2 Result Log says "## Unreleased has 0 bullets" while the CHANGELOG had no Unreleased heading at all (restored empty on 2026-12-16; `release.sh` still needs a bullet under it); the maintainer's first name appears in added plan lines (already public there); TODOS again names the commit-and-push porcelain quoting weakness (already public, tracked at P2 above).
+**Why:** C1/C2 pre-merge review of PR #122; none blocks. **Effort:** S · **Priority:** P3
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — OBSOLETE: the one actionable item (restore `## Unreleased`) is done; the rest are notes on a frozen archive (CHANGELOG.md:7)
+
+### PR #120 review notes: adopt-local-skills 7.0 evidence (2026-12-16)
+**What:** MEDIUM: the first PROBE M6 line recorded `listed=commit-and-push` though only a flag-flipped copy listed it; fixed on the next branch (corrected PROBE line, reference.md PROBE rule 4 for `disable-model-invocation` skills). LOWs fixed there too: 7.0 Result Log paths now carry `~/.claude/`; the PR #119 entry's citations (`SKILL.md:31`, `doc-drift-detection/CHECK-DEFINITIONS.md:188`). Left as is: step 7.1's heading still says "m6 branch" (M6 merged in PR #119; 7.1 merged the m7 branch, as its Result Log and context-log say). PR #121 LOWs, also left: PROBE rule 3's template lacks the optional `flagged=` field rule 4 defines; the M7 PROBE criterion was reworded after the evidence (recorded in context-log). C2 LOW: the PR #119 entry publicly names the unquoted porcelain-to-`git add` weakness; the skill is already public, and the fix stays P2 below.
+**Why:** C1/C2 pre-merge review of PR #120; none blocks. **Effort:** S · **Priority:** P3
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — fixes landed; the leftovers were left as is in the frozen plan (.claude/dev/completed/adopt-local-skills/adopt-local-skills-provenance.log:141)
+
+### aa-ma-sync never runs the security hook: wrong install path (2026-12-15)
+**What:** `src/aa_ma/sync.py:422` (`_security_check`) looks for `$CLAUDE_HOME/hooks/security-static-check.sh`, but `scripts/install.sh` links the hook into `~/.claude/hooks/lib/`. So every `aa-ma-sync` commit prints "security check not run: … not found" and skips step (f). It says so on stderr (not silent), and the repo's pre-commit gitleaks still runs, but the Claude-side check is dead. Fix test-first: resolve the path the installer uses (`hooks/lib/`), keep the stderr line when absent, and add a test that installs to a temp `CLAUDE_HOME` and asserts the hook runs.
+**Why:** seen on commit 52c5cbad (adopt-local-skills step 5.0). Pre-existing, outside M5 scope. **Effort:** S · **Priority:** P2
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — hook path fixed, with a test (src/aa_ma/sync.py:423, 8cfbf9af)
+
+### Tests: local runs differ from CI when the global git config sets `core.autocrlf` (2026-12-14)
+**What:** `tests/test_sync.py::test_crlf_preserved` fails locally and passes in CI. With a global `core.autocrlf=input`, `git add` turns the test's CRLF file back into the LF content already committed, so `git commit -qam crlf` has nothing to commit and exits 1. CI has no global git config. Fix: make the tests' temp repos ignore user and system git config. Either the `repo` fixture runs `git config core.autocrlf false`, or a `conftest.py` autouse fixture sets `GIT_CONFIG_GLOBAL` to an empty file and `GIT_CONFIG_NOSYSTEM=1` for every test, which also covers other settings (`init.defaultBranch`, `commit.gpgsign`, hooks). Prefer the conftest fixture, then check that `uv run pytest` passes with and without `GIT_CONFIG_GLOBAL=/dev/null`.
+**Why:** adopt-local-skills M0 had to run fence 3 with `GIT_CONFIG_GLOBAL=/dev/null` (provenance `ENV_NOTE`). A suite that depends on the developer's git config gives a baseline that does not match CI. **Effort:** S · **Priority:** P2
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — autouse git-config isolation for pytest (tests/conftest.py:29, 8cfbf9af); bats suites are the new bats entry
+
+### PR #78 (secops: untrusted-code scans are advisory) review notes: 1 MEDIUM + 4 LOW: all fixed or superseded on `feat/secops-scan-untrusted` (2026-10-30)
+**What:**
+- **Superseded:** step 1 now points to `scripts/scan-untrusted.sh` for untrusted code, so the `--`/osv wording (MEDIUM) and the noisy config/attribute reporting (LOW) are gone from the prose; the script reports only scanner config files *changed* in the range and markers only in the file types their scanner reads. Step 1 now says to read each commit (`git log -p <base>..<head>`) (LOW).
+- [MEDIUM] Step 1's "put `--` before the file names" reads as covering osv-scanner too, whose lockfile is the value of `-L` (`-L -- <file>` errors), and the osv `--config` override sits beside the tested ones though it rests on docs only. Say "`--` before the Ruff and ShellCheck file names" and mark the osv override as documented, not tested. Fails loud, not as a false zero (C1 MEDIUM, C2 LOW) — `claude-code/skills/secops/SKILL.md:24`, `TODOS.md` PR #77 "Narrowed" bullet.
+- [LOW] "the diff is read in full" misses a secret added then removed inside the branch; say "per commit (`git log -p <base>..HEAD`)" (C1 + C2) — `claude-code/skills/secops/SKILL.md:24`.
+- [LOW] Reporting every `.gitattributes` and all Ruff settings is noise; report `-diff`/`binary` attributes and Ruff settings that ignore or exclude S rules or paths — `claude-code/skills/secops/SKILL.md:24`.
+- [LOW, fixed in the commit that filed this entry] The PR #77 "Narrowed" bullet said "(next entry)"; the untrusted-scan entry is above it — `TODOS.md` PR #77 entry.
+**Evidence:** at b17c08ec (`--runs 6`): shell-true 12/12, js-lockfile 12/12, scanner-map 11/12 (failing grader not recorded; the same 11/12 at 041ddaf5 was the `result` judge with secops loaded 6/6). C2 confirmed the kept overrides at b17c08ec: Ruff with `--` found 4/4 planted S602 behind noqa, file-level noqa, per-file-ignores/exclude and a gitignored dir; `shellcheck --norc --` 5 findings vs 0 under `.shellcheckrc disable=all`. **Why:** sole-dev-merge round 1 on PR #78 (2026-10-30). **Effort:** S · **Priority:** P3 (fold into the untrusted-scan script entry when that lands)
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — superseded by the scan-untrusted script (claude-code/skills/secops/SKILL.md:24)
+
+### secops: a tested scan script for code the operator did not write — DONE (`feat/secops-scan-untrusted`, 2026-10-30)
+**Done:** `claude-code/skills/secops/scripts/scan-untrusted.sh` + `tests/commands/secops/scan-untrusted.bats` (52 cases, run in CI's bats job with gitleaks v8.18.4). gitleaks scans every blob version `base..head` introduces, named by blob id (covers history, `.gitattributes`, the default allowlist and repo ignore files at once); Ruff/ShellCheck/osv-scanner run on changed files by name after `--` with `--isolated --ignore-noqa --no-respect-gitignore` (+ S101 exempt in test paths) / `--norc` / `--config <empty>`. Mutation check: removing each of `--` (Ruff, ShellCheck), the Ruff overrides, `--norc`, osv `--config`, the range walk, shebang detection, adding a vendor/ skip, ShellCheck directive blanking, or the per-blob `gitleaks:allow` check turns at least one case red. Inline markers are read from whole files (head version; every blob for `gitleaks:allow`), never parsed out of a diff. Not testable by a case: the `-s gl -i gl` / `cd work` guard (no repo file can be named like a blob id under `gl/`). osv-scanner is stubbed (not installed here). Live (2026-10-30, at the final commit): `v0.18.0..main` on this repo gives 19 findings (17 Ruff S603/S607, 2 ShellCheck SC2016, one under a deliberate directive in `scripts/run-evals.sh`) and 4 SUPPRESSOR lines (3 `gitleaks:allow` in prose, 1 directive), about 2–3 s. Evals at cc58f32c (`--runs 6`): shell-true, js-lockfile, scanner-map 12/12 each.
+**Was:** `claude-code/skills/secops/scripts/scan-untrusted.sh`, written test-first, with one bats case per bypass below that plants a finding and asserts it is reported. Each bypass was reproduced in sdm review of `fix/secops-untrusted-config` (2026-10-30; ruff 0.15.4, gitleaks 8.18.0, ShellCheck 0.11.0):
+- File names as options: a file named `--exit-zero` or `--severity=error` silences Ruff / ShellCheck when the names are passed without `--`. Use `git diff -z --name-only --diff-filter=d` and `xargs -0 … --`.
+- gitleaks `-i` adds an ignore file; the scanned repo's own `.gitleaksignore` still applies. Clone to a temp dir and delete it from the working tree.
+- gitleaks `--no-git` misses a secret committed and then deleted in the branch; git mode on the clone finds it. A committed `.gitattributes` with `-diff` blinds git mode. Run both modes, after deleting `.gitleaksignore` and `.gitattributes` from the clone.
+- gitleaks' default config (and `[extend] useDefault = true`) carries a global path allowlist: `vendor/`, `node_modules/`, `go.sum`, `package-lock.json`, `.bin`/`.pdf`/`.zip`/`.exe`/`.dll`/`.svg` and more went unscanned. Ship an operator config with the default rules and no global `[allowlist]`.
+- Ruff on a directory honours `.gitignore`/`.ignore` and its default excludes and skips extensionless scripts; select Python files by extension or shebang and pass them by name. Same for shell files without `.sh`.
+- Without `-c`, gitleaks loads the repo's `.gitleaks.toml`.
+- osv-scanner reads `osv-scanner.toml` beside each lockfile unless `--config` is given (docs; not installed here, so its case needs osv-scanner in CI).
+Then replace step 1's advisory sentence with a pointer to the script and re-run the 3 secops evals with `--runs 6`. **Why:** a prose recipe was re-broken in each of three review rounds (L-078); deterministic, error-prone work belongs in `scripts/` (writing-for-agents "In this repo"). **Effort:** M · **Priority:** P2
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — script and CI bats in place (claude-code/skills/secops/scripts/scan-untrusted.sh, .github/workflows/security.yml:266)
+
+### M13 sdm review (PR #72): 4 LOW — fixed before v0.18.0 (M14.0b)
+**What:** SECURITY.md "UNKNOWN, never zero" scope and "Claude Code sessions only"; spec TESTS_VERIFIED `skipped:` form and `inputs: local` prefix; TODOS pointers `impact-verified.sh:84` → `src/aa_ma/impact.py:292`. All fixed on main in M14.0b; kept here as the PR's review record.
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — fixed before v0.18.0 (SECURITY.md:117)
+
+### Refuse to append AA-MA records through a symlink (all writers, not just fence 3)
+**What:** fence 3 (`execute-aa-ma-milestone/scripts/tests-verified.sh`) now refuses to append when `provenance.log`, or any directory on its path, is a symlink. The other appenders have no such check (each needs a probe):
+- the diagram fence (`execute-aa-ma-milestone/SKILL.md:363`);
+- `references/post-impl-review.md:34,41`;
+- `verify-impl/SKILL.md:105`;
+- `hooks/pre-compact-aa-ma.sh:131,147` (provenance and context-log);
+- `hooks/aa-ma-commit-drift.sh`.
+
+One shared guard in `hooks/lib/aa-ma-parse.sh` would cover them all.
+**Why:** a repo can commit `<task>-provenance.log` as a link to `~/.bashrc`. The appended line carries repo-controlled text (the milestone heading), so the next shell start runs it. Found by the background security review of the fence 3 commit (de3f390, 2026-10-13). **Effort:** S · **Priority:** P1 — **Done 2026-12-07** (p1-untrusted-repo-hardening M2, merge 5e913f39: all 24 append sites go through `aa_ma_safe_append` in `hooks/lib/aa-ma-log.sh`, which refuses a symlink component, `..` or a path outside the root; `tests/test_append_sites.py` pins 0 raw `>>` appends)
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — every AA-MA writer appends through aa_ma_safe_append (claude-code/hooks/lib/aa-ma-log.sh:212, 5e913f39)
+
+### /sole-dev-merge M2 SKILL.md: review-step items (from the stop-rule PR review)
+**What:** for sole-dev-merge-simplify 2.2, where the C1/C2 review steps and the stop rule move into SKILL.md:
+- A round-2 notes write must not drop round-1 notes: append to the notes file, or keep one per round.
+- The round cap and the round-1 HEAD exist only in prose; say in SKILL.md how round 3 is refused (L-1358).
+- "File the MEDIUMs in TODOS" has no fallback for a repo without TODOS.md and no commit point.
+- Security MEDIUMs reach the PR body word for word.
+- Nothing stops `ship` while a HIGH is open.
+
+**Why:** /sole-dev-merge on fix/sdm-stop-rule, round 1, 2026-10-20 (0C/0H); carried at sole-dev-merge-simplify 1.0. **Effort:** S · **Priority:** P3
+**Done:** sole-dev-merge-simplify M2 2.2 (2026-10-22) — SKILL.md step 2: notes appended per round under `### Round <n>`; round 3 refused (an open CRITICAL/HIGH after round 2 stops `ship`, re-plan); no TODOS.md → the final report; security notes name the class and `path:line`, no exploit steps, no closing keywords; never `ship` with an accepted CRITICAL/HIGH unfixed.
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — all five items are in SKILL.md (claude-code/skills/sole-dev-merge/SKILL.md:73)
+
+### Stage G2 appear-wait: leading-zero cap and counting (fix/g2-appear-wait-hardening review)
+**What:**
+- `^[0-9]+$` accepts `08`/`09`, which `[[ -ge ]]` rejects as invalid octal on every pass, so the cap never fires. Fails safe; operator env only. Use `^(0|[1-9][0-9]*)$`.
+- LOW:
+  - the "about 17 minutes" and "after Ns" figures count only the sleeps (each look can add up to 30 s);
+  - the defaults 120/10 are written twice;
+  - the real-wait test's `-ge 3` also counts the `--watch` call.
+
+**Why:** /sole-dev-merge on fix/g2-appear-wait-hardening, round 1, 2026-10-20: 0C/0H, 1 MEDIUM + 4 LOW, operator-set env only. Hardening an input outside the threat model keeps turning up the next edge (forge L-060), so leave this until the variables are used for real. **Effort:** S · **Priority:** P3
+**Closed:** sole-dev-merge-simplify M2 (2026-10-22) — moot: the old G2 is deleted. `sdm.sh` decodes the caps with `10#` (tests `09`, `010`), names the 120/10 defaults once (PR #57), and the stage-block test is gone.
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — Stage G2 is deleted; the fix lives in sdm.sh (claude-code/skills/sole-dev-merge/scripts/sdm.sh:238)
+
+### `measure.py` docstring: "the report-based rule of /sole-dev-merge Stage C" is history
+**What:** `src/aa_ma/analysis/measure.py:4-5` cites "/sole-dev-merge Stage C", which sole-dev-merge-simplify M2 deleted (ADR-0024). Re-word it to "the former … Stage C (ADR-0008)". Any edit puts the file under the touched-file gate (ADR-0018 file-level compliance), which reports the file's existing ruff D-rule errors (`uv run ruff check src/aa_ma/analysis/measure.py`; 20 on 2026-10-22), so do the re-word together with that docstring cleanup.
+**Why:** sole-dev-merge-simplify 2.3 (2026-10-22) listed this comment; left out to keep a docs step from becoming a 20-error docstring refactor. **Effort:** S · **Priority:** P3
+**Done:** fix/measure-docstrings (2026-10-23). Comment re-worded; the 20 were 18 docstring errors (10 D209 auto-fixed, 8 D205 summaries rewritten) plus PLR0913 on `_tool` and C901 on `_job_codemem`, both pre-existing and suppressed with the D8 pay-down `# why:` (listed in the entry below). `ruff check` on the file: 0.
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — re-worded to cite ADR-0022 (src/aa_ma/analysis/measure.py:4, ddc87f26)
+
+### /sole-dev-merge: source the repo's own `aa-ma-footer.sh` only inside aa-ma-forge
+**What:** `sdm_footer` in `sdm.sh` (was the `footer-resolve` chain; re-homed in sole-dev-merge-simplify M2) tries `<toplevel>/claude-code/hooks/lib/aa-ma-footer.sh` in **any** repo and sources it for the auto-fix commit's footer. Check that the repo is aa-ma-forge (plugin manifest name) before taking the repo copy; otherwise use the installed `~/.claude/hooks/lib` link.
+**Why:** §6.8 security review of M1 (INFO, A08). Low risk, because `sdm.sh check` already runs the repo's own pre-commit hooks (repo code) on the branch's files. **Effort:** S · **Priority:** P3 — resolved by the installed-lib trust entry below: `sdm_footer` now takes only the installed forge's copy.
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — resolved by the installed-lib trust change (claude-code/skills/sole-dev-merge/scripts/sdm.sh:30, 2097d5e1)
+
+### Installed-lib trust: never resolve AA-MA code from the working repo
+**What:** the hooks, gate fences and skill snippets sourced `aa-ma-parse.sh` (and ran `uv run` CLIs) from `<toplevel>/claude-code/…` first, so any repo that ships that path ran its own code as the gate.
+**Why:** found by Phase 4.5 Angle 2 of the p1 plan (decided with Ste 2026-12-07). **Effort:** M · **Priority:** P1 — **Done 2026-12-07** (p1-untrusted-repo-hardening M1, merge 2097d5e1: every lib load takes `${CLAUDE_HOME:-~/.claude}/hooks/lib` only, the uv launchers derive the forge root from the installed link, and `tests/test_lib_resolution.py` scans shipped text for repo-tree paths)
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — merged and tested (tests/test_lib_resolution.py:1, 2097d5e1)
+
+### codemem git-config refusal: make it visible, and allow inert keys (2026-12-08)
+**What:**
+- `hot_spots` and `co_changes` read the commits cache, which stops filling when `codemem.safety.check_git_config` refuses a repo; they then return empty or stale results with no error. Report `stale_reason: unsafe_repo` (and the refused key classes) on those responses, as `owners` / `symbol_history` already do. The post-commit refresh logs the refusal only to `refresh.log`.
+- Add clearly inert keys to `SAFE_GIT_CONFIG` in both twins (`codemem/safety.py`, `aa_ma/analysis/stamp.py`; `tests/codemem/test_safety_parity.py` keeps them equal): `commit.gpgsign` first (the M3.1 matrix saw nothing run), then any others a real repo trips (e.g. `rerere.enabled`, `merge.ff`). Each needs a one-line probe that git runs nothing for it, as `glab-resolved` had (p1 M3.1).
+**Why:** a side-agent review after p1 M4 install (2026-12-08). Measured the same day: 25 of Ste's repos under `~/projects` and `~/dev/carmen-provenance-labs`, 0 refused, so no current impact; the risk is a silent empty answer when one is. **Effort:** S · **Priority:** P2
+**Done 2026-12-08** (`fix/codemem-unsafe-repo-visible`): `hot_spots` / `co_changes` / `file_impact` require `repo_root` and answer the `unsafe_repo` envelope (MCP server incl. `aa_ma_context`, `codemem query`, `codemem impact`); `commit.gpgsign` allowlisted in both twins after a fake-gpg probe (ADR-0028 amendment). `rerere.enabled` / `merge.ff` not added: no real repo trips them.
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — merged (packages/codemem-mcp/src/codemem/safety.py:319, e28e6d1d)
+
+### Migrate codemem to fastmcp 3.x (and aa-ma to watchfiles 1.x) before 2027-01-12
+**What:** `fastmcp>=3.2,<4` in `packages/codemem-mcp/pyproject.toml` and `watchfiles>=1.0` in `pyproject.toml` (TUI watcher, `src/aa_ma/tui/watcher.py`). Re-test the TUI and a live MCP stdio round-trip. Then delete the three `.pip-audit-ignore` entries, or re-check diskcache: it has no fix yet.
+**Why:** M8.5 ignored PYSEC-2026-2475/2476 (fastmcp <3.2) and PYSEC-2026-2447 (diskcache) because they are unreachable from a stdio-only server. The ignores expire on 2027-01-12, and `test_deps_audit.py` then fails CI. **Effort:** M · **Priority:** P2
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — fastmcp>=3.4.10,<4 and the audit ignores removed in deps-and-hardening M2 (packages/codemem-mcp/pyproject.toml:25, 1e194b7d); the watchfiles floor is its own entry now
+
+### codemem: isolate the rest of its git calls from repo config
+
+**What:** Route codemem's remaining git calls (`analysis/git_mining.py` `git log`, `owners` blame, `symbol_history` `git log -L`, `cli.py` refresh-commits) through `indexer.SAFE_GIT`, or adopt `src/aa_ma/analysis/stamp.py`'s allowlist-and-refuse model. Also: `git_tracked_files` resolves tracked symlinks, so a tracked `x.py -> /etc/...` is read into the index.
+
+**Why:** M15.2's security review showed `git ls-files` and `git status` run a repo's `core.fsmonitor` (measured 2026-10-14). M15.2 pinned the index path only (`ls-files`, `rev-parse`, `cat-file`); `git log`/`blame` can also run config-named commands (diff drivers, textconv). Matters once codemem answers in every repo at user scope (M15.8).
+
+**Effort:** M
+**Priority:** P1
+**Depends on:** code-conventions-impact M15.2 (`SAFE_GIT`)
+**Done 2026-12-07** (p1-untrusted-repo-hardening M3, merge 1a74cc20: `codemem.safety.check_git_config` refuses a repo whose own config sets a key outside the allowlist, and every git-history call runs with a scrubbed env, command-scope overrides and `/dev/null` stdin; blame reads HEAD with `--no-textconv`. Tracked symlinks resolving outside the repo are skipped by `discover_files` since p1 M4, merge 80657e26.)
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — git calls isolated from repo config (packages/codemem-mcp/src/codemem/analysis/git_mining.py:263, 1a74cc20)
+
+### `codemem refresh` is still a placeholder
+**What:** `codemem refresh` logs and exits 0 (`packages/codemem-mcp/src/codemem/cli.py`
+`_cmd_refresh`). Implement the incremental driver or remove the subcommand. assess runs a full
+`build` + `refresh-commits` per run today.
+**Why:** a command that succeeds without doing anything misleads callers. **Effort:** M · **Priority:** P3
+**Closed:** 2026-12-18 (deps-and-hardening M4 triage) — real bounded refresh (packages/codemem-mcp/src/codemem/cli.py:93, 196b1572)
 
 ### Reject AI co-author trailers before they reach main (2026-12-16)
 **What:** add a check that fails a commit or PR whose message carries a `Co-Authored-By: Claude …` trailer (any case, any model name): a commit-msg hook in `.pre-commit-config.yaml` for local commits, and a `touched`-style CI step over the PR's commit range for branches made outside the local hooks (cloud-session `claude/*` branches). Test-first: a commit with the trailer is refused; a commit without it passes.

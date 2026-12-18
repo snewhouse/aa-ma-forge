@@ -321,3 +321,19 @@ APPROVED table=new-entries — 14 new entries: P2 bats git-config isolation; CI 
 - Key outcome: all 107 open TODOS entries triaged with evidence; 17 closed, 10 re-prioritised, 26 PARTLY-FIXED annotated, duplicates cross-referenced; the 18 carried items became 14 entries + 2 fold-ins.
 - Artifacts: TODOS.md (cb7177e7); context-log triage tables, spot-checks, approvals; impl-review M4.
 - Tests: TESTS_VERIFIED passed=4129 (post-fix); checks (a)-(e) 6/6 PASS.
+
+## [2026-12-18] Step 5.0 — M4 go-live, release choice, date check
+- **M4 go-live:** PR #136 (`docs/deps-and-hardening-m4-todos`) via `/sole-dev-merge` — C1 0 CRITICAL/HIGH (2 MEDIUM + 4 LOW), C2 0 CRITICAL/HIGH/MEDIUM (2 LOW); `sdm.sh finish 136` STATUS: OK → main 584e4ad0; main CI Security Scanning + Push on main success. `scripts/install.sh` exit 0 (live worktree → 584e4ad0); `uv sync --locked --dry-run` "Would make no changes" for the repo and the plugin worktree.
+- **PR #136 review findings, fixed on this branch (L-037):** L-089 cause corrected (ruff skips EXE on WSL; re-checked: a mode-644 shebang file passes `ruff check --isolated --select EXE` on 0.17.6); L-090 callers split (sdm.sh: PATH conda 0.15.4; hook: forge `.venv`, unsynced 0.15.9); L-069 header diff reads `origin/main`; TODOS: two stale priority parentheticals dropped, the loader grep hint narrowed to `mcp/server.py`, the bats entry names the two real options.
+- **CHANGELOG:** one `### Changed` bullet for M3 (dependency updates, ruff 0.17 rule set) — the maintainer chose "Proceed + add M3 bullet"; M4 (TODOS triage, lessons) has no user-facing change.
+RELEASE-CHOICE level=minor headline="fastmcp 3.x security fix, dependency updates, TODOS triage" evals=skip
+DATE-CHECK planned=2026-12-18 constants=none
+- DATE-CHECK basis: `date +%F` = `date -u +%F` = 2026-12-18 at 10:10 UTC; `grep -rn '2026-12-1[89]' src packages scripts tests` finds no constant.
+
+## [2026-12-18] GATE APPROVAL: Milestone 5: Release
+- Gate: HARD
+- Approved by: Ste (AskUserQuestion, 2026-12-18)
+- Scope: go to cut — 4/4 pre-cut criteria verified
+- Criteria verified: (1) M4 merged (PR #136, main 584e4ad0), main CI success, install.sh exit 0; (2) RELEASE-CHOICE recorded from the maintainer; (3) DATE-CHECK planned=2026-12-18, constants=none; (4) CHANGELOG Unreleased covers M1–M3.
+- Not covered by this approval: the push and the GitHub Release (Step 5.1, separate approval, recorded as MAIN-PUSH APPROVED at Step 5.2).
+- Decision: APPROVED

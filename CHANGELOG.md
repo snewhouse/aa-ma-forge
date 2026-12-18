@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v0.22.0 (2026-12-18)
 
 ### Security
 - **codemem runs on fastmcp 3.4.10 or later; the three pip-audit ignores are gone.** `fastmcp<3.2` carried GHSA-m8x7-r2rg-vh5g and GHSA-rww4-4w9c-7733, and its `py-key-value-aio[disk]` pulled in diskcache (GHSA-w8v5-vhqr-4h9v, no fix released). codemem now pins `fastmcp>=3.4.10,<4` (3.4.9 has GHSA-7xgj-8392-5q4r); the lock resolves 3.4.16 and no longer contains diskcache, pydocket, fakeredis or redis, so `.pip-audit-ignore` is empty. Every MCP tool still runs one at a time (`run_in_thread=False`): fastmcp 3.x runs sync tools in a worker thread by default, and codemem's first-call index build is not thread-safe within one process, so two concurrent first calls failed. The stdio server starts with `show_banner=False`, which also stops fastmcp's PyPI update check. Clients see one change in `tools/list`: every input schema now carries `additionalProperties: false`. Dependabot no longer proposes `mcp` or `fastmcp` major versions.

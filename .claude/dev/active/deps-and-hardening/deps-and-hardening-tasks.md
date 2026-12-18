@@ -399,7 +399,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: date re-check 2026-12-18 = planned; dry-run rc 0; --no-push cut with local uv: bump 5994da01 + annotated tag v0.22.0; bump uv.lock diff = project version line only, header unchanged (revision 5); uv 0.12.3 lock --check rc 0, sync --locked no changes; maintainer approved publish; git push --follow-tags origin main (614a7a8f..5994da01, tag v0.22.0); gh release v0.22.0 (not draft); ls-remote tag 36763fca; main CI Security Scanning + Push on main success at 5994da01; install.sh exit 0 (live worktree 5994da01)
 
 ### Sub-step 5.2: Close-out branch merged
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 5.1
 - Acceptance Criteria:
@@ -412,4 +412,4 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Impact-Explained: SECURITY.md — co-change partner of VERSION; left unchanged: it carries no version string, and this plan added no skill, agent or hook, so its counts stand (tests/test_doc_counts.py passes)
 - Impact-Explained: docs/spec/claude-code-foundations.md — co-change partner of VERSION; left unchanged: no version string, asset counts unchanged in this plan (tests/test_doc_counts.py passes)
 - Impact-Explained: TODOS.md — close-out fix of the PR #137 review MEDIUM (the loader grep hint now finds all six files)
-- Result Log: [placeholder]
+- Result Log: chore/deps-and-hardening-m5-close from main 5994da01 (v0.22.0): MAIN-PUSH APPROVED, RELEASE (matches RELEASE-CHOICE), DATE-CHECK observed=2026-12-18, version-pipeline review naming VERSION, retro aa-ma-impact 614a7a8f..v0.22.0 unexplained=0, 8 Impact-Explained lines (bump 5994da01), PR #137 MEDIUM fixed in TODOS; merged via /sole-dev-merge as the milestone's last act (PR number and main CI in the completion report)

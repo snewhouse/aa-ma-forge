@@ -150,6 +150,143 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Mode: HITL
 - Complexity: 35%
 - Effort: 1.7 h
+- Impact-Explained: claude-code/codemem/mcp/server.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: docs/lessons.md — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/aa_ma_integration.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/analysis/git_mining.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/cli.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/diff/symbol_diff.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/draw/io_sinks.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/draw/views.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/incremental.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/indexer.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/journal/lock.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/journal/wal.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/mcp_tools/__init__.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/mcp_tools/queries.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/mcp_tools/sanitizers.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/pagerank.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/parser/ast_grep.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/parser/python_ast.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/resolver.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/safety.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: packages/codemem-mcp/src/codemem/storage/db.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: scripts/bench_codemem.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: scripts/bench_codemem_vs_aider.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: scripts/bench_sweep.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: scripts/check_ai_trailers.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: scripts/check_codemem_doc_drift.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/analysis/cli.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/analysis/finalize.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/analysis/ids.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/analysis/measure.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/analysis/models.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/analysis/report_md.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/analysis/run.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/analysis/secrets.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/analysis/stamp.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/contract_rows.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/deps.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/gate.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/impact.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/render/cli.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/render/coverage.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/render/mermaid_lint.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/tui/app.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/tui/model.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/tui/parser.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/tui/screens/dashboard.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/tui/screens/task_detail.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: src/aa_ma/tui/watcher.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/analysis/conftest.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/analysis/test_contract_doc.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/analysis/test_finalize.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/analysis/test_stamp.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_aa_ma_context.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_ast_grep_parser.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_audit_profile_parser.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_bench_harness.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_callees.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_captions.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_cli_refresh_commits.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_co_changes.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_diagram_waiver_parser.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_doc_drift.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_draw_check.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_draw_cut.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_draw_mermaid.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_file_edges.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_file_impact.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_freshness.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_git_mining.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_hot_spots.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_incremental.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_indexer.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_install_and_cli.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_io_sinks.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_layers.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_location.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_mcp_diagram.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_mcp_server_integration.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_mcp_tools.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_owners.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_pagerank.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_plugin_surface.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_plugin_surface_index.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_python_parser.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_resolver.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_safety_parity.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_sanitize_context_line.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_schema.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_schema_v2.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_symbol_diff.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_symbol_history.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_tdd_waiver_parser.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_trust.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_wal.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_wal_hygiene.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_wal_replay_roundtrip.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_writer_lock.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/codemem/test_x2_envelope.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/perf/test_budgets.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/plan_markers/test_fingerprint.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/plan_markers/test_parser.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/render/test_explorer_fixture.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/render/test_graph.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/render/test_mermaid_lint.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/render/test_milestone_contract_paths.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/render/test_phantom_edge.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/skills/_helpers.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/skills/test_angle6_coverage.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/skills/test_assess_codebase.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/skills/test_doc_drift_split.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/skills/test_doc_drift_tier1.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/skills/test_fence_scaffolding_shared.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/skills/test_fork_manifest.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/skills/test_understand_codebase_rewire.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/skills/test_understand_codebase_v1.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_active_plans_canonical.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_append_sites.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_check_ai_trailers.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_contract_rows.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_deps.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_enforce.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_gate_parity.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_grammar.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_impact.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_impact_codemem_contract.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_prompt_size.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_safe_write_parity.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/test_sync_docs.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/tui/_static_tasks.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/tui/test_app_smoke.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/tui/test_json_output.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/tui/test_parser.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/tui/test_parser_properties.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/tui/test_screens_task_detail.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/tui/test_snapshot.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/tui/test_watcher.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: tests/security/test_deps_audit.py — run unchanged as the deps gate (7 passed on main 16c12be8)
 - Acceptance Criteria:
   - Step 3.0 takes M2 live: merged, install.sh, live JSON-RPC initialize with serverInfo.name "codemem", main CI incl. deps green, #105 closed with a comment (approved)
   - main checkout on chore/deps-and-hardening-m3-log for all M3 records; nothing committed on a Dependabot branch
@@ -177,12 +314,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: HITL — maintainer approved the sequence and cleanup. #102 (setup-uv 10.4.2, via @dependabot recreate) merged → 190b4dbd; #103 (setup-node 7.2.0, via recreate) merged → 8f8c160f; both pins equal the upstream tag commits. Dependabot did not act on rebase/recreate for the uv PRs (#106: nothing in 35 min) → maintainer chose an own branch: PR #133 (griffe 2.4.1, commitizen 4.20.1, hypothesis 6.170.40; local uv lock, uv 0.12.3 lock --check/sync --locked rc 0, header unchanged, 91/91 hashes match PyPI, full suite 4129 passed) merged → 2fda0b4a, main CI green; #106 #107 #132 closed with a comment naming #133. Three diff-check and three STATUS: OK lines (not five: three PRs replace five). #131 out of scope (maintainer). Pre-existing slow-test failure found: test_bench_harness e2e (codemem intel does not build a missing index under an empty XDG cache) → M4 TODOS.
 
 ### Sub-step 3.2: #104 ruff gate, then merge or redo
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 3.1
 - Acceptance Criteria:
   - ruff 0.17 locked on main; main CI green; retro impact exit 0
-- Result Log: [placeholder]
+- Result Log: Mode: HITL — maintainer approved the gate run, then chose to adopt ruff 0.17's expanded default rules. Gate on deps/ruff-0.17: plan's whole-repo gate fails on main with 0.15.9 too (177 findings; CI lints touched files only); 0.17 adds 270 findings in 135 files (expanded default rule set, per ruff changelog). PR #134: lock bump + behaviour-preserving refactor of the 135 files (3 parallel agents + safe auto-fixes), EXE001 file-mode fix, CodeQL test-regex fix; full suite 4129, bats 1019/1019, schemas byte-identical; C1 0 CRITICAL/HIGH, C2 clean. Merged → main 16c12be8, CI green; #104 closed with a comment. ruff 0.17.6 locked on main; retro aa-ma-impact a3ee7fd0..16c12be8 exit 0, unexplained=0.
 
 ## Milestone 4: TODOS.md triage
 - Status: PENDING

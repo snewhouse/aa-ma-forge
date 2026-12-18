@@ -287,3 +287,28 @@ Notes: triggers met for #6, #7, #8. #1/#9 overlap. Carried item 4 = #4 residual 
 | 21 | Smaller assess/understand hardening (M2/M3 backlog) | OPEN | src/aa_ma/analysis/stamp.py:24 | P3 same | ownership bullet open; others unverified | - |
 Notes: #2/#7 same work (merge candidates); #1 and #4 now cover more sites than their text; no overlaps with the 18 carried items.
 
+
+## [2026-12-18] Step 4.1 — Spot-checks (cited evidence read by the lead, not the agents)
+SPOT-CHECK slice=1 entry="aa-ma-sync never runs the security hook: wrong install path (2026-12-15)" cited=src/aa_ma/sync.py:423 agree=Y
+SPOT-CHECK slice=1 entry="Tests: local runs differ from CI when the global git config sets `core.autocrlf` (2026-12-14)" cited=tests/conftest.py:29 agree=Y
+SPOT-CHECK slice=2 entry="Refuse to append AA-MA records through a symlink (all writers, not just fence 3)" cited=claude-code/hooks/lib/aa-ma-log.sh:212 agree=Y
+SPOT-CHECK slice=2 entry="pyproject.toml:74 TODO-format comment (M12 §6.8 INFO)" cited=pyproject.toml:76 agree=Y
+SPOT-CHECK slice=3 entry="`measure.py` docstring: \"the report-based rule of /sole-dev-merge Stage C\" is history" cited=ddc87f26 agree=Y
+SPOT-CHECK slice=3 entry="codemem git-config refusal: make it visible, and allow inert keys (2026-12-08)" cited=e28e6d1d agree=Y
+SPOT-CHECK slice=3 entry="Installed-lib trust: never resolve AA-MA code from the working repo" cited=2097d5e1 agree=Y
+SPOT-CHECK slice=4 entry="codemem: isolate the rest of its git calls from repo config" cited=packages/codemem-mcp/src/codemem/analysis/git_mining.py:263 agree=Y
+SPOT-CHECK slice=4 entry="Migrate codemem to fastmcp 3.x (and aa-ma to watchfiles 1.x) before 2027-01-12" cited=pyproject.toml:26 agree=Y
+SPOT-CHECK slice=5 entry="`codemem refresh` is still a placeholder" cited=196b1572 agree=Y
+SPOT-CHECK slice=5 entry="Review other measured-HIGH sources for refuter bypass" cited=src/aa_ma/analysis/measure.py:140 agree=Y
+SPOT-CHECK slice=5 entry="`/aa-ma-share` refuses `*-map.md` — decide whether charting maps are shareable" cited=scripts/aa-ma-share-allow.sh:8 agree=Y
+
+## [2026-12-18] Step 4.1 — Maintainer approval of the triage (AskUserQuestion)
+APPROVED slice=1 — verdicts and priority changes as tabled (4 to Completed; P2→P3 #11, #14)
+APPROVED slice=2 — as tabled (4 to Completed; P2→P3 #4, #6, #21)
+APPROVED slice=3 — as tabled (6 to Completed; P2→P3 #9, #10, #11, #14)
+APPROVED slice=4 — as tabled (1 to Completed; P2→P3 #4, #10)
+APPROVED slice=5 — as tabled (1 to Completed; no priority changes)
+APPROVED table=new-entries — 14 new entries: P2 bats git-config isolation; CI pip-audit via OSV; CODE_INTEL_REFRESH vs lint-views; Dependabot uv (workspace member + ignores rebase/recreate); ruff tooling (sdm.sh PATH ruff + pyproject floor); weak test_git_mining test. P3 Option B (official mcp SDK); watchfiles floor; shared codemem test module loader; fastmcp timeout= with run_in_thread=False; textual 8.x (#131); EXE rules silent on WSL; bench harness slow test; logging-and-comments ruff text. Fold-ins (CHANGE rows): hook scans unstaged/untracked .py → "Move the commit-time security checks into a git pre-commit hook"; fixture entry → "Remove the codemem `blast_radius` alias".
+- **Duplicates:** cross-reference only ("See also" lines), no merges; no heading is removed except by a move to `## Completed`.
+- **fastmcp entry (slice 4 #4):** its only residual (watchfiles floor) becomes its own new entry, so the entry moves to `## Completed` with the residual pointer; the approved P2→P3 is moot.
+- **CHANGE rows (approved with the slices):** PARTLY-FIXED entries get their done parts marked with the evidence; slice 1 #1 P1 pointer list updated; "See also" lines on the duplicate groups (slice 2 #1–#4, slice 2 #6/#7, slice 3 #7/#9–#12, slice 3 #2/#13/#14, slice 5 #2/#7).

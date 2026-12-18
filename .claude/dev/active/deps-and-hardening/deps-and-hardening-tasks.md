@@ -348,12 +348,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: PR #135 merged (main 97c374fd, CI green); install.sh exit 0; branch docs/deps-and-hardening-m4-todos; 5 triage tables in context-log (107 entries: OPEN 64, PARTLY-FIXED 27, DONE 15, OBSOLETE 1; 12 P2->P3 proposed)
 
 ### Sub-step 4.1: Spot-check; maintainer approval
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 4.0
 - Acceptance Criteria:
   - ≥10 SPOT-CHECK lines and 5 APPROVED records
-- Result Log: [placeholder]
+- Result Log: 12 SPOT-CHECK lines (all agree=Y, ≥2 per slice); 5 slice approvals + new-entries table approved by maintainer; duplicates cross-referenced, not merged
 
 ### Sub-step 4.2: Rewrite TODOS.md; checks
 - Status: PENDING

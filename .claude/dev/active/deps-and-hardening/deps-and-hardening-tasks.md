@@ -391,12 +391,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: M4 merged (PR #136, main 584e4ad0, main CI success); install.sh exit 0; RELEASE-CHOICE minor / evals=skip; DATE-CHECK planned=2026-12-18 constants=none; M5 HARD-gate approval (go to cut, 4/4) in context-log; records branch chore/deps-and-hardening-m5-release-records merged via /sole-dev-merge (PR number recorded at 5.2)
 
 ### Sub-step 5.1: Date re-check, dry-run, no-push cut with local uv, uv 0.12.3 lock check, approved publish
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 5.0
 - Acceptance Criteria:
   - tag and release exist; CI green; install.sh exit 0
-- Result Log: [placeholder]
+- Result Log: date re-check 2026-12-18 = planned; dry-run rc 0; --no-push cut with local uv: bump 5994da01 + annotated tag v0.22.0; bump uv.lock diff = project version line only, header unchanged (revision 5); uv 0.12.3 lock --check rc 0, sync --locked no changes; maintainer approved publish; git push --follow-tags origin main (614a7a8f..5994da01, tag v0.22.0); gh release v0.22.0 (not draft); ls-remote tag 36763fca; main CI Security Scanning + Push on main success at 5994da01; install.sh exit 0 (live worktree 5994da01)
 
 ### Sub-step 5.2: Close-out branch merged
 - Status: PENDING

@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-18 13:54 -->
+<!-- Plan: deps-and-hardening - COMPLETE -->
+<!-- Total Milestones: 5 | Duration: 2026-12-17 to 2026-12-18 -->
+
 # deps-and-hardening Reference
 
 ## Immutable Facts and Constants

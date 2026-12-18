@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-18 13:54 -->
+<!-- Plan: deps-and-hardening - COMPLETE -->
+<!-- Total Milestones: 5 | Duration: 2026-12-17 to 2026-12-18 -->
+
 # deps-and-hardening Plan
 
 **Objective:** Clear the three pip-audit ignores before they expire on 2027-01-12, fix three confirmed silent-failure bugs, merge the open Dependabot PRs, triage TODOS.md against the code, and release.

@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-18 13:54 -->
+<!-- Plan: deps-and-hardening - COMPLETE -->
+<!-- Total Milestones: 5 | Duration: 2026-12-17 to 2026-12-18 -->
+
 # deps-and-hardening Tasks (HTP)
 
 _Hierarchical Task Planning roadmap. plan.md is the authority for every criterion; this file tracks state. Sub-step N.0 of each milestone after the first takes the previous milestone live (merge via /sole-dev-merge, install.sh, post-merge checks)._

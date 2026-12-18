@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-18 13:54 -->
+<!-- Plan: deps-and-hardening - COMPLETE -->
+<!-- Total Milestones: 5 | Duration: 2026-12-17 to 2026-12-18 -->
+
 # deps-and-hardening Provenance Log
 
 [2026-12-17T11:08:40+00:00] Task initialized via /aa-ma-plan (slug re-findings-above-lets-20261217095823)
@@ -95,3 +99,4 @@
 [2026-12-18T12:17:25+00:00] §6.8 POST_IMPL_REVIEW — Audit-Profile: infra — agents: code-reviewer, security-auditor, future-proofing-auditor (#1, #3) — verdict: PASS — findings: 0 CRITICAL / 0 WARNING / 6 INFO
 [2026-12-18T12:19:10+00:00] TESTS_VERIFIED — Milestone 5: Release — passed=4129 cmd=uv run pytest
 [2026-12-18T12:36:20+00:00] MILESTONE COMPLETE — M5 — Commit: f7b975b5 — Criteria: 7/7 verified
+[2026-12-18T13:54:37+00:00] CLOSE-OUT MERGED — Milestone 5: Release — chore/deps-and-hardening-m5-close merged as PR #138 → main b4636e83; main CI Security Scanning + Push on main success; git status clean; install.sh exit 0. Lessons L-091..L-093 merged as PR #139 → main bbaf395c (CI success).

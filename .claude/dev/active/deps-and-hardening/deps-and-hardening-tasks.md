@@ -141,7 +141,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: HITL — maintainer approved the start and the HARD gate. Boundary on deps/fastmcp-3: code-intel refresh at 996463e0; predicted-vs-actual unpredicted=0; impact overall MEDIUM (dependency upgrade, cascade covered); §6.6 3 reviews 0 CRITICAL / 7 WARNING fixed (950f2939, 1df8ffd1) or deferred to M4; §6.7 conditions pass (4), diagram edges=16 phantom=0 after codemem build, tests 4129 passed, impact unexplained=0 (both re-run after 4a676c4d); §6.8 5 agents 0 CRITICAL / 1 WARNING fixed (4a676c4d) / 10 INFO. Approval record for the exact Milestone 2 heading is in context-log; fastmcp 3.4.16 kept (maintainer).
 
 ## Milestone 3: Dependabot merges
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: Milestone 2
 - Gate: SOFT
 - Audit-Profile: infra
@@ -150,7 +150,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Mode: HITL
 - Complexity: 35%
 - Effort: 1.7 h
-- Result Log: Merged to main: #102 (setup-uv 10.4.2), #103 (setup-node 7.2.0), #133 (griffe/commitizen/hypothesis; replaces #106 #107 #132), #134 (ruff 0.17.6 + adoption of its expanded default rules in 135 files; replaces #104) → main 16c12be8, CI green. Dependabot ignored rebase on all PRs and recreate on uv PRs (maintainer chose own branches). #105 #108 closed by Dependabot; #131 (textual 8.x) left open (maintainer). Retro aa-ma-impact a3ee7fd0..16c12be8 exit 0, unexplained=0, 4 API-Break lines (values equal). Fences diagram/tests (4129)/impact pass; §6.8 PASS WITH WARNINGS (0 CRITICAL). Log branch merges at Step 4.0.
+- Result Log: Approved by the maintainer at §7.3 (2026-12-18). Merged to main: #102 (setup-uv 10.4.2), #103 (setup-node 7.2.0), #133 (griffe/commitizen/hypothesis; replaces #106 #107 #132), #134 (ruff 0.17.6 + adoption of its expanded default rules in 135 files; replaces #104) → main 16c12be8, CI green. Dependabot ignored rebase on all PRs and recreate on uv PRs (maintainer chose own branches). #105 #108 closed by Dependabot; #131 (textual 8.x) left open (maintainer). Retro aa-ma-impact a3ee7fd0..16c12be8 exit 0, unexplained=0, 4 API-Break lines (values equal). Fences diagram/tests (4129)/impact pass; §6.8 PASS WITH WARNINGS (0 CRITICAL). Log branch merges at Step 4.0.
 - Impact-Explained: claude-code/codemem/mcp/server.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
 - Impact-Explained: docs/lessons.md — co-change partner left unchanged (PR #134 changed only uv.lock and .py files; the pre-commit ruff hooks pass types: [python] only)
 - Impact-Explained: packages/codemem-mcp/src/codemem/aa_ma_integration.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8

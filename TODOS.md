@@ -116,7 +116,7 @@
 - [LOW] Step 3 repeats the Related list's three skills and glosses (DRY) — `claude-code/skills/secops/SKILL.md:25, :44-46`.
 - [LOW] Step 3's "what scanners miss" list omits authorization/IDOR and crypto choice; mark it non-exhaustive or add them — `claude-code/skills/secops/SKILL.md:25`.
 - [LOW, fixed in this entry's commit] TODOS still listed the osv-scanner LOW as open.
-**Evidence:** at 041ddaf5, `--runs 6`: shell-true 12/12, js-lockfile 12/12, scanner-map 11/12 in two batches (secops loaded 6/6 by trace; every reply met the rubric, so the miss is the `result` judge). Re-run done at e3b58f72 (12/12 each); repeat after the narrowing. **Why:** sole-dev-merge round 1 on PR #77 (2026-10-29). **Effort:** S · **Priority:** P3 (the MEDIUM); the rest P3
+**Evidence:** at 041ddaf5, `--runs 6`: shell-true 12/12, js-lockfile 12/12, scanner-map 11/12 in two batches (secops loaded 6/6 by trace; every reply met the rubric, so the miss is the `result` judge). Re-run done at e3b58f72 (12/12 each); repeat after the narrowing. **Why:** sole-dev-merge round 1 on PR #77 (2026-10-29). **Effort:** S · **Priority:** P3
 **Triage 2026-12-18:** partly fixed. Done: the MEDIUM, superseded by the scan script. Open: two LOWs (claude-code/skills/secops/SKILL.md:26). See also: PR #79 and PR #76 review notes.
 
 ### PR #76 (secops trigger) review notes: 3 MEDIUM (fixed, PR #77) + 4 LOW (1 fixed), deferred under the stop rule
@@ -137,7 +137,7 @@
 - **Fixed (PR #76, 2026-10-29):** `secops/shell-true`: across 3 runs against v0.18.0, `skill-fired` failed every time and `result` passed every time. Sonnet answers correctly but never loads `secops` for this prompt. Check the trigger wording in `claude-code/skills/secops/SKILL.md` against `evals/secops/shell-true/case.yaml`.
 - `execute-aa-ma-step/next-step` is flaky: 5 of 6 grader passes over 3 runs.
 - `run-evals.sh` writes `failed` from the first run only (`.arms.with[0].graders`), so with `--runs > 1` a later failing run shows `failed: []` (next-step did) — `scripts/run-evals.sh:93-94`.
-**Why:** PR #75 sole-dev-merge round 1 and the `--runs 3` re-check (2026-10-29). **Effort:** S · **Priority:** P3 (the secops trigger); the rest P3
+**Why:** PR #75 sole-dev-merge round 1 and the `--runs 3` re-check (2026-10-29). **Effort:** S · **Priority:** P3
 **Triage 2026-12-18:** partly fixed. Done: the P2 secops trigger (PR #76). Open: the LOWs and the flaky next-step case (scripts/run-evals.sh:96). See also: PR #74 review notes (same outside-count fail-open).
 
 ### PR #74 (run-evals clean checkout) review notes: 1 MEDIUM (fixed) + 9 LOW, deferred under the stop rule
@@ -625,7 +625,7 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **Depends on:** plan-architecture-views M3 (the snippet)
 
 ### Bats suites: isolate git config the way pytest does (2026-12-18)
-**What:** `tests/conftest.py:29` sets `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1` for pytest (8cfbf9af); the bats suites under `tests/hooks/` do not (only `tests/commands/commit-and-push-detect-checks.bats` sets them), so a local `core.autocrlf` or hooks setting can make a bats run differ from CI. Set both in the shared bats setup.
+**What:** `tests/conftest.py:29` sets `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1` for pytest (8cfbf9af); the bats suites under `tests/hooks/` do not (only `tests/commands/commit-and-push-detect-checks.bats` sets them), so a local `core.autocrlf` or hooks setting can make a bats run differ from CI. There is no shared bats setup (only some files load `hook_payloads` or `skill_files`), so either add a helper every `.bats` file loads, or export both in the bats invocation (CI and the CLAUDE.md command).
 **Why:** deps-and-hardening M1 fixed pytest only; M4 triage. **Effort:** S · **Priority:** P2
 
 ### CI pip-audit: also query the OSV service (2026-12-18)
@@ -657,7 +657,7 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **Why:** deps-and-hardening M3 (found while adopting ruff 0.17). **Effort:** S · **Priority:** P2
 
 ### codemem tests: one server.py module loader, not per-file copies (2026-12-18)
-**What:** Six test files (`tests/codemem/test_mcp_server.py`, `test_mcp_server_integration.py`, `test_fastmcp3_upgrade.py`, `test_location.py`, `test_x2_envelope.py`, `tests/test_doc_counts.py`; find them with `grep -rln spec_from_file_location tests`) load `claude-code/codemem/mcp/server.py` by path with the same importlib code; move it to one shared helper.
+**What:** Six test files (`tests/codemem/test_mcp_server.py`, `test_mcp_server_integration.py`, `test_fastmcp3_upgrade.py`, `test_location.py`, `test_x2_envelope.py`, `tests/test_doc_counts.py`; find them with `grep -rln spec_from_file_location tests | xargs grep -l 'mcp/server.py'`) load `claude-code/codemem/mcp/server.py` by path with the same importlib code; move it to one shared helper.
 **Why:** deps-and-hardening M2 §6.6. **Effort:** S · **Priority:** P3
 
 ### fastmcp 3: `timeout=` is refused with `run_in_thread=False` (2026-12-18)

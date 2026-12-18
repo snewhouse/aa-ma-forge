@@ -404,4 +404,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Dependencies: Sub-step 5.1
 - Acceptance Criteria:
   - chore/deps-and-hardening-m5-close MERGED; latest main CI success; git status clean
+- Impact-Explained: CHANGELOG.md — changed by the release bump commit 5994da01 (`## Unreleased` → `## v0.22.0 (2026-12-18)`), outside this branch's window
+- Impact-Explained: README.md — changed by the release bump commit 5994da01 (Current version line), outside this branch's window
+- Impact-Explained: pyproject.toml — changed by the release bump commit 5994da01 (version 0.21.0 → 0.22.0), outside this branch's window
+- Impact-Explained: VERSION — changed by the release bump commit 5994da01 (`__version__ = "0.22.0"`), outside this branch's window
+- Impact-Explained: uv.lock — changed by the release bump commit 5994da01 (project version line only; header unchanged), outside this branch's window
+- Impact-Explained: SECURITY.md — co-change partner of VERSION; left unchanged: it carries no version string, and this plan added no skill, agent or hook, so its counts stand (tests/test_doc_counts.py passes)
+- Impact-Explained: docs/spec/claude-code-foundations.md — co-change partner of VERSION; left unchanged: no version string, asset counts unchanged in this plan (tests/test_doc_counts.py passes)
+- Impact-Explained: TODOS.md — close-out fix of the PR #137 review MEDIUM (the loader grep hint now finds all six files)
 - Result Log: [placeholder]

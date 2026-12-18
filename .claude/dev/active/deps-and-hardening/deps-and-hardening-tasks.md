@@ -151,7 +151,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Complexity: 35%
 - Effort: 1.7 h
 - Impact-Explained: claude-code/codemem/mcp/server.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
-- Impact-Explained: docs/lessons.md — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
+- Impact-Explained: docs/lessons.md — co-change partner left unchanged (PR #134 changed only uv.lock and .py files; the pre-commit ruff hooks pass types: [python] only)
 - Impact-Explained: packages/codemem-mcp/src/codemem/aa_ma_integration.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
 - Impact-Explained: packages/codemem-mcp/src/codemem/analysis/git_mining.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
 - Impact-Explained: packages/codemem-mcp/src/codemem/cli.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8

@@ -125,3 +125,42 @@ Window: d32733ba..50d5bb2d (merge-base with origin/main .. HEAD at dispatch). Un
 
 ## User Override Decisions
 None (no CRITICAL findings).
+
+---
+
+# Impl Review Report: deps-and-hardening / Milestone 3
+Generated: 2026-12-18T06:40:00Z | Audit-Profile: infra | Budget: normal
+
+## Summary
+- CRITICAL: 0 findings
+- WARNING: 5 findings (3 record fixes applied; 2 tooling items → M4 TODOS / maintainer choice)
+- INFO: 10 findings
+- Overall: PASS WITH WARNINGS
+
+Window: main a3ee7fd0..16c12be8 (the milestone's changes reached main through PRs #102, #103, #133, #134) plus the log branch records. Unpredicted files: none. PR-level C1/C2 reviews already covered #133 and #134.
+
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 3 | 5 | PASS WITH WARNINGS |
+| security-auditor | 0 | 0 | 1 | PASS |
+| future-proofing-auditor | 0 | 2 | 4 | PASS WITH WARNINGS |
+| TOTAL | 0 | 5 | 10 | PASS WITH WARNINGS |
+
+## Code Review (code-reviewer)
+- Verified: #102/#103 pins = upstream tag commits (8 setup-uv, 1 setup-node), no other workflow line changed; #133 lock lines only; PR states (merged/closed/open #131) as recorded; the 4 API-Break values equal; CRITICAL_PATH_REVIEW files = the derived set; retro impact re-run exit 0.
+- [WARNING] tasks.md Impact-Explained for docs/lessons.md claimed a change by #134 — **fixed**: reworded as an unchanged co-change partner.
+- [WARNING] deviations after the Step 3.2 decision were only in provenance/Result Log — **fixed**: context-log "Step 3.2 follow-ups and M3 boundary notes".
+- [WARNING] log branch unpushed and rebased without a note — **noted** in context-log; push at §7.3 with the maintainer's yes.
+- [INFO] RETRO line count 137 vs 139 Impact-Explained lines — corrected in context-log; [INFO] API-Break wording `set("…".split())` — fixed; [INFO] IMPACT_VERIFIED on the log branch is vacuous by design — the RETRO line is the evidence; [INFO] plan deviations all recorded; regen ran, stamp-only; [INFO] the C901 why defers rather than justifies — accepted at Step 3.2.
+
+## Security (security-auditor)
+- #102/#103: SHAs = tag commits (lightweight tags); release notes tighten behaviour (setup-uv mirror flag, setup-node no longer sends mirror-token to GitHub); permissions/triggers/secrets unchanged.
+- [INFO] uv dependency fixes are manual: Dependabot alerts and security updates are disabled in repo settings and the uv version-update job fails on the workspace member; detection holds (pip-audit on push/PR and the weekly cron, empty ignore list). → M4 TODOS (codemem-mcp Dependabot ignore); repo settings are the maintainer's call.
+
+## Future-proofing (future-proofing-auditor)
+- [WARNING] pyproject.toml:156 `ruff>=0.4` — the code now depends on 0.17 rule semantics; an older ruff with --fix strips 0.17-only suppressions (happened in M3). Suggested `ruff>=0.17,<0.18`.
+- [WARNING] sdm.sh:102-109 runs PATH's ruff, not the locked one. Suggested: run the repo's locked ruff.
+- [INFO] griffe exact pin comment accurate; action SHA pins and comment tags match; C901 why comments stay true; logging-and-comments skill text "verified on ruff 0.15.4" worth re-checking on 0.17.6.
+
+## User Override Decisions
+None (no CRITICAL findings).

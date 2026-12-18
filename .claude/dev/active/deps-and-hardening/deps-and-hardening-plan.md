@@ -223,7 +223,7 @@ Files:
   Test    tests/security/test_deps_audit.py
 API-Break: aa_ma.analysis.run.CARGO_BUILD — source text only (dict(...) → dict literal, ruff 0.17 C408 in PR #134); the value is equal (imported and compared before/after)
 API-Break: aa_ma.analysis.run.GO — source text only (dict(...) → dict literal, C408, PR #134); value equal
-API-Break: aa_ma.analysis.run.REFUSED_ALWAYS — source text only (set([...]) → set literal, C405, PR #134); value equal
+API-Break: aa_ma.analysis.run.REFUSED_ALWAYS — source text only (set("…".split()) → set literal, C405, PR #134); value equal
 API-Break: aa_ma.analysis.secrets.PATTERNS — source text only (re.I/re.S → re.IGNORECASE/re.DOTALL, FURB167, PR #134); patterns and flags equal
 ```
 

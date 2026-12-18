@@ -181,3 +181,32 @@ Generated: 2026-12-18 | Audit-Profile: docs-only | Window: origin/main 97c374fd.
 
 ## User Override Decisions
 - CRITICAL count drift: **Accept — fix now** (maintainer, AskUserQuestion 2026-12-18). Heading → "…not per-file copies", What lists all six files plus the grep; the P1 count dated "as of 2026-12-18" (the INFO). Folded into the single TODOS commit (non-interactive autosquash of unpushed commits) → cb7177e7.
+
+# Impl Review Report: deps-and-hardening / Milestone 5
+Generated: 2026-12-18 | Audit-Profile: infra | Window: 614a7a8f (main after the Step 5.0 records merge) .. close-out HEAD, incl. bump 5994da01 (v0.22.0)
+
+## Summary
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| code-reviewer | 0 | 0 | 4 | PASS |
+| security-auditor | 0 | 0 | 1 | PASS |
+| future-proofing-auditor (#1, #3) | 0 | 0 | 1 | PASS |
+| TOTAL | 0 | 0 | 6 | PASS |
+
+## Code Review (code-reviewer)
+- Bump 5994da01 = the 5 Contract files, one line each, all 0.22.0; uv.lock project line only, header unchanged; README line = RELEASE-CHOICE headline; CHANGELOG heading dated 2026-12-18 = DATE-CHECK. Retro impact re-run identical (unexplained=0).
+- [INFO] TODOS.md unpredicted — the PR #137 MEDIUM fix; Impact-Explained recorded; hint lists all six loader files.
+- [INFO] provenance not in time order (STEP COMPLETE 5.1 appended before the earlier-stamped MAIN-PUSH APPROVED line); content correct.
+- [INFO] two fence lines uncommitted at review time — committed before the boundary closes.
+- [INFO] release.sh bump commits carry `[ad-hoc]`, not the plan signature (as at v0.21.0); records cite 5994da01 directly.
+
+## Security (security-auditor)
+- Annotated tag 36763fca → 5994da01 on origin; Release v0.22.0 not draft; release body byte-identical to the CHANGELOG v0.22.0 section; no secrets or personal data in the window.
+- [INFO] the tag's tagger field carries the maintainer's git e-mail — standard metadata already on every public commit.
+
+## Future-proofing (future-proofing-auditor)
+- [INFO] "Six test files" (TODOS.md:660) is right today; the entry carries the grep that re-derives it.
+- No new dependency pin; dated CHANGELOG figures are records.
+
+## User Override Decisions
+- None (no CRITICAL).

@@ -129,7 +129,7 @@ None (no CRITICAL findings).
 ---
 
 # Impl Review Report: deps-and-hardening / Milestone 3
-Generated: 2026-12-18T06:40:00Z | Audit-Profile: infra | Budget: normal
+Generated: 2026-12-18T06:13:21Z | Audit-Profile: infra | Budget: normal
 
 ## Summary
 - CRITICAL: 0 findings

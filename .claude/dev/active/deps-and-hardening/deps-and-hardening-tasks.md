@@ -293,9 +293,9 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Acceptance Criteria:
   - Step 3.0 takes M2 live: merged, install.sh, live JSON-RPC initialize with serverInfo.name "codemem", main CI incl. deps green, #105 closed with a comment (approved)
   - main checkout on chore/deps-and-hardening-m3-log for all M3 records; nothing committed on a Dependabot branch
-  - per PR: @dependabot rebase (approved), new head sha, files ⊆ {pyproject.toml, uv.lock, .github/workflows/security.yml}, lock header unchanged, PyPI-only lock sources, action SHA = upstream tag (#102/#103), CI green, DIFF-CHECK line
+  - (revised: see context-log Steps 3.1/3.2) per PR: @dependabot rebase (approved), new head sha, files ⊆ {pyproject.toml, uv.lock, .github/workflows/security.yml}, lock header unchanged, PyPI-only lock sources, action SHA = upstream tag (#102/#103), CI green, DIFF-CHECK line
   - each merge via `sdm.sh finish <n>` in its own worktree → STATUS: OK; operator cleanup only with the maintainer's yes
-  - #104 gate (ruff check, ruff format --check, ruff --isolated --select S, pytest) passes, else close and redo on deps/ruff-0.17 as its own reviewed unit
+  - (revised: see context-log Steps 3.1/3.2) #104 gate (ruff check, ruff format --check, ruff --isolated --select S, pytest) passes, else close and redo on deps/ruff-0.17 as its own reviewed unit
   - CRITICAL_PATH_REVIEW naming .github/workflows/security.yml
   - retro aa-ma-impact --milestone 3 unexplained=0 in provenance; Impact-Explained lines for the Contract rows
 

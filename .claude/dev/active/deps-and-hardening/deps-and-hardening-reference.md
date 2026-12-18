@@ -55,4 +55,11 @@ Architecture View: see plan.md §13
 - Local env: the uv-managed CPython 3.13.5 and 3.11.13 lack the `venv` stdlib module, so `uv run pip-audit` fails to import locally; run the locked version as `uvx --python /usr/bin/python3 --from 'pip-audit==2.10.1' pip-audit …`. CI is unaffected (fresh setup-uv Python). **Fixed 2026-12-17 (M3, maintainer request):** `uv python install --reinstall 3.13.5 3.11.13`; both import `venv`; `uv run pip-audit` from the repo `.venv` exits 0. The uv-managed 3.14.0b3 still lacks `venv` (not used by this repo). Cause unconfirmed: `Lib/venv` was missing from all three installs while the rest of the stdlib was present.
 - Advisory aliases: PYSEC-2026-2475 = GHSA-m8x7-r2rg-vh5g, PYSEC-2026-2476 = GHSA-rww4-4w9c-7733, PYSEC-2026-2447 = GHSA-w8v5-vhqr-4h9v.
 
-_Last Updated: 2026-12-17_
+### Facts established in Milestone 3
+- Main after M3: 16c12be8. Locked: astral-sh/setup-uv v10.4.2 (36300bab3f61b84e19f32b6bd26b7897f3c7e951, 8 pins), actions/setup-node v7.2.0 (8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce), griffe 2.4.1 (exact pin), commitizen 4.20.1, hypothesis 6.170.40, ruff 0.17.6; CI uv `version: '0.12.3'` unchanged.
+- Dependabot here: `@dependabot rebase` got no response on any PR; `@dependabot recreate` worked for github_actions PRs (~6–15 min) but not for uv PRs (nothing in 35 min); the full uv version-update job fails on the workspace member (`uv lock --upgrade-package codemem-mcp==0.1.0` → no solution); Dependabot alerts and security updates are disabled in repo settings. Detection of uv advisories is CI pip-audit (push/PR + weekly cron, empty ignore list).
+- ruff 0.17 enables an expanded default rule set (412 rules vs 59; changelog 0.15.2); old defaults = `select = ["E4","E7","E9","F"]`. ruff 0.17's formatter also formats Python code blocks in Markdown (pre-commit hooks pass `types: [python]` only). ruff skips EXE rules on WSL — EXE001/EXE002 surface only in CI.
+- `sdm.sh` runs bare `ruff` from PATH (here a conda env, 0.15.4); the `ruff-format.sh` edit hook uses the forge `.venv` (the plugin worktree). An older ruff with --fix strips 0.17-only noqa via RUF100. Run sdm with the repo `.venv/bin` first on PATH until fixed.
+- `uv lock` after the M3 bumps: header unchanged (revision 5); uv 0.12.3 `lock --check`/`sync --locked` rc 0 on main.
+
+_Last Updated: 2026-12-18_

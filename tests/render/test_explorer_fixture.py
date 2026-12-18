@@ -163,7 +163,7 @@ def test_the_page_reuses_html_py_security_unchanged(repo: Path) -> None:
     html.csp() from the page's own inline-script hash, and html._CSP is untouched."""
     page, _ = explorer.build_explorer(repo)
     assert html._CSP == html.csp(html._INIT_SHA)
-    inline = re.findall(r"<script>(.*?)</script>", page, re.DOTALL)
+    inline = re.findall(r"<script>(.*?)</script>", page, re.DOTALL | re.IGNORECASE)
     assert len(inline) == 1
     assert f'content="{html.csp(_sha(inline[0]))}"' in page
     assert f"mermaid@{html.MERMAID_VERSION}/dist/mermaid.min.js" in page

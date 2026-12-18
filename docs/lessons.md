@@ -5,6 +5,18 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ---
 
+## L-093 (2026-12-18) — The final close-out step cannot record its own merge
+**Pattern:** deps-and-hardening M5 Step 5.2's criterion was "close-out branch MERGED; main CI success". The milestone had to be marked COMPLETE on that branch before the merge, so the records claimed a merge that had not happened; two reviewers flagged it, and the real result (PR #138, main b4636e83, CI green) had nowhere to go until the archive.
+**Rule:** in a plan's last milestone, word the close-out criterion as "ready to merge (checks green)" and record the merge PR, main SHA and CI result in the archive commit (`/archive-aa-ma`). Name that hand-off in the plan.
+
+## L-092 (2026-12-18) — Squashing a fix into an earlier commit changed SHAs the plan records already cited
+**Pattern:** M4's "one TODOS commit" criterion meant folding a §6.8 fix into the unpushed TODOS commit with `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main`. That changed d30d8159 → cb7177e7 and 122996f9 → 8cdd506d after provenance had logged the old SHAs, so it needed a NOTE line and a full re-run of §6.0 and fences 2–4.
+**Rule:** when a criterion demands a single commit, run the review that could force a fix (§6.8) before writing SHA-citing records. If a rewrite still happens, append a NOTE mapping old → new SHAs and re-run §6.0 and fences 2–4 on the new HEAD.
+
+## L-091 (2026-12-18) — I wrote counts, causes and search commands into TODOS and lessons without running them
+**Pattern:** in deps-and-hardening M4/M5 four facts I wrote were wrong: a TODOS entry said "four test files" load server.py (there are six); my "narrowed" grep hint found 2 of those 6; L-089 gave the wrong cause (ruff skips EXE checks on WSL, it does not read the disk mode); L-090 said the edit hook used PATH's ruff (it uses the forge `.venv`). Each came from my own notes or memory; a reviewer caught each, costing a fix round every time.
+**Rule:** before a count, a cause or a command goes into a durable doc (TODOS, lessons, CHANGELOG), run the command or probe at that moment and write what it returns, not the number in the plan notes. A search hint must return exactly the set the text names. Extends L-081 from summaries to facts I write myself.
+
 ## L-090 (2026-12-18) — A ruff on PATH stripped `noqa` codes the locked ruff needs
 **Pattern:** deps-and-hardening M3 adopted ruff 0.17.6's rule set with named `# noqa: <code>  # why:` lines. Two callers ran an older ruff: `sdm.sh check` runs a bare `ruff` from PATH (a conda env's 0.15.4), and the PostToolUse `ruff-format.sh` hook runs the forge `.venv` ruff, which in the installed plugin worktree was an unsynced 0.15.9. The older ruff did not know the 0.17-only codes, so RUF100 removed them as unused, and the next locked-ruff check failed.
 **Rule:** any tool that runs ruff on this repo must run the locked one: `uv run ruff`, or put the repo's `.venv/bin` first on PATH (`PATH=$PWD/.venv/bin:$PATH` — absolute, since a relative `.venv/bin` breaks the shims). After a ruff bump, sync the plugin worktree venv (`uv --directory ~/.local/share/codemem-plugin-wt sync --locked`) and confirm `ruff --version` from each caller before editing suppressions.

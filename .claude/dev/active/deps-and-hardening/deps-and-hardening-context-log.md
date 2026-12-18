@@ -312,3 +312,6 @@ APPROVED table=new-entries — 14 new entries: P2 bats git-config isolation; CI 
 - **Duplicates:** cross-reference only ("See also" lines), no merges; no heading is removed except by a move to `## Completed`.
 - **fastmcp entry (slice 4 #4):** its only residual (watchfiles floor) becomes its own new entry, so the entry moves to `## Completed` with the residual pointer; the approved P2→P3 is moot.
 - **CHANGE rows (approved with the slices):** PARTLY-FIXED entries get their done parts marked with the evidence; slice 1 #1 P1 pointer list updated; "See also" lines on the duplicate groups (slice 2 #1–#4, slice 2 #6/#7, slice 3 #7/#9–#12, slice 3 #2/#13/#14, slice 5 #2/#7).
+
+## [2026-12-18] M4 boundary — §6.8 CRITICAL accepted and fixed
+- future-proofing check #1 found my new loader entry undercounted (4 vs 6 files); confirmed by grep; maintainer chose "Accept — fix now". Fix folded into the TODOS commit so `git log origin/main..HEAD -- TODOS.md` stays one line: d30d8159 → cb7177e7 (the unpushed branch was rebased with --autosquash; 4.2 sync 122996f9 → 8cdd506d). Provenance lines before the rebase cite the old SHAs and are superseded by the re-run fences below. New-entry heading changed accordingly; checks (a)-(e) re-run: 6/6 PASS.

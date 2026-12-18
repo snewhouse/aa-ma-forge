@@ -150,6 +150,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Mode: HITL
 - Complexity: 35%
 - Effort: 1.7 h
+- Result Log: Merged to main: #102 (setup-uv 10.4.2), #103 (setup-node 7.2.0), #133 (griffe/commitizen/hypothesis; replaces #106 #107 #132), #134 (ruff 0.17.6 + adoption of its expanded default rules in 135 files; replaces #104) → main 16c12be8, CI green. Dependabot ignored rebase on all PRs and recreate on uv PRs (maintainer chose own branches). #105 #108 closed by Dependabot; #131 (textual 8.x) left open (maintainer). Retro aa-ma-impact a3ee7fd0..16c12be8 exit 0, unexplained=0, 4 API-Break lines (values equal). Fences diagram/tests (4129)/impact pass; §6.8 PASS WITH WARNINGS (0 CRITICAL). Log branch merges at Step 4.0.
 - Impact-Explained: claude-code/codemem/mcp/server.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
 - Impact-Explained: docs/lessons.md — co-change partner left unchanged (PR #134 changed only uv.lock and .py files; the pre-commit ruff hooks pass types: [python] only)
 - Impact-Explained: packages/codemem-mcp/src/codemem/aa_ma_integration.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8

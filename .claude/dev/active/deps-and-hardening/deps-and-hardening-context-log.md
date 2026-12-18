@@ -134,3 +134,10 @@ _This log will be updated via context compaction as the task progresses._
 - **Generated docs:** `scripts/regen-generated.sh` ran on deps/ruff-0.17; its diff was stamp-only (4 docs/architecture files), so nothing was committed (L-084).
 - **Log branch:** cut from a3ee7fd0 (the retro-impact base) and rebased onto main 16c12be8 before the boundary so the fences test the merged code; no AA-MA record cited a pre-rebase SHA. M3's non-breaking evidence is the RETRO line (provenance), not the branch's own IMPACT_VERIFIED (changed=0, as the plan's Branching section expects).
 - **Count correction:** the RETRO provenance line says "137 Impact-Explained lines"; tasks.md carries 139 (136 for PR #134 incl. one co-change partner, plus test_deps_audit, security.yml, pyproject.toml).
+
+## [2026-12-18] Milestone Completion: Milestone 3: Dependabot merges
+- Status: COMPLETE (pending the maintainer's approval at §7.3; the log branch merges at Step 4.0)
+- Key outcome: all approved dependency updates are on main (setup-uv 10.4.2, setup-node 7.2.0, griffe 2.4.1, commitizen 4.20.1, hypothesis 6.170.40, ruff 0.17.6 with its expanded rule set adopted); the stale Dependabot PRs are closed with comments; #131 (textual 8.x) stays open by decision.
+- Artifacts: PRs #102, #103, #133, #134; tasks.md Impact-Explained lines; plan.md M3 Contract API-Break lines; impl-review.md (M3 section).
+- Tests: main CI green at 16c12be8; full suite 4129 passed on the rebased log branch; bats 1019/1019 on the ruff branch.
+- Carried to M4 (TODOS): Dependabot uv job fails on the workspace member (ignore codemem-mcp); Dependabot ignores rebase/recreate for uv PRs; sdm.sh runs PATH's ruff; pyproject ruff floor; EXE rules silent on WSL; textual 8.x migration (#131); test_git_mining weak test; test_bench_harness slow test fails under an empty XDG cache; logging-and-comments "verified on ruff 0.15.4" text.

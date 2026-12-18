@@ -80,3 +80,4 @@
 [2026-12-18T09:06:46+00:00] IMPACT_VERIFIED — Milestone 4: TODOS.md triage — changed=1 predicted=1 cochange=0 unexplained=0 api_diff=skipped(no aa_ma or codemem file changed)
 [2026-12-18T09:09:22+00:00] TESTS_VERIFIED — Milestone 4: TODOS.md triage — passed=4129 cmd=uv run pytest
 [2026-12-18T09:10:53+00:00] NOTE — corrections (validator §7.2.5): STEP COMPLETE 4.0 above says 12 P2→P3 proposed; the tables hold 11 (10 applied, fastmcp moot). §6.8 verdict above reads PASS_WITH_WARNINGS; correct label is BLOCKED → PASS after fix (0 WARNING).
+[2026-12-18T09:17:03+00:00] MILESTONE COMPLETE — M4 — Commit: 9e03b308 — Criteria: 4/4 verified

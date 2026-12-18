@@ -164,3 +164,20 @@ Window: main a3ee7fd0..16c12be8 (the milestone's changes reached main through PR
 
 ## User Override Decisions
 None (no CRITICAL findings).
+
+# Impl Review Report: deps-and-hardening / Milestone 4
+Generated: 2026-12-18 | Audit-Profile: docs-only | Window: origin/main 97c374fd..HEAD (TODOS.md only)
+
+## Summary
+| Agent | CRITICAL | WARNING | INFO | Verdict |
+|---|:-:|:-:|:-:|---|
+| future-proofing-auditor (check #1 only) | 1 | 0 | 1 | BLOCKED → fixed |
+| TOTAL | 1 | 0 | 1 | PASS after fix |
+
+## Future-proofing (future-proofing-auditor)
+- [CRITICAL] count drift at write: new entry "codemem tests: one server.py module loader, not four copies" — six test files load server.py by path (adds tests/codemem/test_location.py:129, tests/codemem/test_x2_envelope.py:28). Confirmed by the lead: `grep -rln … | xargs grep -ln spec_from_file_location` lists 6.
+- [INFO] "two P1 entries are open" (TODOS.md:6) is correct now but undated.
+- Dated triage tallies ("all five MEDIUMs", "the nine LOWs", …) checked against their entries; records, not findings.
+
+## User Override Decisions
+- CRITICAL count drift: **Accept — fix now** (maintainer, AskUserQuestion 2026-12-18). Heading → "…not per-file copies", What lists all six files plus the grep; the P1 count dated "as of 2026-12-18" (the INFO). Folded into the single TODOS commit (non-interactive autosquash of unpushed commits) → cb7177e7.

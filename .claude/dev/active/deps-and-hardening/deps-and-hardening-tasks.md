@@ -364,7 +364,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: TODOS.md rewritten in one commit (cb7177e7). before=126 after=140 OPEN=64 PARTLY=27 DONE=15 OBSOLETE=1 new=14 (126 = 64+27+15+1+19 already-completed; 140 = 126+14). Checks (a)-(e) PASS: 17 closed under Completed with reason (evidence); 10 priority changes = 10 approved; P1 summary = open P1 set (2); heading set = before + 14 new; 76 untouched entries byte-identical. tests/test_doc_counts.py 7 passed; check_codemem_doc_drift rc 0.
 
 ## Milestone 5: Release
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 4
 - Gate: HARD
 - Audit-Profile: infra

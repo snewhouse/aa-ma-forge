@@ -383,12 +383,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - close-out branch: CRITICAL_PATH_REVIEW naming VERSION, retro aa-ma-impact --milestone 5 unexplained=0, Impact-Explained lines, MAIN-PUSH APPROVED, observed date, TESTS_VERIFIED; merged
 
 ### Sub-step 5.0: M4 go-live; release choice and approval record merged
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Acceptance Criteria:
   - M4 merged, install.sh, main CI success; RELEASE-CHOICE, DATE-CHECK planned and GATE APPROVAL on origin/main
-- Result Log: [placeholder]
+- Result Log: M4 merged (PR #136, main 584e4ad0, main CI success); install.sh exit 0; RELEASE-CHOICE minor / evals=skip; DATE-CHECK planned=2026-12-18 constants=none; M5 HARD-gate approval (go to cut, 4/4) in context-log; records branch chore/deps-and-hardening-m5-release-records merged via /sole-dev-merge (PR number recorded at 5.2)
 
 ### Sub-step 5.1: Date re-check, dry-run, no-push cut with local uv, uv 0.12.3 lock check, approved publish
 - Status: PENDING

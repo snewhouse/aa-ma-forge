@@ -287,6 +287,8 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Impact-Explained: tests/tui/test_snapshot.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
 - Impact-Explained: tests/tui/test_watcher.py — changed on main by PR #134 (ruff 0.17 adoption, behaviour-preserving; maintainer decision Step 3.2); retro aa-ma-impact a3ee7fd0..16c12be8
 - Impact-Explained: tests/security/test_deps_audit.py — run unchanged as the deps gate (7 passed on main 16c12be8)
+- Impact-Explained: .github/workflows/security.yml — changed on main by PR #102 (setup-uv 10.4.2) and PR #103 (setup-node 7.2.0); retro aa-ma-impact a3ee7fd0..16c12be8 recorded in provenance
+- Impact-Explained: pyproject.toml — changed on main by PR #133 (griffe 2.4.1 pin); retro aa-ma-impact a3ee7fd0..16c12be8 recorded in provenance
 - Acceptance Criteria:
   - Step 3.0 takes M2 live: merged, install.sh, live JSON-RPC initialize with serverInfo.name "codemem", main CI incl. deps green, #105 closed with a comment (approved)
   - main checkout on chore/deps-and-hardening-m3-log for all M3 records; nothing committed on a Dependabot branch

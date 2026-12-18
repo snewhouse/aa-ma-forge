@@ -337,3 +337,9 @@ DATE-CHECK planned=2026-12-18 constants=none
 - Criteria verified: (1) M4 merged (PR #136, main 584e4ad0), main CI success, install.sh exit 0; (2) RELEASE-CHOICE recorded from the maintainer; (3) DATE-CHECK planned=2026-12-18, constants=none; (4) CHANGELOG Unreleased covers M1–M3.
 - Not covered by this approval: the push and the GitHub Release (Step 5.1, separate approval, recorded as MAIN-PUSH APPROVED at Step 5.2).
 - Decision: APPROVED
+
+## [2026-12-18] M5 boundary — records completed (validator §7.2.5)
+- Release-records branch `chore/deps-and-hardening-m5-release-records` merged as PR #137 → main 614a7a8f (main CI Security Scanning + Push on main success); the Step 5.0 Result Log's "PR number recorded at 5.2" is this line.
+- Headline: the maintainer's first answer picked the option labelled "Security and maintenance", whose text was "fastmcp 3.x security fix, dependency updates, TODOS triage"; the HARD-gate question and Step 5.1 confirmed the longer text, which the release carries.
+- §6.8 (infra): 0 CRITICAL / 0 WARNING / 6 INFO; fences: DIAGRAM edges=16 phantom=0, IMPACT unexplained=0, TESTS passed=4129; retro impact 614a7a8f..v0.22.0 unexplained=0.
+- The close-out branch `chore/deps-and-hardening-m5-close` is merged via /sole-dev-merge after this commit; its PR number, main SHA and main CI result are recorded by the archive step (/archive-aa-ma), which runs on the next branch.

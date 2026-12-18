@@ -67,4 +67,9 @@ Architecture View: see plan.md §13
 - `codemem/mcp/server.py` is loaded by path in 6 test files (`grep -rln spec_from_file_location tests`), not 4.
 - A future-proofing check on TODOS edits catches counts written wrong at write time; dated counts ("as of <date>") are records.
 
+## Facts established in Milestone 5
+- v0.22.0 released 2026-12-18: bump 5994da01, annotated tag v0.22.0 (object 36763fca), GitHub Release not draft, notes = the CHANGELOG v0.22.0 section.
+- release.sh with local uv keeps uv.lock at `revision = 5` (bump diff = project version line only); uv 0.12.3 `lock --check` accepts it.
+- release.sh bump commits carry `[ad-hoc]`, not the plan signature; cite the bump SHA directly in plan records.
+
 _Last Updated: 2026-12-18_

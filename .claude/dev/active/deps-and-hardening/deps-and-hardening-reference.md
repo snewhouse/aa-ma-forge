@@ -62,4 +62,9 @@ Architecture View: see plan.md §13
 - `sdm.sh` runs bare `ruff` from PATH (here a conda env, 0.15.4); the `ruff-format.sh` edit hook uses the forge `.venv` (the plugin worktree). An older ruff with --fix strips 0.17-only noqa via RUF100. Run sdm with the repo `.venv/bin` first on PATH until fixed.
 - `uv lock` after the M3 bumps: header unchanged (revision 5); uv 0.12.3 `lock --check`/`sync --locked` rc 0 on main.
 
+## Facts established in Milestone 4
+- TODOS.md after triage (cb7177e7): 140 `###` entries (104 open-side, 36 under `## Completed`); open P1s: "Understand density" and "Review other measured-HIGH sources for refuter bypass".
+- `codemem/mcp/server.py` is loaded by path in 6 test files (`grep -rln spec_from_file_location tests`), not 4.
+- A future-proofing check on TODOS edits catches counts written wrong at write time; dated counts ("as of <date>") are records.
+
 _Last Updated: 2026-12-18_

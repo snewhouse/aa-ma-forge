@@ -315,3 +315,9 @@ APPROVED table=new-entries — 14 new entries: P2 bats git-config isolation; CI 
 
 ## [2026-12-18] M4 boundary — §6.8 CRITICAL accepted and fixed
 - future-proofing check #1 found my new loader entry undercounted (4 vs 6 files); confirmed by grep; maintainer chose "Accept — fix now". Fix folded into the TODOS commit so `git log origin/main..HEAD -- TODOS.md` stays one line: d30d8159 → cb7177e7 (the unpushed branch was rebased with --autosquash; 4.2 sync 122996f9 → 8cdd506d). Provenance lines before the rebase cite the old SHAs and are superseded by the re-run fences below. New-entry heading changed accordingly; checks (a)-(e) re-run: 6/6 PASS ((e) is two checks: e1 heading set, e2 byte identity).
+
+## [2026-12-18] Milestone Completion: Milestone 4: TODOS.md triage
+- Status: COMPLETE (approved by the maintainer at §7.3, 2026-12-18: "Approve + push"; merge to main via /sole-dev-merge at Step 5.0)
+- Key outcome: all 107 open TODOS entries triaged with evidence; 17 closed, 10 re-prioritised, 26 PARTLY-FIXED annotated, duplicates cross-referenced; the 18 carried items became 14 entries + 2 fold-ins.
+- Artifacts: TODOS.md (cb7177e7); context-log triage tables, spot-checks, approvals; impl-review M4.
+- Tests: TESTS_VERIFIED passed=4129 (post-fix); checks (a)-(e) 6/6 PASS.

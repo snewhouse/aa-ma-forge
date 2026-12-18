@@ -6,11 +6,11 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 ---
 
 ## L-090 (2026-12-18) — A ruff on PATH stripped `noqa` codes the locked ruff needs
-**Pattern:** deps-and-hardening M3 adopted ruff 0.17.6's rule set with named `# noqa: <code>  # why:` lines. `sdm.sh check` and the PostToolUse `ruff-format.sh` hook ran a bare `ruff` resolved from PATH (a conda env's 0.15.4; the plugin worktree venv was also unsynced). The older ruff did not know the 0.17-only codes, so RUF100 removed them as unused, and the next locked-ruff check failed.
+**Pattern:** deps-and-hardening M3 adopted ruff 0.17.6's rule set with named `# noqa: <code>  # why:` lines. Two callers ran an older ruff: `sdm.sh check` runs a bare `ruff` from PATH (a conda env's 0.15.4), and the PostToolUse `ruff-format.sh` hook runs the forge `.venv` ruff, which in the installed plugin worktree was an unsynced 0.15.9. The older ruff did not know the 0.17-only codes, so RUF100 removed them as unused, and the next locked-ruff check failed.
 **Rule:** any tool that runs ruff on this repo must run the locked one: `uv run ruff`, or put the repo's `.venv/bin` first on PATH (`PATH=$PWD/.venv/bin:$PATH` — absolute, since a relative `.venv/bin` breaks the shims). After a ruff bump, sync the plugin worktree venv (`uv --directory ~/.local/share/codemem-plugin-wt sync --locked`) and confirm `ruff --version` from each caller before editing suppressions.
 
 ## L-089 (2026-12-18) — ruff's EXE rules passed on WSL; CI found the missing +x
-**Pattern:** deps-and-hardening M3: local `ruff check` (0.17.6) on WSL was clean, but CI failed EXE001 for `scripts/bench_codemem_vs_aider.py` and `scripts/bench_sweep.py` (a shebang, but mode 100644 in git). On WSL the EXE checks see the filesystem's mode, not git's, so they stay silent locally.
+**Pattern:** deps-and-hardening M3: local `ruff check` (0.17.6) on WSL was clean, but CI failed EXE001 for `scripts/bench_codemem_vs_aider.py` and `scripts/bench_sweep.py` (a shebang, but mode 100644 in git). ruff skips EXE001/EXE002 on WSL altogether: a shebang file with mode 644 on disk still passes `ruff check --select EXE` (checked with ruff 0.17.6, 2026-12-18), so a local run proves nothing.
 **Rule:** when a commit adds or edits a file with a shebang, check the git index mode, not the disk: `git ls-files -s <file>` must show `100755`. Fix with `chmod +x <file> && git update-index --chmod=+x <file>`. Do not read a clean local EXE run as a pass on WSL.
 
 ## L-088 (2026-12-16) — AI co-author trailers reached main from cloud-session branches
@@ -95,7 +95,7 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ## L-069 (2026-10-25) — `uv lock` with a newer local uv rewrote the lock header CI cannot pin to
 **Pattern:** for the filelock CVE fix (PR #67) I ran `uv lock --upgrade-package filelock` with local uv 0.13.5. The diff also bumped `uv.lock`'s `revision = 3` → `5`, while CI pins uv 0.12.3 and runs `uv sync --locked`. I caught it reading the diff, and re-locked with `uvx --from 'uv==0.12.3' uv lock --upgrade-package filelock` (3-line diff).
-**Rule (narrowed 2026-12-17, deps-and-hardening M2):** the lock is now `revision = 5`, and uv 0.12.3's `uv lock` rewrites it to `3`, so locking *with* CI's uv is itself the wrong-uv change. Lock with local uv, then prove CI can use it with CI's pinned uv (`grep -n "version:" .github/workflows/*.yml` next to `setup-uv`): `uvx --from 'uv==<pin>' uv lock --check` and `uvx --from 'uv==<pin>' uv sync --locked`, both rc 0. `diff <(git show main:uv.lock | head -3) <(head -3 uv.lock)` must stay empty: any header change means the wrong uv.
+**Rule (narrowed 2026-12-17, deps-and-hardening M2):** the lock is now `revision = 5`, and uv 0.12.3's `uv lock` rewrites it to `3`, so locking *with* CI's uv is itself the wrong-uv change. Lock with local uv, then prove CI can use it with CI's pinned uv (`grep -n "version:" .github/workflows/*.yml` next to `setup-uv`): `uvx --from 'uv==<pin>' uv lock --check` and `uvx --from 'uv==<pin>' uv sync --locked`, both rc 0. `git fetch` then `diff <(git show origin/main:uv.lock | head -3) <(head -3 uv.lock)` must stay empty: any header change means the wrong uv.
 **Superseded rule (2026-10-25):** lock with the uv version CI pins (`grep -n "version:" .github/workflows/*.yml` next to `setup-uv`): `uvx --from 'uv==<pin>' uv lock …`, then `uvx --from 'uv==<pin>' uv sync --locked`. Any change to the lock header lines means the wrong uv.
 
 ## L-068 (2026-10-25) — A new bats file used bare `! cmd`, which never fails a test

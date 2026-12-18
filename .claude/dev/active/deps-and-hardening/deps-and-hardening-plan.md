@@ -186,7 +186,7 @@ Files:
 
 ### Milestone 3: Dependabot merges
 
-> **Revised in execution (2026-12-17/18, context-log Steps 3.0–3.2):** Dependabot ignored `@dependabot rebase` on every PR and `recreate` on uv PRs, so #106 #107 #132 (#132 replaced #108) landed as own-branch PR #133 and #104 as PR #134, which also adopted ruff 0.17's expanded default rules (the whole-repo gate below fails on main with either ruff; redefined to "touched files clean, no new 0.17 finding"). Three DIFF-CHECK/STATUS pairs, not five. #131 (textual 8.x) left out of M3.
+> **Revised in execution (2026-12-17/18, context-log Steps 3.0–3.2):** Dependabot ignored `@dependabot rebase` on every PR and `recreate` on uv PRs, so #106 #107 #132 (#132 replaced #108) landed as own-branch PR #133 and #104 as PR #134, which also adopted ruff 0.17's expanded default rules (the whole-repo gate below fails on main with either ruff; redefined to "touched files clean, no new 0.17 finding"). Three DIFF-CHECK/STATUS pairs for Step 3.1 (#102, #103, #133), plus #134 at Step 3.2 — four in all, not six. #131 (textual 8.x) left out of M3.
 
 - **Goal:** #102, #103, #106, #107, #108 merged through `sdm.sh finish`; #104 merged the same way if ruff 0.17 passes its gate, else closed and redone on an own branch.
 - **Effort:** 1.7 h (mostly CI waits) · **Complexity:** 35% · **Mode:** HITL · **Gate:** SOFT

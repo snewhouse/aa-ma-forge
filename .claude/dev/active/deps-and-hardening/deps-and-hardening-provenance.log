@@ -65,3 +65,4 @@
 [2026-12-18T06:15:02+00:00] SUBAGENT DISPATCHES (recorded at finalization) — M3: aa-ma-validator pre-execution (WARN); C1/C2 pre-merge reviews for PR #133 and PR #134; 3 parallel refactor agents for the ruff 0.17 adoption (src/, packages+scripts/, tests/); 3 §6.8 agents (code-reviewer, security-auditor, future-proofing-auditor); aa-ma-validator post-completion (WARNINGS_BUT_USABLE, back-filled)
 [2026-12-18T08:08:43+00:00] MILESTONE COMPLETE — M3 — Commit: a9ac7b29 — Criteria: 7/7 verified
 [2026-12-18T080856Z] DOUBLE_CHECK — status=Verified effort=quick report=.claude/reports/double-check/2026-12-18T080856Z-deps-and-hardening-milestone-3.md
+[2026-12-18T08:50:43+00:00] M3 GO-LIVE — PR #135 MERGED → main 97c374fd; main CI Security Scanning + CodeQL success; install.sh exit 0; branch docs/deps-and-hardening-m4-todos cut; 5 triage agents dispatched

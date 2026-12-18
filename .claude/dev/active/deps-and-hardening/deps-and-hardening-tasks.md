@@ -325,7 +325,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: HITL — maintainer approved the gate run, then chose to adopt ruff 0.17's expanded default rules. Gate on deps/ruff-0.17: plan's whole-repo gate fails on main with 0.15.9 too (177 findings; CI lints touched files only); 0.17 adds 270 findings in 135 files (expanded default rule set, per ruff changelog). PR #134: lock bump + behaviour-preserving refactor of the 135 files (3 parallel agents + safe auto-fixes), EXE001 file-mode fix, CodeQL test-regex fix; full suite 4129, bats 1019/1019, schemas byte-identical; C1 0 CRITICAL/HIGH, C2 clean. Merged → main 16c12be8, CI green; #104 closed with a comment. ruff 0.17.6 locked on main; retro aa-ma-impact a3ee7fd0..16c12be8 exit 0, unexplained=0.
 
 ## Milestone 4: TODOS.md triage
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 3
 - Gate: SOFT
 - Audit-Profile: docs-only

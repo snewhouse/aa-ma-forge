@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-18 13:54 -->
+<!-- Plan: deps-and-hardening - COMPLETE -->
+<!-- Total Milestones: 5 | Duration: 2026-12-17 to 2026-12-18 -->
+
 # deps-and-hardening Context Log
 
 ## [2026-12-17] Initial Context
@@ -350,3 +354,8 @@ DATE-CHECK planned=2026-12-18 constants=none
 - Artifacts: CHANGELOG v0.22.0 heading, README line, VERSION, pyproject.toml, uv.lock (5994da01); tag v0.22.0; GitHub Release v0.22.0.
 - Tests: TESTS_VERIFIED passed=4129; main CI success at 614a7a8f and 5994da01.
 - All five milestones are COMPLETE; next: merge the close-out branch, then /archive-aa-ma deps-and-hardening.
+
+## [2026-12-18] Archive — close-out merge recorded (L-093)
+- Step 5.2's criterion is now met: `chore/deps-and-hardening-m5-close` merged as PR #138 → main b4636e83; main CI (Security Scanning, Push on main) success; `git status` clean; install.sh exit 0.
+- Lessons L-091..L-093 merged as PR #139 → main bbaf395c (CI success). Its review notes (2 MEDIUM on L-092's rule, 3 INFO) are fixed on the archive branch; the archive skill gap is a TODOS entry.
+- Plan complete: 5/5 milestones; v0.22.0 released.

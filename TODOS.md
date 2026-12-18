@@ -680,6 +680,10 @@ Find them with `grep -rn "M8.2 D8 pay-down"`.
 **What:** `claude-code/skills/logging-and-comments` says its rules were verified on ruff 0.15.4; the repo now runs 0.17.6 with the expanded default rule set. Re-check and update the text.
 **Why:** deps-and-hardening M3. **Effort:** S · **Priority:** P3
 
+### `/archive-aa-ma`: record the final close-out merge (2026-12-18)
+**What:** a plan's last close-out branch cannot record its own merge (L-093). `claude-code/skills/archive-aa-ma/SKILL.md` has no step to write the close-out PR number, the main SHA and the main CI result into the archived records, so it depends on memory. Add that step (read them with `gh pr view` and `gh run list --commit`).
+**Why:** PR #139 review (C1 INFO) of L-093; deps-and-hardening did it by hand at archive. **Effort:** S · **Priority:** P3
+
 ## mattpocock-trio-adoption follow-ups (eng review 2026-09-20)
 
 ### install.sh: back up every `hooks/lib/` target it replaces; `lib/aa-ma-footer.sh` is never linked

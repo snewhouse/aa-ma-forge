@@ -1,0 +1,72 @@
+# Push gate: design (short)
+
+Date: 2026-12-21 · Owner: Ste · Status: approved by Ste 2026-12-21 · Glossary: **Push gate**, **Autopilot session** (`CONTEXT.md`)
+
+## Intent
+
+Claude must not publish work (push, merge, release) unless Ste asked for it. When Ste chooses an
+**Autopilot session**, Claude may push its own feature branches without a prompt. Today the only
+control is the auto-mode classifier hint `soft_deny: Bash(git push:*)`, which judges command text
+and never sees the pushes inside `sdm.sh` (`:251`, `:346`) or `release.sh` (`:96`), nor the merge
+at `sdm.sh:333`. Sources: audit `reports/audit-2026-12-21.md` item a; `TODOS.md:34` (PR #118
+consent MEDIUM).
+
+## Goals
+
+- Every publishing command asks, deterministically, outside an Autopilot session.
+- In an Autopilot session, a plain feature-branch push to `origin` and `sdm.sh ship` go ahead unasked, visibly.
+- Merges, releases, tag pushes, branch deletes, `--no-verify` and anything aimed at the default branch always ask.
+
+## Non-goals
+
+- Stopping a model that is deliberately working around the gate (it is a seatbelt; the header says so).
+- Catching pushes inside scripts the gate does not name, `bash -c`, aliases or `eval` beyond "ask".
+- Fixing the commit-signature doc errors (audit item d): separate TODOS entry.
+
+## Anti-goals (a failure even if it works)
+
+- An `allow` that carries an unseen second command past the classifier (`git push && rm -rf x`).
+- Silent fail-open: the gate cannot run and a push goes through with no prompt and no log line.
+- Autopilot that Claude can switch on from inside the session.
+- False prompts on ordinary commits (a message that says "push") that make Autopilot sessions unusable.
+
+## Approaches considered
+
+| | Approach | Trade-off | Verdict |
+|---|---|---|---|
+| A | Broad text match asks; strict full-match allows | ~40 lines, cannot misparse; prompts on any commit message mentioning push/merge/release | rejected: breaks Autopilot flow |
+| **B** | **A, plus stripping text bash can only treat as literal before the broad match** | **~80 lines; one test per strip rule (L-079); every unclear case still asks** | **chosen by Ste** |
+| C | Python `shlex` tokeniser via system `python3` | fuller quoting, but still not bash (heredocs, `$(…)` in quotes); startup on every Bash call; the only non-bash hook | rejected |
+| - | git pre-push hook | cannot prompt; misses `gh pr merge` (API); blocks terminal pushes | rejected |
+| - | permission `ask` rules | an ask rule prompts even after a hook `allow`, so Autopilot cannot lift it | rejected |
+| - | skill-level hook | its `allow` is ignored in auto mode | rejected |
+
+## Decisions (Ste, grill 2026-12-21)
+
+1. Accident seatbelt only; force pushes stay with the existing deny rules.
+2. Global (every repo). Gated: `git push`, `sdm.sh ship|finish`, `gh pr merge`, `gh api …/merge`, `release.sh`, `gh release create`.
+3. Switch: `CLAUDE_AUTOPILOT=1` read from the hook's own environment at launch; never from the command text. Documented limit: a settings `env` block sets it for every session.
+4. Autopilot allows only: `git push`, `git push [-q] [-u|--set-upstream] origin [HEAD|<current branch>]` (optionally `git -C <dir>`), and `sdm.sh ship`; current branch ≠ default branch (`origin/HEAD`, else `main`). All else asks.
+5. The gate ignores `AA_MA_HOOKS_DISABLE` (it never hard-blocks, so it needs no emergency off).
+6. `/sole-dev-merge` stays model-invocable (ADR-0020 amendment of 2026-12-15 stands); the gate is its consent gate. ADR-0020 gets a note; `tests/skills/test_model_invocation_list.py:37` narrows `false` to `sole-dev-merge` only; `TODOS.md:34` consent MEDIUM closes.
+7. Matching (approach B): strip single-quoted strings, double-quoted strings with no `$` or backtick, and quoted-delimiter heredoc bodies; then any remaining `git … push`, `gh … merge`, `sdm.sh`, `release.sh`, `gh release` asks. Anything the strip rules do not cover stays in and can only cause an ask.
+8. When the hook cannot run (no `jq`, bad JSON): ask if the raw input mentions push/merge/release/sdm.sh, else exit 0; one `hooks.log` line either way.
+9. Each Autopilot allow emits a one-line `systemMessage` and a `hooks.log` line.
+10. Keep `soft_deny: Bash(git push:*)`.
+11. Subagents follow the same rules.
+12. No ADR; the two surprising choices (ignores the master switch; fails into an ask) go in the hook header and `CLAUDE.md`.
+13. Ships on `feat/push-gate`, merged via `/sole-dev-merge`, then the live worktree and `install.sh`; a final hands-on milestone checks one normal and one Autopilot session. Release is Ste's separate call.
+14. Hook count 10 → 11 in the five count docs; a `CLAUDE_AUTOPILOT` row in `CLAUDE.md` Hook Bypasses.
+15. Prototype first: confirm live that a settings hook's `ask` prompts in auto mode and its `allow` skips the classifier (Claude Code 2.1.353).
+
+## Constraints
+
+- Bash + `jq` only; executables from PATH, never from the repo being worked in (L-038).
+- Registered through the `AA_MA_HOOKS` table (`scripts/lib/aa-ma-install-lib.sh`); header carries `Event / Mode / Exit / Fail-open` (`tests/hooks/hook-headers.bats`).
+- Bats checks must be able to fail (L-045, L-068): no bare `! cmd`, no `a && b` assertions.
+- Hook output: `hookSpecificOutput.permissionDecision` ∈ {`ask`, `allow`}; no decision (exit 0, no output) for unrelated commands.
+
+## Left to the builder
+
+Function layout inside the hook, the exact regexes, log wording, and bats fixture shape (temp git
+repos with an `origin` whose `HEAD` is set).

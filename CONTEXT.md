@@ -163,6 +163,16 @@ _Avoid_: "best-effort by design" for a step that exits before doing its job (for
 The exit for merge reviews: at most 2 rounds per PR, round 2 reviews only the fix, and only a CRITICAL/HIGH finding with a concrete failure path under the threat model blocks the merge or restarts a round. MEDIUM/LOW go to the PR's reviewer notes and one TODOS entry. (`/sole-dev-merge` step 2; forge L-060, L-061; the old stage state file this entry replaces is gone with the stage blocks, ADR-0024.)
 _Avoid_: "one more review round" after round 2; "fix it while we're here" for a MEDIUM.
 
+### Session safety (added 2026-12-21, push-gate grill)
+
+**Push gate**:
+The check that stands between Claude and anything that publishes work: a push, a PR merge, a release. Outside an **Autopilot session** every such action waits for the user; inside one, only a plain push of the current feature branch goes ahead unasked. A seatbelt against accidental publishing, not a barrier against a model working around it.
+_Avoid_: "push guard" (say gate), "push hook" (names the mechanism, not the role).
+
+**Autopilot session**:
+A session the user chose, when starting it, to let Claude publish its own feature-branch work without asking. Merges, releases, tag pushes and anything aimed at the default branch still ask. Claude cannot start or end one from inside the session.
+_Avoid_: "auto mode" (that is Claude Code's permission mode, which decides prompts by classifier; an Autopilot session can run in any mode), "yolo", "unattended".
+
 ## Relationships
 
 - A **Repo** has one or more **Skills** (and possibly other artifacts).
@@ -194,7 +204,11 @@ _Avoid_: "one more review round" after round 2; "fix it while we're here" for a 
 - **"adopt wayfinder"** was ambiguous between forking files and borrowing the concept. Resolved: charting is an **Adaptation**, not an Adoption.
 - **"best-effort"** (2026-10-15) was used for `/sole-dev-merge` Stage B's check-conventions step even though it exited 2 ("no diff source") before checking anything, on every run since 2026-10-08. Resolved: a **Best-effort step** runs and reports its rc; one that cannot run is a bug (forge L-051).
 
+- **"autopilot" vs "auto mode"** (2026-12-21): both mean "Claude acts without asking", but auto mode is Claude Code's classifier-run permission mode and an **Autopilot session** is the user's start-time choice to let feature-branch pushes through the **Push gate**. Resolved: distinct terms; one session can be both, either or neither.
+
 ## Provenance
+
+Extended 2026-12-21 during Phase 1.3 (`grill-with-docs`) of `push-gate`: Push gate / Autopilot session (terms settled in the grill with Ste).
 
 Extended 2026-09-27 during Phase 1.3 (`grill-with-docs`) of `codebase-analysis-skills`: Assessment / Onboarding / Measured finding / Judged finding / Refutation / Coverage ledger / Analysis contract / Fresh (terms settled in the charting map and grill with Ste).
 

@@ -59,6 +59,40 @@ consent MEDIUM).
 14. Hook count 10 → 11 in the five count docs; a `CLAUDE_AUTOPILOT` row in `CLAUDE.md` Hook Bypasses.
 15. Prototype first: confirm live that a settings hook's `ask` prompts in auto mode and its `allow` skips the classifier (Claude Code 2.1.353).
 
+## Amendments after Phase 3 research (Ste, 2026-12-21)
+
+Research files: `docs/research/push-gate-claude-code-pretooluse-semantics.md`,
+`docs/research/push-gate-git-push-target-resolution.md`, `docs/research/push-gate-gh-publishing-subcommands.md`.
+
+- **A1 (amends 4; Q18):** a bare `git push`, `git push origin` or `git push origin <branch>` can publish
+  `main` under `push.default=matching|upstream` or a `remote.origin.push` refspec (git research R1-R7, B1-B2,
+  U1-U4). Autopilot allows only `git [-C <dir>] push [-q] [-u|--set-upstream] [--no-follow-tags]
+  [--recurse-submodules=no] origin HEAD` and `sdm.sh ship`, and only when all of the git research's rules
+  1-6 hold (named, non-default branch not starting `+`; no `remote.origin.mirror`; no `remote.origin.push`;
+  `push.followTags` not true unless `--no-follow-tags`; no submodule recursion unless
+  `--recurse-submodules=no`; at most one `remote.origin.pushurl`). Every config read that fails asks.
+  The ask reason names the allowed form.
+- **A2 (amends 8; Q16):** a crash, timeout, exit other than 0/2 or invalid JSON fails open (hooks research
+  §2). Registration `timeout` 5 s; an `ERR` trap prints the `ask` decision; no `onFailure: "block"` (a broken
+  gate must not stop all Bash). The residual fail-open is a killed process; `soft_deny` backs it.
+- **A3 (amends 3; Q17):** a saved settings `env` edit reaches the running session (hooks research §5), so
+  the hook ignores `CLAUDE_AUTOPILOT` when any readable user/project/local settings file's `env` block sets
+  it, and says so in one `systemMessage`. Not checked: `--settings` files, managed settings.
+- **A4 (amends 2 and 7; Q19):** gh is matched on the raw command text, before literal stripping, because
+  `gh api graphql` mutations live inside quotes (gh research). Asks: `gh pr (merge|close|update-branch|revert)`,
+  `gh repo (sync|create|edit|delete|rename|archive)`, `gh release (create|edit|upload|delete|delete-asset)`,
+  `gh issue develop`, `gh workflow run`, and any `gh api` with `-X/--method` other than GET,
+  `-f/-F/--field/--raw-field/--input`, or the `graphql` path. Not caught: gh aliases and extensions.
+- **A5 (corrects 14):** four docs carry tested hook counts (`CLAUDE.md:58,172`, `README.md:383`,
+  `SECURITY.md:14`, `docs/spec/claude-code-foundations.md:172`; `tests/test_doc_counts.py`); the hook tables
+  in `CLAUDE.md` and foundations gain a row; `scripts/regen-generated.sh` refreshes the plugin-surface golden
+  and `docs/architecture/plugin-surface.md`.
+- **A6 (amends 6):** `sdm.sh:251` already pushes `--no-follow-tags --recurse-submodules=no -u origin HEAD`
+  and refuses a split fetch/push URL (`f8dfefaf`), so `sdm.sh ship` meets A1's rules by construction; the
+  gate still runs rules 1-6 on it.
+- **Constraint added:** never add a `permissions.ask` rule matching `git push`; it would override the
+  autopilot `allow` (hooks research §4).
+
 ## Constraints
 
 - Bash + `jq` only; executables from PATH, never from the repo being worked in (L-038).

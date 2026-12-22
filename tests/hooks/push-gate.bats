@@ -284,7 +284,7 @@ OTHER_ASK_ALLOW=(
 }
 @test "every \$( assignment inside a function ends || return or || rc=\$?" {
     [ -f "$HOOK" ]
-    run --separate-stderr awk '/^[[:space:]]+(local[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*="?\$\(/ && !/\|\|[[:space:]]*(return|rc=\$\?)/ { print FNR": "$0 }' "$HOOK"
+    run --separate-stderr awk '/^[[:space:]]+(local[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*="?\$\([^(]/ && !/\|\|[[:space:]]*(return|rc=\$\?)/ { print FNR": "$0 }' "$HOOK"
     [ "$status" -eq 0 ]
     [ -z "$output" ]
 }
@@ -344,7 +344,7 @@ OTHER_ASK_ALLOW=(
     p="$(payload PreToolUse-Bash '.tool_input.command = "ls" | .cwd = "/tmp/release-tools" | .tool_input.description = "push the fix"')"
     bin="${BATS_TEST_TMPDIR}/nojq"
     mkdir -p "$bin"
-    for t in git sed tr date mkdir head wc readlink dirname cut sort cat grep python3 env stat timeout; do
+    for t in git sed tr date mkdir head wc readlink dirname cut sort cat grep python3 env stat timeout mktemp rm; do
         ln -sf "$(command -v "$t")" "$bin/$t"
     done
     PATH="$bin" decide_stdin "$p"
@@ -631,7 +631,7 @@ ap_settings_ask() {
 nojq_bin() {
     local bin="${BATS_TEST_TMPDIR}/nojq" t
     mkdir -p "$bin"
-    for t in git sed tr date mkdir head wc readlink dirname cut sort cat grep python3 env stat timeout; do
+    for t in git sed tr date mkdir head wc readlink dirname cut sort cat grep python3 env stat timeout mktemp rm; do
         ln -sf "$(command -v "$t")" "$bin/$t"
     done
     printf '%s' "$bin"

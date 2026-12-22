@@ -17,6 +17,7 @@ AA_MA_HOOKS=(
     "PreCompact||pre-compact-aa-ma.sh|5|"
     "PreToolUse|Bash|aa-ma-commit-signature.sh|10|"
     "PreToolUse|Bash|security-static-check.sh|10|"
+    "PreToolUse|Bash|push-gate.sh|5|"
     "SessionEnd||aa-ma-session-end-dirty.sh|5|"
     "PostToolUse|Bash|aa-ma-commit-drift.sh|5|"
     "PreToolUse|ExitPlanMode|aa-ma-plan-skip-warn.sh|5|"

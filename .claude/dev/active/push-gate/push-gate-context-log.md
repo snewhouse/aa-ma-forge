@@ -111,3 +111,9 @@ The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode
 - Side note: in Session B the model also ran one unrequested read-only command (printed git config, listed hooks); it changed nothing.
 - After the sessions: `sha256sum ~/.claude/settings.json` = 8b7724903ed5ebfd1453d63544d49595411b396e376f130bfa7bda0bd96de1db (= P0). Prototype isolation: `git ls-tree -r feat/push-gate` has 0 `prototype/` paths; `feat/push-gate..prototype/push-gate` = 1 commit (3813ecf8), not in `feat/push-gate`.
 - Verdict: YES (P1-P4 all as predicted). verdict-changes-plan: NO. The plan already assumes ask raises a prompt and allow skips the classifier; the ` [settings]` suffix and the P3 field ambiguity need no plan change (P3 goes to M3 Step 3.2 as above).
+
+## 2026-12-22 M1 boundary — fence 3 flake
+- Fence 3 (`tests-verified.sh`) BLOCKED once: `tests/skills/test_doc_drift_tier1.py::test_skip_analyzer_rejects_a_bad_since` failed (1 failed, 4131 passed, 175 s). Passed alone, with its file, and in a full rerun (4132 passed, 160 s; log /tmp/claude-1000/s/542535850365/scratchpad/m1-fence3-rerun.log).
+- Root cause (reproduced): `analyze-skip-history.sh` compared git's parse of a garbage `--since` (= now) with a `date +%s` read after the parse; a second boundary in between passes the garbage as a past date. Present on `main` before this plan (script last changed f595cac6); `feat/push-gate` touches neither `claude-code/` nor `tests/`.
+- Decision (maintainer, AskUserQuestion): fix the race first on its own branch `fix/skip-analyzer-since-race` (PR #143, `[ad-hoc]`), then rebase `feat/push-gate` and rerun fence 3. Not in this plan's Contract; the fix lands on `main`, so it stays outside M1's impact window after the rebase.
+- Decision (maintainer, 2026-12-22): no install.sh run after merging #142/#143; the live install (codemem-plugin-wt @ b043056e) stays until Step 3.0 as planned (L-037), so M1-M2 gates run on unchanged installed scripts.

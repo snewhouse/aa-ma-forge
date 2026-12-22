@@ -51,7 +51,7 @@ fast_path_skip() {
 # text (comments kept: a comment only stops quote and heredoc parsing) with quoted strings holding no unescaped $ or backtick, quoted-delimiter heredoc
 # bodies and Claude Code's commit-message form removed (a removed string becomes `_`, so `g''it`
 # never joins into `git`); <joined> is the whole text with backslash-newline removed only where
-# bash removes it (outside comments, single quotes and quoted heredoc bodies); both are joined
+# bash removes it (outside comments, '…' strings and quoted heredoc bodies); both are joined
 # that way. <literals> is the removed text, one per line; <ns> and <nj> are byte lengths. An
 # unterminated quote or heredoc sets <u> to 1 and prints the text unchanged as <stripped>, the text
 # with every backslash-newline removed as <joined>, and no literals.
@@ -693,7 +693,7 @@ gated() {
 }
 
 # gated_scan <command> <cwd> — gated's check on one reading. Under the cap the scanner reads the command as bash does, joining
-# backslash-newline only outside comments, single quotes and quoted heredoc bodies (security
+# backslash-newline only outside comments, '…' strings and quoted heredoc bodies (security
 # review 2026-12-22). Over the cap there is no scan: the matcher runs on the raw text and on the
 # text with every backslash-newline removed, and a continuation that matches neither asks.
 gated_scan() {

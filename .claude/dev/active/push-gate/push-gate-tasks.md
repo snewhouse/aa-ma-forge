@@ -78,6 +78,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Impact-Explained: docs/research/push-gate-git-push-target-resolution.md — committed in 05f5274a (planning research) on this branch before Milestone 1; the merge-base window spans the planning commits
 - Impact-Explained: docs/research/push-gate-gh-publishing-subcommands.md — committed in 05f5274a (planning research) on this branch before Milestone 1; the merge-base window spans the planning commits
 - Impact-Explained: reports/audit-2026-12-21.md — untracked audit report the maintainer said to keep uncommitted (2026-12-21); not part of this plan's change
+- Impact-Explained: docs/lessons.md — L-060 repeat (stop rule for background security-review findings), written when Ste asked for a stopping rule mid-milestone (2026-12-22); 19d9a61d, folded into L-060 in da3e46bf
 - Status: ACTIVE
 - Dependencies: Milestone 1
 - Gate: SOFT

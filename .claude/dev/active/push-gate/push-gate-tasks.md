@@ -55,7 +55,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. Skill(prototype) SPIKE: prototype/push-gate @3813ecf8 (local only, worktree /tmp/claude-1000/s/542535850365/scratchpad/m1-proto-wt), files proto-hook.sh, settings.json, setup_scratch.sh, spike_offline.sh, SETUP.md; offline spike VERDICT YES 5/5 (ask for git push origin feat/x; allow+systemMessage for git push -u origin HEAD with CLAUDE_AUTOPILOT=1; ask without AP; ask for HEAD:main under AP; none for ls); scratch repo .../m1-scratch.dLMh/proto-repo on feat/x, origin = local bare path (get-url starts with /), origin holds only main. Deviation: bare origin made by git clone --bare instead of a hand push (same state, no push). feat..proto = 1 commit, absent from feat/push-gate.
 
 ### Sub-step 1.2: Live sessions and verdict (HITL)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 1.1
 - Effort: 0.5 h
@@ -67,7 +67,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - prototype isolation: no commit of `git log feat/push-gate..prototype/push-gate` appears in `git log feat/push-gate`
   - the PROTOTYPE line matches `PROTOTYPE — Milestone 1: Live prototype of hook ask and allow — .+ — verdict-changes-plan: (YES|NO)`
 - Artefacts: context-log, provenance
-- Result Log:
+- Result Log: Mode: HITL (maintainer chose Proceed). Live auto-mode sessions on 2.1.355: P1 ask prompt shown, not run; P2 allow pushed feat/x with no prompt (origin feat/x = 9022544 = HEAD); P3 notice visible (field ambiguous, to M3 Step 3.2); P4 HEAD:main prompted, origin main unchanged bc18ba7. settings sha = P0. Prototype isolated (0 prototype/ paths on feat/push-gate). PROTOTYPE YES, verdict-changes-plan: NO.
 
 ---
 

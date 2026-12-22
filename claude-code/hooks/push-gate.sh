@@ -33,10 +33,13 @@ PUSH_GATE_CAP=16384
 
 # fast_path_skip <command> — rc 0 when the command text holds none of the fast-path words as a
 # whole word, so no gated form can be present; rc 1 sends it to the slow path. A superset of the
-# gated matcher (same boundaries, looser: `uv.lock` takes the slow path).
+# gated matcher (same boundaries, looser: `uv.lock` takes the slow path). It reads the text with
+# backslash-newline removed, as bash does before parsing (`g\<newline>it push` is `git push`).
 fast_path_skip() {
     local re='(^|[^A-Za-z0-9_])(git|gh|glab|uv|twine|npm|docker|sdm\.sh|release\.sh)([^A-Za-z0-9_]|$)'
-    if [[ ${1-} =~ $re ]]; then
+    local t="${1-}"
+    t=${t//\\$'\n'/}
+    if [[ $t =~ $re ]]; then
         return 1
     fi
     return 0
@@ -577,8 +580,10 @@ safe_data_only() {
 
 # gated <command> <cwd> — rc 0 when the command publishes (PG_FORM names the form), 1 when not,
 # 2 when it could not tell. Over the cap: no stripping; the matcher runs on the raw command.
+# Backslash-newline is removed first, as bash does before it parses (security review 2026-12-22).
 gated() {
     local cmd="${1-}" cwd="${2-}" s stripped lit len rc
+    cmd=${cmd//\\$'\n'/}
     if (( ${#cmd} > PUSH_GATE_CAP )); then
         rc=0
         families_gated "$cmd" "$cwd" || rc=$?
@@ -726,6 +731,260 @@ nojq_path() {
     pg_log info "ask: jq unavailable or bad input; asking: $v"
 }
 
+# --- Autopilot -------------------------------------------------------------------------------
+
+PG_AP_ONLY='autopilot allows only git push -u origin HEAD on a feature branch'
+PG_MIB=1048576
+
+# settings_env_set <D> — rc 0 when a settings file sets env.CLAUDE_AUTOPILOT (PG_SET_WHY=set) or
+# cannot be read safely (PG_SET_WHY=unreadable: not a regular file after symlinks, over 1 MiB,
+# or not JSON); PG_SET_FILE names the first such file. rc 1 when none does, 2 on a failed read.
+settings_env_set() {
+    local d="${1-}" user proj f size rc
+    local -a files=()
+    user=${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}
+    files+=("$user/settings.json" "$user/settings.local.json")
+    if [[ -n ${CLAUDE_PROJECT_DIR:-} ]]; then
+        proj=$CLAUDE_PROJECT_DIR
+    else
+        rc=0
+        # why: a cwd outside any repo has no project settings; git's message is not wanted
+        proj="$(git -C "$d" rev-parse --show-toplevel 2> /dev/null)" || rc=$?
+        (( rc == 0 )) || proj=''
+    fi
+    [[ -z $proj ]] || files+=("$proj/.claude/settings.json" "$proj/.claude/settings.local.json")
+    for f in "${files[@]}"; do
+        [[ -e $f || -L $f ]] || continue
+        PG_SET_FILE=$f
+        PG_SET_WHY=unreadable
+        [[ -f $f ]] || return 0
+        size="$(wc -c < "$f")" || return 0
+        (( size <= PG_MIB )) || return 0
+        rc=0
+        # why: a parse error is the "unreadable" answer itself
+        jq -e 'if (.env? | type) == "object" and (.env | has("CLAUDE_AUTOPILOT")) then true else false end' "$f" > /dev/null 2>&1 || rc=$?
+        case $rc in
+            0) PG_SET_WHY='set'; return 0 ;;
+            1) ;;
+            *) return 0 ;;
+        esac
+    done
+    return 1
+}
+
+# autopilot_form <command> <cwd> — rc 0 when the trimmed command is one of the two allowed forms
+# (PG_AP_KIND git|sdm, PG_AP_D the directory it acts in, PG_AP_WORDS its words); 1 when it is not
+# (PG_AP_RULE names a broken part, or is empty for "not the form at all"); 2 when it cannot tell.
+autopilot_form() {
+    local cmd="${1-}" cwd="${2-}" p='^[A-Za-z0-9_./-]+$' sdm real live i n w
+    local -
+    set -f
+    PG_AP_RULE='' PG_AP_KIND='' PG_AP_D=$cwd
+    cmd=${cmd#"${cmd%%[!$' \t']*}"}
+    cmd=${cmd%"${cmd##*[!$' \t']}"}
+    [[ $cmd == *[$'\n\r']* ]] && return 1
+    IFS=$' \t' read -ra PG_AP_WORDS <<< "$cmd"
+    n=${#PG_AP_WORDS[@]}
+    (( n >= 2 )) || return 1
+    if [[ ${PG_AP_WORDS[0]} == git ]]; then
+        i=1
+        if [[ ${PG_AP_WORDS[1]} == -C ]]; then
+            (( n >= 3 )) || return 1
+            w=${PG_AP_WORDS[2]}
+            if [[ ! $w =~ $p ]]; then PG_AP_RULE='-C path'; return 1; fi
+            # why: a -C that is no repo is the refusal, not an error to show
+            if ! git -C "$cwd" -C "$w" rev-parse --git-dir > /dev/null 2>&1; then PG_AP_RULE='-C path'; return 1; fi
+            if [[ $w == /* ]]; then PG_AP_D=$w; else PG_AP_D=$cwd/$w; fi
+            i=3
+        fi
+        [[ ${PG_AP_WORDS[i]:-} == push ]] || return 1
+        i=$((i + 1))
+        while (( i < n )); do
+            case ${PG_AP_WORDS[i]} in
+                -q|--quiet|-u|--set-upstream|--no-follow-tags|--recurse-submodules=no) i=$((i + 1)) ;;
+                *) break ;;
+            esac
+        done
+        (( i == n - 2 )) || return 1
+        [[ ${PG_AP_WORDS[i]} == origin && ${PG_AP_WORDS[i + 1]} == HEAD ]] || return 1
+        PG_AP_KIND=git
+        return 0
+    fi
+    sdm=${PG_AP_WORDS[0]}
+    [[ ${sdm##*/} == sdm.sh && ${PG_AP_WORDS[1]} == ship ]] || return 1
+    if (( n == 4 )); then
+        [[ ${PG_AP_WORDS[2]} == --notes && ${PG_AP_WORDS[3]} =~ $p ]] || return 1
+    elif (( n != 2 )); then
+        return 1
+    fi
+    PG_AP_RULE='sdm.sh path'
+    [[ $sdm =~ ^~?[A-Za-z0-9_./-]+$ ]] || return 1
+    # shellcheck disable=SC2088  # why: a literal ~/ prefix is being matched, not expanded
+    if [[ $sdm == '~/'* ]]; then
+        sdm=${HOME:-}/${sdm#'~/'}
+    elif [[ $sdm != /* ]]; then
+        return 1
+    fi
+    real="$(readlink -f -- "$sdm")" || return 1
+    live="$(readlink -f -- "${HOME:-}/.claude/skills/sole-dev-merge/scripts/sdm.sh")" || return 1
+    [[ -n $real && -x $real && $real == "$live" ]] || return 1
+    PG_AP_RULE=''
+    PG_AP_KIND=sdm
+    return 0
+}
+
+# git_bool <D> <key> — prints true|false for a boolean git config key (false when unset); rc 2 on
+# a failed read.
+git_bool() {
+    local v rc=0
+    v="$(git -C "$1" config --type=bool --get "$2")" || rc=$?
+    case $rc in
+        0) printf '%s' "$v" ;;
+        1) printf 'false' ;;
+        *) return 2 ;;
+    esac
+}
+
+# git_rules_ok <D> <has-no-follow-tags 0|1> <has-recurse-no 0|1> — rc 0 when git research rules
+# 1-6, the branch allowlist, origin/HEAD and rule 7 (push URL == fetch URL) hold in D (PG_AP_BRANCH
+# is the branch); rc 1 with PG_AP_RULE naming the failed rule ("origin/HEAD" when it is unset).
+git_rules_ok() {
+    local d="$1" nft="$2" rsn="$3" b def v urls pushurls rc
+    PG_AP_RULE='git read failed'
+    rc=0
+    b="$(git -C "$d" symbolic-ref --short -q HEAD)" || rc=$?
+    case $rc in 0) ;; 1) PG_AP_RULE='detached HEAD'; return 1 ;; *) return 1 ;; esac
+    PG_AP_BRANCH=$b
+    if [[ $b == +* || ! $b =~ ^[A-Za-z0-9._/-]+$ ]]; then PG_AP_RULE='branch name'; return 1; fi
+    rc=0
+    def="$(git -C "$d" symbolic-ref --short -q refs/remotes/origin/HEAD)" || rc=$?
+    case $rc in 0) ;; 1) PG_AP_RULE='origin/HEAD'; return 1 ;; *) return 1 ;; esac
+    if [[ $b == "${def#origin/}" ]]; then PG_AP_RULE='default branch'; return 1; fi
+    v="$(git_bool "$d" remote.origin.mirror)" || return 1
+    if [[ $v == true ]]; then PG_AP_RULE='remote.origin.mirror'; return 1; fi
+    rc=0
+    v="$(git -C "$d" config --get-all remote.origin.push)" || rc=$?
+    case $rc in 0) PG_AP_RULE='remote.origin.push'; return 1 ;; 1) ;; *) return 1 ;; esac
+    v="$(git_bool "$d" push.followTags)" || return 1
+    if [[ $v == true ]] && (( ! nft )); then PG_AP_RULE='push.followTags'; return 1; fi
+    if (( ! rsn )); then
+        rc=0
+        v="$(git -C "$d" config --get push.recurseSubmodules)" || rc=$?
+        case $rc in 0|1) ;; *) return 1 ;; esac
+        case ${v,,} in ''|no|check) ;; *) PG_AP_RULE='submodules'; return 1 ;; esac
+        v="$(git_bool "$d" submodule.recurse)" || return 1
+        if [[ $v == true ]]; then PG_AP_RULE='submodules'; return 1; fi
+    fi
+    rc=0
+    pushurls="$(git -C "$d" config --get-all remote.origin.pushurl)" || rc=$?
+    case $rc in 0|1) ;; *) return 1 ;; esac
+    if [[ $pushurls == *$'\n'* ]]; then PG_AP_RULE='push URL'; return 1; fi
+    urls="$(git -C "$d" remote get-url --all origin)" || return 1
+    v="$(git -C "$d" remote get-url --push --all origin)" || return 1
+    if [[ $urls == *$'\n'* || $v == *$'\n'* || $v != "$urls" ]]; then PG_AP_RULE='push URL'; return 1; fi
+    PG_AP_RULE=''
+    return 0
+}
+
+# emit_allow <form> <branch> — the allow, its systemMessage and one INFO line.
+emit_allow() {
+    local b msg rc=0
+    b="$(clean_name "$2")" || rc=$?
+    case $rc in 0) msg="autopilot allowed $1 ($b → origin)" ;; 1) msg="autopilot allowed $1" ;; *) return 2 ;; esac
+    emit_decision allow "$msg" "$msg" || return 2
+    pg_log info "allow: $msg: $PG_CMD"
+}
+
+# autopilot_decide <cwd> — the gated command in an Autopilot session: allow the two forms when
+# every rule holds; otherwise ask, the reason naming the allowed form.
+autopilot_decide() {
+    local cwd="${1-}" base="$PG_FORM publishes; confirm" f rc nft=0 rsn=0 w
+    rc=0
+    settings_env_set "$cwd" || rc=$?
+    case $rc in
+        0)
+            rc=0
+            f="$(clean_name "$PG_SET_FILE")" || rc=$?
+            (( rc <= 1 )) || return 2
+            if (( rc == 1 )); then f='a settings file'; fi
+            if [[ $PG_SET_WHY == set ]]; then
+                pg_log warn "CLAUDE_AUTOPILOT is set in $f; Autopilot ignored"
+                emit_ask "$base" "CLAUDE_AUTOPILOT is set in $f; Autopilot ignored" || return 2
+            else
+                pg_log warn "$f unreadable; Autopilot ignored"
+                emit_ask "$base" "$f unreadable; Autopilot ignored" || return 2
+            fi
+            return 0
+            ;;
+        1) ;;
+        *) return 2 ;;
+    esac
+    rc=0
+    autopilot_form "$PG_CMD" "$cwd" || rc=$?
+    case $rc in
+        0) ;;
+        1)
+            if [[ -n $PG_AP_RULE ]]; then
+                emit_ask "$base; autopilot: $PG_AP_RULE blocks the allow; $PG_AP_ONLY" || return 2
+            else
+                emit_ask "$base; $PG_AP_ONLY" || return 2
+            fi
+            return 0
+            ;;
+        *) return 2 ;;
+    esac
+    if [[ $PG_AP_KIND == sdm ]]; then
+        nft=1 rsn=1
+    else
+        for w in "${PG_AP_WORDS[@]}"; do
+            [[ $w == --no-follow-tags ]] && nft=1
+            [[ $w == --recurse-submodules=no ]] && rsn=1
+        done
+    fi
+    if ! git_rules_ok "$PG_AP_D" "$nft" "$rsn"; then
+        if [[ $PG_AP_RULE == origin/HEAD ]]; then
+            emit_ask "$base; autopilot: origin/HEAD unset; run git remote set-head origin -a; $PG_AP_ONLY" || return 2
+        else
+            emit_ask "$base; autopilot: $PG_AP_RULE blocks the allow; $PG_AP_ONLY" || return 2
+        fi
+        return 0
+    fi
+    if [[ $PG_AP_KIND == sdm ]]; then
+        emit_allow 'sdm.sh ship' "$PG_AP_BRANCH" || return 2
+    else
+        emit_allow 'git push' "$PG_AP_BRANCH" || return 2
+    fi
+}
+
+# status_main — `--autopilot-status`: on | off | ignored <settings-file>, for session start. No
+# stdin; D is the working directory. Any fault prints off (the EXIT trap).
+status_main() {
+    local rc f
+    if [[ ${PUSH_GATE_FAULT:-} == 1 ]]; then
+        false
+    fi
+    if [[ ${CLAUDE_AUTOPILOT:-} != 1 ]] || ! command -v jq > /dev/null; then
+        printf 'off\n'
+        PG_DECIDED=1
+        return 0
+    fi
+    load_helpers || return 2
+    rc=0
+    settings_env_set "$PWD" || rc=$?
+    case $rc in
+        0)
+            rc=0
+            f="$(clean_name "$PG_SET_FILE")" || rc=$?
+            (( rc <= 1 )) || return 2
+            if (( rc == 1 )); then f='a settings file'; fi
+            printf 'ignored %s\n' "$f"
+            ;;
+        1) printf 'on\n' ;;
+        *) return 2 ;;
+    esac
+    PG_DECIDED=1
+}
+
 # hook_main — read the payload and decide. Every fallible step ends `|| return 2`; main calls
 # this plainly, so a non-zero return reaches the EXIT trap.
 hook_main() {
@@ -774,6 +1033,10 @@ hook_main() {
         1) return 0 ;;
         *) return 2 ;;
     esac
+    if [[ ${CLAUDE_AUTOPILOT:-} == 1 ]]; then
+        autopilot_decide "$cwd" || return 2
+        return 0
+    fi
     emit_ask "$PG_FORM publishes; confirm" || return 2
 }
 
@@ -782,6 +1045,11 @@ main() {
     shopt -s inherit_errexit
     export LC_ALL=C
     trap on_exit EXIT
+    if [[ ${1-} == --autopilot-status ]]; then
+        PG_MODE=status
+        status_main
+        exit 0
+    fi
     hook_main
     exit 0
 }

@@ -137,6 +137,7 @@ OTHER_ASK_ALLOW=(
     'glab api -X POST projects/1/repository/branches' "glab api graphql -f query='mutation{x}'"
     'twine upload dist/*' 'docker push r/i:1' $'git push\r' $'git push \x1b[2K'
     'git push origin HEAD:main' 'git push --tags origin HEAD'
+    $'git \\\npush origin feat/x' $'g\\\nit push' $'gh api x \\\n-X PUT' $'sdm.sh \\\nship' $'bash -c "git \\\npush"'
 )
 
 # --- plain commands: no decision --------------------------------------------------------------
@@ -288,6 +289,14 @@ OTHER_ASK_ALLOW=(
     [ "$status" -eq 0 ]
     [ -z "$output" ]
 }
+
+# --- line continuations (security review 2026-12-22): bash joins backslash-newline -------------
+
+@test "git \\<newline> push → ask" { expect ask $'git \\\npush origin feat/x'; }
+@test "g\\<newline>it push (fast path must see the joined text) → ask" { expect ask $'g\\\nit push'; }
+@test "gh api x \\<newline> -X PUT → ask" { expect ask $'gh api x \\\n-X PUT'; }
+@test "sdm.sh \\<newline> ship → ask" { expect ask $'sdm.sh \\\nship'; }
+@test "continuation inside a double-quoted bash -c → ask" { expect ask $'bash -c "git \\\npush"'; }
 
 # --- control characters, edge inputs ---------------------------------------------------------
 

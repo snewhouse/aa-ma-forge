@@ -75,6 +75,27 @@ strip_literals() {
                 fi
                 i=$((i + 2))
                 ;;
+            '$')
+                if [[ ${t:i+1:1} == \' ]]; then
+                    # ANSI-C $'…': a backslash escapes the next character, so \' does not end it.
+                    k=$((i + 2))
+                    while (( k < n )) && [[ ${t:k:1} != \' ]]; do
+                        if [[ ${t:k:1} == \\ ]]; then k=$((k + 2)); else k=$((k + 1)); fi
+                    done
+                    if (( k >= n )); then
+                        pg_unterminated "$t"
+                        return 0
+                    fi
+                    lit+=$'\n'${t:i+2:k-i-2}
+                    out+=_
+                    jn+=${t:i:k-i+1}
+                    i=$((k + 1))
+                else
+                    out+=$c
+                    jn+=$c
+                    i=$((i + 1))
+                fi
+                ;;
             \')
                 rest=${t:i+1}
                 if [[ $rest != *\'* ]]; then
@@ -615,6 +636,42 @@ safe_data_only() {
     return 0
 }
 
+# arg_reading <text> — prints the text read for arguments: each ${…}, $(…) and backtick span
+# becomes the opaque word `$_` (innermost first, at most 64 rounds), and blanks inside a
+# double-quoted string become `_`, so `git -C "${D}" push` and `git -C "a log $x" push` keep their
+# option values whole (security review, sixth pass). rc 2 when spans are left after 64 rounds.
+arg_reading() {
+    local t="${1-}" out='' c i=0 n rounds=0 dq=0
+    # shellcheck disable=SC2016  # why: a literal regex for ${…}, $(…) and backticks; nothing is to expand
+    local re='\$\{[^{}]*\}|\$\([^()]*\)|`[^`]*`'
+    while [[ $t =~ $re ]]; do
+        rounds=$((rounds + 1))
+        (( rounds <= 64 )) || return 2
+        t=${t//"${BASH_REMATCH[0]}"/\$_}
+    done
+    if [[ $t != *'"'* ]]; then
+        printf '%s' "$t"
+        return 0
+    fi
+    n=${#t}
+    while (( i < n )); do
+        c=${t:i:1}
+        if [[ $c == \\ ]]; then
+            out+=${t:i:2}
+            i=$((i + 2))
+            continue
+        fi
+        if [[ $c == '"' ]]; then
+            dq=$((1 - dq))
+        elif (( dq )) && [[ $c == [[:space:]] ]]; then
+            c=_
+        fi
+        out+=$c
+        i=$((i + 1))
+    done
+    printf '%s' "$out"
+}
+
 # gated <command> <cwd> — rc 0 when the command publishes (PG_FORM names the form), 1 when not,
 # 2 when it could not tell. gated_scan reads the command as bash does; a command holding a
 # backslash-newline is read a second time with every one removed, and either reading gated asks
@@ -635,11 +692,15 @@ gated() {
 # review 2026-12-22). Over the cap there is no scan: the matcher runs on the raw text and on the
 # text with every backslash-newline removed, and a continuation that matches neither asks.
 gated_scan() {
-    local cmd="${1-}" cwd="${2-}" s hdr ns nj u stripped joined lit naive rc
+    local cmd="${1-}" cwd="${2-}" s hdr ns nj u stripped joined lit naive args rc
     if (( ${#cmd} > PUSH_GATE_CAP )); then
         naive=${cmd//\\$'\n'/}
         rc=0
         any_gated "$cwd" "$cmd" "$naive" || rc=$?
+        (( rc == 1 )) || return "$rc"
+        args="$(arg_reading "$naive")" || return 2
+        rc=0
+        families_gated "$args" "$cwd" || rc=$?
         (( rc == 1 )) || return "$rc"
         [[ $naive == "$cmd" ]] || return 2
         return 1
@@ -653,6 +714,10 @@ gated_scan() {
     lit=${s:ns+nj}
     rc=0
     families_gated "$stripped" "$cwd" || rc=$?
+    (( rc == 1 )) || return "$rc"
+    args="$(arg_reading "$stripped")" || return 2
+    rc=0
+    families_gated "$args" "$cwd" || rc=$?
     (( rc == 1 )) || return "$rc"
     if (( u )); then
         rc=0

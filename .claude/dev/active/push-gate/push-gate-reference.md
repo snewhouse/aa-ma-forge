@@ -43,7 +43,7 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - Ask with notice: the ask form plus top-level `"systemMessage":"push-gate: <notice>"`. [valid: 2026-12-22]
 - Allow: the same with `"allow"`, plus top-level `"systemMessage":"push-gate: autopilot allowed <form> (<branch> → origin)"`. [valid: 2026-12-22]
 - Status mode: `push-gate.sh --autopilot-status` prints exactly `on`, `off` or `ignored <settings-file>`; never JSON; `off` on any fault. [valid: 2026-12-22]
-- Session-start lines: `Autopilot session: ON — plain pushes use git push -u origin HEAD; merges and releases still ask`; `Autopilot session: IGNORED — CLAUDE_AUTOPILOT is set in <f>`. [valid: 2026-12-22]
+- Session-start lines: `Autopilot session: ON — plain pushes use git push -u origin HEAD; merges and releases still ask`; `Autopilot session: IGNORED — CLAUDE_AUTOPILOT is set in, or could not be read from, <f>`. [valid: 2026-12-22]
 
 ### Reason and notice vocabulary (fixed strings; `<…>` slots sanitised)
 - `<form> publishes; confirm` [valid: 2026-12-22]
@@ -57,12 +57,12 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 
 ### Gated list (always ask; only the git push and `sdm.sh ship` forms have an Autopilot path)
 - git subcommand `push` or a push alias; dashed `git-push`; `sdm.sh ship|finish`; `release.sh`. [valid: 2026-12-22]
-- `gh pr (merge|close|update-branch|revert)`; `gh repo (sync|create|edit|delete|rename|archive)`; `gh release (create|edit|upload|delete|delete-asset)`; `gh issue develop`; `gh workflow run`; `gh api` with non-GET method, field/input flag, or path `graphql`. [valid: 2026-12-22]
-- `glab mr (create|close|delete|del)`, `glab release (create|delete)` (docs-confirmed); `glab mr merge`, `glab release upload`, `glab repo (create|delete|archive)` only as confirmed at Step 2.1; `glab api` non-GET/field/input/`--form`/`graphql`. [valid: 2026-12-22]
+- `gh pr (merge|close|update-branch|revert)`; `gh run rerun` (M2 §6.8, Ste); `gh repo (sync|create|edit|delete|rename|archive)`; `gh release (create|edit|upload|delete|delete-asset)`; `gh issue develop`; `gh workflow run`; `gh api` with non-GET method, field/input flag, or path `graphql`. [valid: 2026-12-22]
+- `glab mr (create|close|delete|del|merge|accept)`, `glab release (create|delete|upload)`, `glab repo (create|delete)`, `glab api` (non-GET, field/input/`--form`, `graphql`); confirmed at Step 2.1: `repo archive` dropped (it only downloads), `mr accept` added (context-log). [valid: 2026-12-22]
 - `uv publish`, `twine upload`, `npm publish`, `docker push` (E2). [valid: 2026-12-22]
 - Safe-data segment heads: `git commit`, `git tag`, `git log`, `echo`, `printf`, `grep`, `rg`, `cat`, `jq`, `aa-ma-sync`, `aa_ma_sync`. [valid: 2026-12-22]
 - Script-name viewer rule: `release.sh`, and `sdm.sh` followed by `ship|finish`, count anywhere unless every segment is a viewer: `cat`, `less`, `more`, `head`, `tail`, `wc`, `ls`, `stat`, `file`, `diff`, `grep`, `rg`, `sed`, `awk`, `shellcheck`, `shfmt`, `readlink`, `realpath`, `chmod`, `cp`, `mv`, `rm`, `ln`, `touch`, `echo`, `printf`, `aa-ma-sync`, `aa_ma_sync`, `git` with `add|rm|mv|diff|log|show|status|blame|grep|ls-files|restore|checkout|switch|stash|commit` (maintainer decisions 2026-12-22; `aa-ma-sync`/`aa_ma_sync` added during M2 Step 2.4 so a commit message naming release.sh or sdm.sh ship gets no decision). [valid: 2026-12-22]
-- Not caught (header list): gh/glab aliases and extensions; unnamed scripts; quote- or backslash-split names; in-place edit of the live sdm.sh; `--settings`/managed `env`; `gh pr create|review|ready`; `docker buildx build --push`, `docker image push`, `cargo|pnpm|poetry publish`; `GIT_CONFIG_*`/`GIT_DIR` injected into the Bash tool only; `include.path`/`includeIf`; V2 set-then-remove; V3 HEAD race; repo alias after `cd X &&`; a viewer-listed program made to run a script in a way the list did not foresee; bidi in `hooks.log`. [valid: 2026-12-22]
+- Not caught (header list): gh/glab aliases and extensions; unnamed scripts; quote- or backslash-split names; in-place edit of the live sdm.sh; `--settings`/managed `env`; `gh pr create|review|ready`; `docker buildx build --push`, `docker image push`, `cargo|pnpm|poetry publish`; `GIT_CONFIG_*`/`GIT_DIR` injected into the Bash tool only; `include.path`/`includeIf`; V2 set-then-remove; V3 HEAD race; repo alias after `cd X &&`; a viewer-listed program made to run a script in a way the list did not foresee; bidi in `hooks.log`. [valid: 2026-12-22] Added in M2: quoting crafted to mislead the scanner (stop rule, e.g. a comment with a lone `"` before a quoted -C value naming a git built-in); `git subtree push`, `git lfs push`, `podman push` (§6.8). [valid: 2026-12-22]
 
 ### Git rules (Autopilot allow, in D)
 - Rules 1-6 from `docs/research/push-gate-git-push-target-resolution.md:130-135`: (1) `git -C D symbolic-ref --short -q HEAD` succeeds, branch is not the default branch and does not start with `+`; (2) `remote.origin.mirror` unset or false; (3) `remote.origin.push` has no values; (4) `push.followTags` not true unless `--no-follow-tags`; (5) `push.recurseSubmodules` unset/`no`/`check` and `submodule.recurse` not true, unless `--recurse-submodules=no`; (6) at most one `remote.origin.pushurl`. [valid: 2026-12-22]
@@ -121,7 +121,7 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - Unchanged: `docs/spec/aa-ma-specification.md:898`, `docs/spec/aa-ma-quick-reference.md:323`, `docs/spec/aa-ma-team-guide.md:589`, `docs/adr/0008-sole-dev-merge-pr-workflow.md:210`. [valid: 2026-12-22]
 
 ### Records touched in M2
-- `tests/skills/test_model_invocation_list.py:37` (narrow `False` to `sole-dev-merge`); `TODOS.md:34` (PR #118 consent MEDIUM); `CHANGELOG.md` `## Unreleased` above `## v0.22.0` (`scripts/release.sh:44` requires exactly one); audit item d sites `aa-ma-commit-signature.sh:5,33-36`, `CLAUDE.md:142-143`, `README.md:416-417`. [valid: 2026-12-22]
+- `tests/skills/test_model_invocation_list.py:37` (narrow `False` to `sole-dev-merge`); `TODOS.md:34` (PR #118 consent MEDIUM); `CHANGELOG.md` `## Unreleased` above `## v0.22.0` (`scripts/release.sh:44` requires exactly one); audit item d sites `aa-ma-commit-signature.sh:5,33-36`, `CLAUDE.md:143-144` (moved by the bypass row; 142-143 at planning), `README.md:416-417`. [valid: 2026-12-22]
 
 ### Dependencies (versions at planning)
 - Claude Code 2.1.354 installed (research reviewed on 2.1.353); auto mode needs ≥ 2.1.345 from 2027-02-16. [valid: 2026-12-22]
@@ -148,7 +148,7 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - Session start prints `Autopilot session: IGNORED — CLAUDE_AUTOPILOT is set in, or could not be read from, <file>` for status `ignored <file>`. [valid: 2026-12-22]
 - Hooks read their payload with `cat`, never the stdin device: tests/hooks/ruff-format.bats fails on any `/dev/stdin` text in claude-code/hooks (ENXIO on a socket). [valid: 2026-12-22]
 - After any change under claude-code/hooks/, run `PATH=$PWD/.venv/bin:$PATH bats --recursive tests/hooks/` (absolute venv path; sdm tests cd into temp repos) — cross-hook guards live in other files (L-083 repeat). [valid: 2026-12-22]
-- Medians after M2 (PUSH_GATE_TIMING=1): fast=15 heredoc3k=48 pytest=19 scan16k=167 ms; worst case at the 16384-byte cap ~1 s (TODOS speed entry). [valid: 2026-12-22]
+- Medians after M2 (PUSH_GATE_TIMING=1): fast=16 heredoc3k=50 pytest=20 scan16k=173 ms at 6ed8275a (after the last hook change, fafc8b85); worst case at the 16384-byte cap ~1 s (TODOS speed entry). [valid: 2026-12-22]
 - The installed hooks (`~/.claude/hooks/lib/*.sh`) currently link into `~/.local/share/codemem-plugin-wt`, not this checkout; its commit-signature hook accepts only a signature in the command text (`-F` messages are refused), so commits here use `-m` with the signature as the last `-m`. Step 3.0's install decides what push-gate links to. [valid: 2026-12-22]
 
 _Last Updated: 2026-12-22_

@@ -219,7 +219,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 
 ## Milestone 3: Go live and live check
 - Impact-Explained: reports/audit-2026-12-21.md — untracked audit report the maintainer said to keep uncommitted (2026-12-21); not part of this plan's change
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 2
 - Gate: HARD
 - Audit-Profile: docs-only

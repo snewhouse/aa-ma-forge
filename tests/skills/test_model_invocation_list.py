@@ -38,3 +38,17 @@ def test_the_flag_is_never_spelled_any_other_way() -> None:
         assert not {
             k for k in fm if "model-invocation" in k and k != "disable-model-invocation"
         }, p
+
+
+def test_only_sole_dev_merge_may_set_false() -> None:
+    """Only /sole-dev-merge opts in explicitly; its consent rests on the push gate (push-gate M2).
+
+    ``ship`` asks outside an Autopilot session and ``finish`` always asks, so a second skill
+    that sets ``false`` would need its own consent story.
+    """
+    got = {
+        p.parent.name
+        for p in sorted(SKILLS_DIR.glob("*/SKILL.md"))
+        if _frontmatter(p).get("disable-model-invocation") is False
+    }
+    assert got == {"sole-dev-merge"}

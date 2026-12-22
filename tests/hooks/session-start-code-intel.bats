@@ -5,6 +5,8 @@
 # (the X2 Python test reads the same repo).
 
 setup() {
+    # An Autopilot session running this suite must not add a line to the exact-output rows (push-gate M2).
+    unset CLAUDE_AUTOPILOT HOOK_DEBUG CLAUDE_CONFIG_DIR CLAUDE_PROJECT_DIR
     FORGE="$(cd "${BATS_TEST_DIRNAME}/../.." && pwd)"
     HOOK="${FORGE}/claude-code/hooks/aa-ma-session-start.sh"
     TMP="$(mktemp -d)"

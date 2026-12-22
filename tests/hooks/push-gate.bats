@@ -326,7 +326,11 @@ OTHER_ASK_ALLOW=(
 @test "escaped space then # ; git push → ask" { expect ask $'echo a\\ #; git push'; }
 @test "escaped ; then # ; git push → ask" { expect ask $'echo \\;#; git push'; }
 @test "escaped space, continuation, then # ; git push → ask" { expect ask $'echo a\\ \\\n#; git push'; }
-@test "escaped backslash, space, # (a real comment) → none" { expect none $'echo \\\\ # git push'; }
+@test "escaped backslash, space, # (a real comment naming git push) → ask" { expect ask $'echo \\\\ # git push'; }
+# Comments end quotes but their text stays in the matched text (maintainer decision 2026-12-22), so a
+# misjudged comment can only add a prompt, never hide a push.
+@test "a comment naming a publisher asks" { expect ask 'ls  # then git push'; }
+@test "a comment with an apostrophe does not swallow the next line, and its words stay quiet" { expect none $'ls  # it\'s fine\necho done'; }
 
 # --- control characters, edge inputs ---------------------------------------------------------
 

@@ -143,6 +143,7 @@ OTHER_ASK_ALLOW=(
     $'git \\\npush origin feat/x' $'g\\\nit push' $'gh api x \\\n-X PUT' $'sdm.sh \\\nship' $'bash -c "git \\\npush"'
     $'echo hi # note \\\ngit push' $'echo \\\\\ngit push' $'cat <<\'EOF\'\nx \\\nEOF\ngit push'
     $'# note\ng\\\nit push' $'# note \\\ng\\\nit push' $'# a\\\nsdm.sh\\\n ship' $'bash -c \'git \\\npush\'' $'echo a\\\n#; git push'
+    $'echo a\\ #; git push' $'echo \\;#; git push' $'echo a\\ \\\n#; git push'
 )
 
 # --- plain commands: no decision --------------------------------------------------------------
@@ -320,6 +321,12 @@ OTHER_ASK_ALLOW=(
 
 # A `#` joined to the previous word by a continuation is not a comment (security review, fourth pass).
 @test "word\<newline># then ; git push → ask" { expect ask $'echo a\\\n#; git push'; }
+
+# An escaped blank or operator keeps the word going, so a following # is no comment (fifth pass).
+@test "escaped space then # ; git push → ask" { expect ask $'echo a\\ #; git push'; }
+@test "escaped ; then # ; git push → ask" { expect ask $'echo \\;#; git push'; }
+@test "escaped space, continuation, then # ; git push → ask" { expect ask $'echo a\\ \\\n#; git push'; }
+@test "escaped backslash, space, # (a real comment) → none" { expect none $'echo \\\\ # git push'; }
 
 # --- control characters, edge inputs ---------------------------------------------------------
 

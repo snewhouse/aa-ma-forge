@@ -76,7 +76,12 @@ strip_literals() {
                 i=$((i + 2))
                 ;;
             '$')
-                if [[ ${t:i+1:1} == \' ]]; then
+                if [[ ${t:i+1:1} == '$' ]]; then
+                    # $$ is the PID, one token as bash reads it: a quote after it is plain, not $'…'.
+                    out+='$$'
+                    jn+='$$'
+                    i=$((i + 2))
+                elif [[ ${t:i+1:1} == \' ]]; then
                     # ANSI-C $'…': a backslash escapes the next character, so \' does not end it.
                     k=$((i + 2))
                     while (( k < n )) && [[ ${t:k:1} != \' ]]; do

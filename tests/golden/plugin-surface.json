@@ -259,12 +259,6 @@
    "src": "hook:pre-compact-aa-ma.sh"
   },
   {
-   "dst": "hook:aa-ma-commit-signature.sh",
-   "kind": "hook",
-   "ref_class": "ON_DISK",
-   "src": "hook:push-gate.sh"
-  },
-  {
    "dst": "hook:aa-ma-parse.sh",
    "kind": "hook",
    "ref_class": "ON_DISK",

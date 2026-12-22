@@ -49,7 +49,6 @@ TOC_ALLOWLIST = frozenset(
         "skills/agent-teams/references/QUALITY_GATES.md",
         "skills/agent-teams/references/SHUTDOWN_PROTOCOL.md",
         "skills/understand-codebase/references/AGENTS-MD-TEMPLATE.md",
-        "skills/understand-codebase/references/ANALYSIS-CONTRACT.md",
         "skills/understand-codebase/references/ONBOARDING-TEMPLATE.md",
         "skills/understand-codebase/references/RULES-FILES.md",
     }

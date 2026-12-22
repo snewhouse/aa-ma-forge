@@ -58,7 +58,7 @@ fast_path_skip() {
 # ponytail: a left-to-right scan with bash's quoting rules, not a bash parser; anything it does
 # not recognise stays in the stripped text, where it can only cause an ask.
 strip_literals() {
-    local t="${1-}" out='' lit='' jn='' jc c rest body content delim dq_has q k
+    local t="${1-}" out='' lit='' jn='' jc c rest body content delim dq_has q k esc_end=-1
     local i=0 n=${#t} dash pend=0 line want j
     local -a hd_delim=() hd_quoted=() hd_dash=()
     if [[ ${PUSH_GATE_FAULT:-} == subst ]]; then
@@ -71,6 +71,7 @@ strip_literals() {
                 if [[ ${t:i+1:1} != $'\n' ]]; then
                     out+=${t:i:2}
                     jn+=${t:i:2}
+                    esc_end=${#jn}
                 fi
                 i=$((i + 2))
                 ;;
@@ -142,8 +143,9 @@ strip_literals() {
                 i=$((k + 1))
                 ;;
             '#')
-                # A word start is judged on the joined text: after `a\<newline>`, `#` is mid-word.
-                if [[ -z $jn || ${jn: -1} == [[:space:]\;\&\|\(\)] ]]; then
+                # A word start is judged on the joined text: after `a\<newline>`, `#` is mid-word, and an
+                # escaped blank or operator (`a\ #`, `\;#`) is part of the word, not a boundary.
+                if [[ -z $jn ]] || { (( ${#jn} != esc_end )) && [[ ${jn: -1} == [[:space:]\;\&\|\(\)] ]]; }; then
                     rest=${t:i}
                     rest=${rest%%$'\n'*}
                     jn+=$rest

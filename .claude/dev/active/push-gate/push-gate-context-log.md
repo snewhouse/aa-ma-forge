@@ -117,3 +117,10 @@ The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode
 - Root cause (reproduced): `analyze-skip-history.sh` compared git's parse of a garbage `--since` (= now) with a `date +%s` read after the parse; a second boundary in between passes the garbage as a past date. Present on `main` before this plan (script last changed f595cac6); `feat/push-gate` touches neither `claude-code/` nor `tests/`.
 - Decision (maintainer, AskUserQuestion): fix the race first on its own branch `fix/skip-analyzer-since-race` (PR #143, `[ad-hoc]`), then rebase `feat/push-gate` and rerun fence 3. Not in this plan's Contract; the fix lands on `main`, so it stays outside M1's impact window after the rebase.
 - Decision (maintainer, 2026-12-22): no install.sh run after merging #142/#143; the live install (codemem-plugin-wt @ b043056e) stays until Step 3.0 as planned (L-037), so M1-M2 gates run on unchanged installed scripts.
+
+## 2026-12-22 Milestone Completion: Milestone 1: Live prototype of hook ask and allow
+- Status: COMPLETE — maintainer approved via AskUserQuestion (§7.3), 2026-12-22
+- Key outcome: live auto-mode sessions confirmed a settings hook's `ask` raises the prompt and its `allow` (CLAUDE_AUTOPILOT=1) skips the classifier despite `soft_deny Bash(git push:*)`; PROTOTYPE YES, verdict-changes-plan NO, so M2 proceeds on the plan as written.
+- Artifacts: AA-MA files (context-log, provenance, tasks, reference, impl-review); prototype on local `prototype/push-gate` @3813ecf8 only. Side fixes merged to main via their own PRs: #142 (docutils CVEs), #143 (since race); merged into feat/push-gate at ef7aab13.
+- Tests: fence 3 TESTS_VERIFIED passed=4133 (after the race fix); fence 4 IMPACT_VERIFIED unexplained=0; §6.8 PASS (0/0/5 INFO, impl-review.md); diagram fence not applicable (no sigil edges); §6.6 skipped (docs-only).
+- Decision (maintainer, 2026-12-22): merge origin/main into feat/push-gate rather than rebase, so the recorded commit IDs stay valid and no force-push is needed (done as ef7aab13). Fence 3 count 4133 = baseline 4132 + the #143 regression test.

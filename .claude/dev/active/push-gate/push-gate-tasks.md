@@ -78,7 +78,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Impact-Explained: docs/research/push-gate-git-push-target-resolution.md — committed in 05f5274a (planning research) on this branch before Milestone 1; the merge-base window spans the planning commits
 - Impact-Explained: docs/research/push-gate-gh-publishing-subcommands.md — committed in 05f5274a (planning research) on this branch before Milestone 1; the merge-base window spans the planning commits
 - Impact-Explained: reports/audit-2026-12-21.md — untracked audit report the maintainer said to keep uncommitted (2026-12-21); not part of this plan's change
-- Status: PENDING
+- Status: ACTIVE
 - Dependencies: Milestone 1
 - Gate: SOFT
 - Audit-Profile: full
@@ -105,7 +105,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - [ ] each allow writes one INFO line and each A3 refusal one WARN line to `${CLAUDE_HOOK_LOG:-$HOME/.claude/logs/hooks.log}`
   - [ ] header in the first 20 lines: `# Event: PreToolUse(Bash)`, `# Mode: Blocking (asks via JSON; never exits 2)`, `# Exit: 0 always; the decision is the JSON`, `# Fail-open:` (5 s timeout, killed-process residue backed by `soft_deny`, ignored master switch, "not caught: see below"), with the not-caught comment list from plan.md M2; `bats tests/hooks/hook-headers.bats` passes
   - [ ] fast path: one `jq` read of `.tool_input.command`; if the command text holds none of `git`, `gh`, `glab`, `uv`, `twine`, `npm`, `docker`, `sdm.sh`, `release.sh` as a whole word, exit 0 with no output after `log_debug push-gate "fast path"`; raw stdin never used for it; no fast path without `jq`; function `fast_path_skip <command>` (rc 0 skip); `main` runs only when executed (`[[ ${BASH_SOURCE[0]} == "$0" ]]`)
-  - [ ] fast-path proof: (a) `HOOK_DEBUG=1`, `cwd`/`transcript_path` containing `github_private` and a `/git/` segment, description "Show git status", command `ls -la`: no decision and `hooks.log` contains `push-gate: fast path`; (b) same with `git status`: no decision, no fast-path line; (c) 20 runs of (a) without `HOOK_DEBUG`: median under 50 ms; (d) sourced `fast_path_skip` returns non-zero for every ask/allow matrix command (except the `not json` row); (e) medians of 20 runs under 150 ms for a 3 KiB commit-message heredoc and for `uv run pytest -q`; (c) and (e) run only with `PUSH_GATE_TIMING=1`
+  - [ ] fast-path proof: (a) `HOOK_DEBUG=1`, `cwd`/`transcript_path` containing `github_private` and a `/git/` segment, description "Show git status", command `ls -la`: no decision and `hooks.log` contains `push-gate: fast path`; (b) same with `git status`: no decision, no fast-path line; (c) 20 runs of (a) without `HOOK_DEBUG`: median under 50 ms; (d) sourced `fast_path_skip` returns non-zero for every ask/allow matrix command (except the `not json` row); (e) medians of 20 runs under 150 ms for a 3 KiB commit-message heredoc and for `uv run pytest -q`, and a 16383-byte quoted-heredoc command decides in under 1 s; (c) and (e) run only with `PUSH_GATE_TIMING=1`
   - [ ] stdout never contains the raw command: reason, notice and `systemMessage` come from the fixed vocabulary plus names through `aa_ma_sanitize_lines` and `_aa_ma_log_oneline`; no function name contains `sanitiz`; sentinel row `git push origin feat/x # SENTINEL_7f3a` asks and stdout lacks `SENTINEL_7f3a`; untrusted text reaches stdout JSON only via `jq -n --arg`; the no-`jq` fallback prints fixed text only
   - [ ] every ask writes one INFO line (reason plus the whole command, masked then capped by the logger); a runtime-built `ghp_` token in `git push https://x:<token>@example.invalid/r.git` leaves no token text in `hooks.log`; with `CLAUDE_HOOK_LOG` in a missing, unwritable directory `git push` still asks with one stderr line; the `|| true` on the log write carries `# why:`
   - [ ] `strip_literals` carries a `ponytail:` comment naming its ceiling
@@ -121,7 +121,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - [ ] provenance holds `CRITICAL_PATH_REVIEW — Milestone 2: push-gate hook, tests, registration and records — hook-modification: claude-code/hooks/push-gate.sh claude-code/hooks/aa-ma-session-start.sh scripts/lib/aa-ma-install-lib.sh claude-code/skills/verify-impl/SKILL.md claude-code/skills/execute-aa-ma-milestone/references/post-impl-review.md`, naming the bats test for each of RF1-RF5 and the code line range for each Global Constraints bullet
 
 ### Sub-step 2.1: RED: the bats matrix and the guard test, committed alone
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: None
 - Effort: 2.0 h
@@ -134,7 +134,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - `bats tests/hooks/push-gate.bats` fails for every row expecting ask or allow, and the new session-start cases expecting an `Autopilot session` line fail (hook absent)
   - `uv run pytest tests/test_bats_assertions.py` passes; `git show --name-only HEAD` lists only `tests/` files
 - Artefacts: tests
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED b88ec72b (tests/ only: push-gate.bats 211 tests, session-start.bats +6 Autopilot cases + setup unset/HOME, session-start-code-intel.bats setup unset, test_model_invocation_list.py +test_only_sole_dev_merge_may_set_false). glab docs check in context-log before the matrix: mr merge+accept, release upload, repo create/delete gated; repo archive dropped (downloads only). RED run: push-gate.bats 207 not ok (193 hook exit 127, 14 hook-absent preconditions), 4 timing rows skipped; session-start: the 3 cases expecting an Autopilot line fail, the other 3 and all 40 existing rows pass; guard test and test_bats_assertions pass (5 passed). Baseline before: bats 731/0 at 9b95793e, pytest 4133.
 
 ### Sub-step 2.2: GREEN part 1: scanner, matching, ask paths
 - Status: PENDING

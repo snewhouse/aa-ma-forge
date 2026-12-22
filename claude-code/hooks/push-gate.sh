@@ -33,28 +33,31 @@ PUSH_GATE_CAP=16384
 
 # fast_path_skip <command> — rc 0 when the command text holds none of the fast-path words as a
 # whole word, so no gated form can be present; rc 1 sends it to the slow path. A superset of the
-# gated matcher (same boundaries, looser: `uv.lock` takes the slow path). It checks the raw text
-# and the text with backslash-newline removed (bash joins those lines outside comments and single
-# quotes: `g\<newline>it push` is `git push`); a word in either sends the command to the slow path.
+# gated matcher (same boundaries, looser: `uv.lock` takes the slow path). A command holding a
+# backslash-newline always takes the slow path: bash joins those lines except in comments, single
+# quotes and quoted heredoc bodies (`g\<newline>it push` is `git push`), and only the scanner tracks those.
 fast_path_skip() {
     local re='(^|[^A-Za-z0-9_])(git|gh|glab|uv|twine|npm|docker|sdm\.sh|release\.sh)([^A-Za-z0-9_]|$)'
-    local raw="${1-}" t
-    t=${raw//\\$'\n'/}
-    if [[ $raw =~ $re || $t =~ $re ]]; then
+    local raw="${1-}"
+    [[ $raw == *\\$'\n'* ]] && return 1
+    if [[ $raw =~ $re ]]; then
         return 1
     fi
     return 0
 }
 
-# strip_literals <text> — prints "<n>\n<stripped><literals>": <n> is the byte length of
-# <stripped>, the text with comments, quoted strings holding no unescaped $ or backtick,
-# quoted-delimiter heredoc bodies and Claude Code's commit-message form removed (a removed string
-# becomes `_`, so `g''it` never joins into `git`); <literals> is the removed text, one per line.
-# An unterminated quote or heredoc prints the text unchanged with no literals.
+# strip_literals <text> — prints "<ns> <nj> <u>\n<stripped><joined><literals>". <stripped> is the
+# text with comments, quoted strings holding no unescaped $ or backtick, quoted-delimiter heredoc
+# bodies and Claude Code's commit-message form removed (a removed string becomes `_`, so `g''it`
+# never joins into `git`); <joined> is the whole text with backslash-newline removed only where
+# bash removes it (outside comments, single quotes and quoted heredoc bodies); both are joined
+# that way. <literals> is the removed text, one per line; <ns> and <nj> are byte lengths. An
+# unterminated quote or heredoc sets <u> to 1 and prints the text unchanged as <stripped>, the text
+# with every backslash-newline removed as <joined>, and no literals.
 # ponytail: a left-to-right scan with bash's quoting rules, not a bash parser; anything it does
 # not recognise stays in the stripped text, where it can only cause an ask.
 strip_literals() {
-    local t="${1-}" out='' lit='' c rest body content delim dq_has q k
+    local t="${1-}" out='' lit='' jn='' jc c rest body content delim dq_has q k
     local i=0 n=${#t} dash pend=0 line want j
     local -a hd_delim=() hd_quoted=() hd_dash=()
     if [[ ${PUSH_GATE_FAULT:-} == subst ]]; then
@@ -64,33 +67,40 @@ strip_literals() {
         c=${t:i:1}
         case $c in
             \\)
-                out+=${t:i:2}
+                if [[ ${t:i+1:1} != $'\n' ]]; then
+                    out+=${t:i:2}
+                    jn+=${t:i:2}
+                fi
                 i=$((i + 2))
                 ;;
             \')
                 rest=${t:i+1}
                 if [[ $rest != *\'* ]]; then
-                    printf '%s\n%s' "${#t}" "$t"
+                    pg_unterminated "$t"
                     return 0
                 fi
                 body=${rest%%\'*}
                 lit+=$'\n'$body
                 out+=_
+                jn+=${t:i:2+${#body}}
                 i=$((i + 2 + ${#body}))
                 ;;
             \")
-                content='' dq_has=0
+                content='' jc='' dq_has=0
                 k=$((i + 1))
                 while :; do
                     if (( k >= n )); then
-                        printf '%s\n%s' "${#t}" "$t"
+                        pg_unterminated "$t"
                         return 0
                     fi
                     q=${t:k:1}
                     if [[ $q == '"' ]]; then
                         break
                     elif [[ $q == \\ ]]; then
-                        content+=${t:k:2}
+                        if [[ ${t:k+1:1} != $'\n' ]]; then
+                            content+=${t:k:2}
+                            jc+=${t:k:2}
+                        fi
                         k=$((k + 2))
                     elif [[ $q == '$' && ${t:k:300} =~ ^\$\(cat\ \<\<\'([A-Za-z0-9_]+)\'$'\n' ]]; then
                         delim=${BASH_REMATCH[1]}
@@ -104,6 +114,7 @@ strip_literals() {
                         else
                             dq_has=1
                             content+=$q
+                            jc+=$q
                             k=$((k + 1))
                             continue
                         fi
@@ -111,13 +122,16 @@ strip_literals() {
                         rest=${rest:${#body}}
                         rest=${rest#"$delim"}
                         rest=${rest#$'\n'}
+                        jc+=${t:k:n-${#rest}+1-k}
                         k=$((n - ${#rest} + 1))
                     else
                         [[ $q == '$' || $q == '`' ]] && dq_has=1
                         content+=$q
+                        jc+=$q
                         k=$((k + 1))
                     fi
                 done
+                jn+="\"$jc\""
                 if (( dq_has )); then
                     out+="\"$content\""
                 else
@@ -130,15 +144,18 @@ strip_literals() {
                 if (( i == 0 )) || [[ ${t:i-1:1} == [[:space:]\;\&\|\(\)] ]]; then
                     rest=${t:i}
                     rest=${rest%%$'\n'*}
+                    jn+=$rest
                     i=$((i + ${#rest}))
                 else
                     out+=$c
+                    jn+=$c
                     i=$((i + 1))
                 fi
                 ;;
             '<')
                 if [[ ${t:i:3} == '<<<' ]]; then
                     out+='<<<'
+                    jn+='<<<'
                     i=$((i + 3))
                 elif [[ ${t:i:2} == '<<' ]]; then
                     k=$((i + 2)) dash=0
@@ -151,7 +168,7 @@ strip_literals() {
                     if [[ $q == \' || $q == '"' ]]; then
                         rest=${t:k+1}
                         if [[ $rest != *"$q"* ]]; then
-                            printf '%s\n%s' "${#t}" "$t"
+                            pg_unterminated "$t"
                             return 0
                         fi
                         delim=${rest%%"$q"*}
@@ -167,20 +184,23 @@ strip_literals() {
                     hd_dash+=("$dash")
                     pend=$((pend + 1))
                     out+="<<${delim}"
+                    jn+=${t:i:k-i}
                     i=$k
                 else
                     out+=$c
+                    jn+=$c
                     i=$((i + 1))
                 fi
                 ;;
             $'\n')
                 out+=$c
+                jn+=$c
                 i=$((i + 1))
                 for (( j = 0; j < pend; j++ )); do
                     body=''
                     while :; do
                         if (( i >= n )); then
-                            printf '%s\n%s' "${#t}" "$t"
+                            pg_unterminated "$t"
                             return 0
                         fi
                         rest=${t:i}
@@ -200,20 +220,29 @@ strip_literals() {
                     else
                         out+=$body${line}$'\n'
                     fi
+                    jn+=$body${line}$'\n'
                 done
                 hd_delim=() hd_quoted=() hd_dash=() pend=0
                 ;;
             *)
                 out+=$c
+                jn+=$c
                 i=$((i + 1))
                 ;;
         esac
     done
     if (( pend > 0 )); then
-        printf '%s\n%s' "${#t}" "$t"
+        pg_unterminated "$t"
         return 0
     fi
-    printf '%s\n%s%s' "${#out}" "$out" "$lit"
+    printf '%s %s 0\n%s%s%s' "${#out}" "${#jn}" "$out" "$jn" "$lit"
+}
+
+# pg_unterminated <text> — strip_literals' output for text it cannot scan (see there).
+pg_unterminated() {
+    local t="${1-}" j
+    j=${t//\\$'\n'/}
+    printf '%s %s 1\n%s%s' "${#t}" "${#j}" "$t" "$j"
 }
 
 # split_segments <text> — prints the text with every command separator (`;` `&&` `||` `|` `|&`,
@@ -531,7 +560,7 @@ all_viewers() {
         name_of "${PG_HEAD[0]}"
         name=$PG_NAME
         case $name in
-            cat|less|more|head|tail|wc|ls|stat|file|diff|grep|rg|sed|awk|shellcheck|shfmt|readlink|realpath|chmod|cp|mv|rm|ln|touch|echo|printf) ;;
+            cat|less|more|head|tail|wc|ls|stat|file|diff|grep|rg|sed|awk|shellcheck|shfmt|readlink|realpath|chmod|cp|mv|rm|ln|touch|echo|printf|aa-ma-sync|aa_ma_sync) ;;
             git)
                 git_sub "${PG_HEAD[@]:1}"
                 sub=$PG_SUB
@@ -580,42 +609,41 @@ safe_data_only() {
 }
 
 # gated <command> <cwd> — rc 0 when the command publishes (PG_FORM names the form), 1 when not,
-# 2 when it could not tell. It reads the command twice, as written and with backslash-newline
-# removed: bash joins those lines except in comments, single quotes and quoted heredoc bodies, and
-# the scanner does not track which, so either reading gated means ask (security review 2026-12-22).
+# 2 when it could not tell. Under the cap the scanner reads the command as bash does, joining
+# backslash-newline only outside comments, single quotes and quoted heredoc bodies (security
+# review 2026-12-22). Over the cap there is no scan: the matcher runs on the raw text and on the
+# text with every backslash-newline removed, and a continuation that matches neither asks.
 gated() {
-    local cmd="${1-}" cwd="${2-}" joined rc=0
-    gated_text "$cmd" "$cwd" || rc=$?
-    (( rc == 1 )) || return "$rc"
-    joined=${cmd//\\$'\n'/}
-    [[ $joined != "$cmd" ]] || return 1
-    rc=0
-    gated_text "$joined" "$cwd" || rc=$?
-    return "$rc"
-}
-
-# gated_text <text> <cwd> — gated's check on one reading of the command. Over the cap: no
-# stripping; the matcher runs on the raw text.
-gated_text() {
-    local cmd="${1-}" cwd="${2-}" s stripped lit len rc
+    local cmd="${1-}" cwd="${2-}" s hdr ns nj u stripped joined lit naive rc
     if (( ${#cmd} > PUSH_GATE_CAP )); then
+        naive=${cmd//\\$'\n'/}
         rc=0
-        families_gated "$cmd" "$cwd" || rc=$?
+        any_gated "$cwd" "$cmd" "$naive" || rc=$?
         (( rc == 1 )) || return "$rc"
-        rc=0
-        script_gated "$cmd" || rc=$?
-        return "$rc"
+        [[ $naive == "$cmd" ]] || return 2
+        return 1
     fi
     s="$(strip_literals "$cmd")" || return 2
-    len=${s%%$'\n'*}
+    hdr=${s%%$'\n'*}
     s=${s#*$'\n'}
-    stripped=${s:0:len}
-    lit=${s:len}
+    read -r ns nj u <<< "$hdr"
+    stripped=${s:0:ns}
+    joined=${s:ns:nj}
+    lit=${s:ns+nj}
     rc=0
     families_gated "$stripped" "$cwd" || rc=$?
     (( rc == 1 )) || return "$rc"
+    if (( u )); then
+        rc=0
+        families_gated "$joined" "$cwd" || rc=$?
+        (( rc == 1 )) || return "$rc"
+    fi
     rc=0
-    script_gated "$cmd" || rc=$?
+    script_gated "$joined" || rc=$?
+    if (( rc == 1 && u )); then
+        rc=0
+        script_gated "$cmd" || rc=$?
+    fi
     if (( rc == 0 )); then
         rc=0
         all_viewers "$stripped" || rc=$?
@@ -623,8 +651,9 @@ gated_text() {
     elif (( rc != 1 )); then
         return 2
     fi
+    # A removed literal can be run by an inner shell (bash -c '…'), which joins its continued lines.
     rc=0
-    families_gated "$lit" "$cwd" || rc=$?
+    families_gated "$lit"$'\n'"${lit//\\$'\n'/}" "$cwd" || rc=$?
     case $rc in
         0)
             rc=0
@@ -634,6 +663,22 @@ gated_text() {
         1) return 1 ;;
         *) return 2 ;;
     esac
+}
+
+# any_gated <cwd> <text>... — rc 0 when any text holds a gated family or script name (no viewer
+# exemption), 1 when none does, 2 when a read failed.
+any_gated() {
+    local cwd="$1" t rc
+    shift
+    for t in "$@"; do
+        rc=0
+        families_gated "$t" "$cwd" || rc=$?
+        (( rc == 1 )) || return "$rc"
+        rc=0
+        script_gated "$t" || rc=$?
+        (( rc == 1 )) || return "$rc"
+    done
+    return 1
 }
 
 # --- output and logging ---------------------------------------------------------------------

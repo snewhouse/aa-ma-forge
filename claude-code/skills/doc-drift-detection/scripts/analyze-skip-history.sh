@@ -62,8 +62,11 @@ fi
 case "$SINCE" in
     -*|*..*) echo "analyze-skip-history: --since takes a date, not '$SINCE'" >&2; exit 2 ;;
 esac
+# Read the clock first: garbage parses to a "now" at or after NOW, while a clock read after
+# the parse could tick past it and let the garbage through as a past date.
+NOW=$(date +%s)
 SINCE_TS=$(git rev-parse --since="$SINCE" | sed -n 's/^--max-age=//p')
-if [ -z "$SINCE_TS" ] || [ "$SINCE_TS" -ge "$(date +%s)" ]; then
+if [ -z "$SINCE_TS" ] || [ "$SINCE_TS" -ge "$NOW" ]; then
     echo "analyze-skip-history: --since '$SINCE' is not a date in the past" >&2
     exit 2
 fi

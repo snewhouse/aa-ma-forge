@@ -5,6 +5,10 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ---
 
+## L-094 (2026-12-22) — I fixed every automated security-review finding on a shell parser, and the loop never ended
+**Pattern:** push-gate M2: the security-guidance plugin reviews each commit and push, and since Step 2.3 it found a new quoting corner case on every pass (seven passes: continuations, ANSI-C `$'…'`, `$$'`, comment and continuation mixes). Each one cost a RED commit, a fix, a rerun and a push, and the push started the next review. The plan's threat model was "stops accidents, not a determined user"; most findings were forms nobody types by accident, and the eighth did not even slip through when probed.
+**Rule:** triage each finding on a heuristic gate before writing code. (1) Reproduce it against a copy of the hook; if it already asks, log one line and stop. (2) Fix it RED-first only if Claude or a person would plausibly type the form in ordinary work, or if it makes the gate allow what it must ask. (3) Otherwise add one line to the hook's "not caught" header and one batched TODOS P3 entry; no code. (4) At most one fix round for out-of-scope findings per milestone. Name the threat model in the plan, and quote it when triaging.
+
 ## L-093 (2026-12-18) — The final close-out step cannot record its own merge
 **Pattern:** deps-and-hardening M5 Step 5.2's criterion was "chore/deps-and-hardening-m5-close MERGED; latest main CI success; git status clean". The milestone had to be marked COMPLETE on that branch before the merge, so the records claimed a merge that had not happened; two reviewers flagged it, and the real result (PR #138, main b4636e83, CI green) had nowhere to go until the archive.
 **Rule:** in a plan's last milestone, word the close-out criterion as "ready to merge (checks green)" and record the merge PR, main SHA and CI result in the archive commit (`/archive-aa-ma`). Name that hand-off in the plan. The archive skill has no step for it yet (TODOS), so do it by hand. Extends L-087's four-step release plan.

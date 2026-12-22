@@ -139,6 +139,7 @@ OTHER_ASK_ALLOW=(
     'git push origin HEAD:main' 'git push --tags origin HEAD'
     $'git \\\npush origin feat/x' $'g\\\nit push' $'gh api x \\\n-X PUT' $'sdm.sh \\\nship' $'bash -c "git \\\npush"'
     $'echo hi # note \\\ngit push' $'echo \\\\\ngit push' $'cat <<\'EOF\'\nx \\\nEOF\ngit push'
+    $'# note\ng\\\nit push' $'# note \\\ng\\\nit push' $'# a\\\nsdm.sh\\\n ship' $'bash -c \'git \\\npush\''
 )
 
 # --- plain commands: no decision --------------------------------------------------------------
@@ -214,6 +215,8 @@ OTHER_ASK_ALLOW=(
 @test "viewer: rm -f release.sh → none" { expect none 'rm -f /tmp/x/release.sh'; }
 @test "viewer: ln -s scripts/release.sh → none" { expect none 'ln -s scripts/release.sh /tmp/r.sh'; }
 @test "viewer: touch scripts/release.sh → none" { expect none 'touch scripts/release.sh'; }
+@test "viewer: aa-ma-sync -m naming release.sh (maintainer, 2026-12-22) → none" { expect none 'aa-ma-sync push-gate 2.4 -m "fix release.sh docs"'; }
+@test "viewer: aa_ma_sync -m naming sdm.sh ship → none" { expect none 'aa_ma_sync push-gate 2.4 -m "doc sdm.sh ship"'; }
 @test "python3 tool.py scripts/release.sh → ask" { expect ask 'python3 tool.py scripts/release.sh'; }
 @test "bash scripts/release.sh minor → ask" { expect ask 'bash scripts/release.sh minor'; }
 @test "xargs scripts/release.sh → ask" { expect ask 'xargs scripts/release.sh'; }
@@ -305,6 +308,12 @@ OTHER_ASK_ALLOW=(
 @test "comment ending in a backslash, then git push → ask" { expect ask $'echo hi # note \\\ngit push'; }
 @test "escaped backslash then newline, then git push → ask" { expect ask $'echo \\\\\ngit push'; }
 @test "quoted heredoc body ending in a backslash, then git push → ask" { expect ask $'cat <<\'EOF\'\nx \\\nEOF\ngit push'; }
+
+# Mixed contexts (security review, third pass): the comment line ends, the next lines join.
+@test "comment line, then g\\<newline>it push → ask" { expect ask $'# note\ng\\\nit push'; }
+@test "comment ending in a backslash, then g\\<newline>it push → ask" { expect ask $'# note \\\ng\\\nit push'; }
+@test "comment ending in a backslash, then sdm.sh\\<newline> ship → ask" { expect ask $'# a\\\nsdm.sh\\\n ship'; }
+@test "single-quoted bash -c whose inner shell joins the lines → ask" { expect ask $'bash -c \'git \\\npush\''; }
 
 # --- control characters, edge inputs ---------------------------------------------------------
 

@@ -49,7 +49,7 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - `<form> publishes; confirm` [valid: 2026-12-22]
 - `autopilot allows only git push -u origin HEAD on a feature branch` [valid: 2026-12-22]
 - `autopilot: origin/HEAD unset; run git remote set-head origin -a` [valid: 2026-12-22]
-- `autopilot: <rule> blocks the allow`, `<rule>` ∈ `detached HEAD`, `default branch`, `branch name`, `remote.origin.mirror`, `remote.origin.push`, `push.followTags`, `submodules`, `push URL`, `-C path`, `sdm.sh path`, `git read failed` [valid: 2026-12-22]
+- `autopilot: <rule> blocks the allow`, `<rule>` ∈ `detached HEAD`, `default branch`, `branch name`, `remote.origin.mirror`, `remote.origin.push`, `push.followTags`, `submodules`, `push URL`, `-C path`, `sdm.sh path`, `git read failed`, plus `project repo`, `bare repository`, `repo config` (added M2, security review) [valid: 2026-12-22]
 - `CLAUDE_AUTOPILOT is set in <file>; Autopilot ignored` [valid: 2026-12-22]
 - `<file> unreadable; Autopilot ignored` [valid: 2026-12-22]
 - `jq unavailable or bad input; asking` [valid: 2026-12-22]
@@ -61,7 +61,7 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - `glab mr (create|close|delete|del)`, `glab release (create|delete)` (docs-confirmed); `glab mr merge`, `glab release upload`, `glab repo (create|delete|archive)` only as confirmed at Step 2.1; `glab api` non-GET/field/input/`--form`/`graphql`. [valid: 2026-12-22]
 - `uv publish`, `twine upload`, `npm publish`, `docker push` (E2). [valid: 2026-12-22]
 - Safe-data segment heads: `git commit`, `git tag`, `git log`, `echo`, `printf`, `grep`, `rg`, `cat`, `jq`, `aa-ma-sync`, `aa_ma_sync`. [valid: 2026-12-22]
-- Script-name viewer rule: `release.sh`, and `sdm.sh` followed by `ship|finish`, count anywhere unless every segment is a viewer: `cat`, `less`, `more`, `head`, `tail`, `wc`, `ls`, `stat`, `file`, `diff`, `grep`, `rg`, `sed`, `awk`, `shellcheck`, `shfmt`, `readlink`, `realpath`, `chmod`, `cp`, `mv`, `rm`, `ln`, `touch`, `echo`, `printf`, `git` with `add|rm|mv|diff|log|show|status|blame|grep|ls-files|restore|checkout|switch|stash|commit` (maintainer decision 2026-12-22). [valid: 2026-12-22]
+- Script-name viewer rule: `release.sh`, and `sdm.sh` followed by `ship|finish`, count anywhere unless every segment is a viewer: `cat`, `less`, `more`, `head`, `tail`, `wc`, `ls`, `stat`, `file`, `diff`, `grep`, `rg`, `sed`, `awk`, `shellcheck`, `shfmt`, `readlink`, `realpath`, `chmod`, `cp`, `mv`, `rm`, `ln`, `touch`, `echo`, `printf`, `aa-ma-sync`, `aa_ma_sync`, `git` with `add|rm|mv|diff|log|show|status|blame|grep|ls-files|restore|checkout|switch|stash|commit` (maintainer decisions 2026-12-22; `aa-ma-sync`/`aa_ma_sync` added during M2 Step 2.4 so a commit message naming release.sh or sdm.sh ship gets no decision). [valid: 2026-12-22]
 - Not caught (header list): gh/glab aliases and extensions; unnamed scripts; quote- or backslash-split names; in-place edit of the live sdm.sh; `--settings`/managed `env`; `gh pr create|review|ready`; `docker buildx build --push`, `docker image push`, `cargo|pnpm|poetry publish`; `GIT_CONFIG_*`/`GIT_DIR` injected into the Bash tool only; `include.path`/`includeIf`; V2 set-then-remove; V3 HEAD race; repo alias after `cd X &&`; a viewer-listed program made to run a script in a way the list did not foresee; bidi in `hooks.log`. [valid: 2026-12-22]
 
 ### Git rules (Autopilot allow, in D)
@@ -69,6 +69,7 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - Default branch from `refs/remotes/origin/HEAD`; unset → ask naming `git remote set-head origin -a` (A7). Branch allowlist `^[A-Za-z0-9._/-]+$`. [valid: 2026-12-22]
 - Rule 7 (plan's own, V-security, as `sdm.sh:162-168`): `git remote get-url --push --all origin` prints exactly one line equal to the one line of `git remote get-url --all origin` (catches `pushurl` and `url.<base>.pushInsteadOf`). Not the research file's own item 7 (bare forms). [valid: 2026-12-22]
 - Git subcommands the hook may run: `config`, `rev-parse`, `symbolic-ref`, `remote get-url` (none runs repo code). [valid: 2026-12-22]
+- Project-repo rules (security review 2026-12-22; maintainer chose "project repo + config check"), checked first in D: `CLAUDE_PROJECT_DIR` set, else ask (`project repo`); D not bare (`bare repository`); `rev-parse --path-format=absolute --git-common-dir` of D equals that of `CLAUDE_PROJECT_DIR` after `readlink -f` (linked worktrees match; else `project repo`); D's `--local` config (and `--worktree` when `extensions.worktreeConfig` is true) sets none of `core.sshCommand`, `core.gitProxy`, `credential.helper`, `credential.<url>.helper`, `remote.origin.receivepack`, `remote.origin.vcs` (else `repo config`). The project's own push hooks (`core.hooksPath`, pre-push) still run on an allow: header not-caught list. [valid: 2026-12-22]
 - Option words consuming the next word (without `=`): `-C`, `-c`, `--git-dir`, `--work-tree`, `--namespace`, `--exec-path`, `--config-env`, `--attr-source`, `--super-prefix`. Alias hops at most 3 (4th asks); `help.autocorrect` safe values `0`, `false`, `never`, `show`, `prompt`. [valid: 2026-12-22]
 - `sdm.sh:251` pushes `-q --no-follow-tags --recurse-submodules=no -u origin HEAD`; `--notes` per `sdm.sh:215`. [valid: 2026-12-22]
 
@@ -102,7 +103,9 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - Command cap: 16384 bytes; over it, no stripping, gated matcher on the raw command (ER5). [valid: 2026-12-22]
 - Settings file size limit: 1 MiB. [valid: 2026-12-22]
 - Registration timeout: 5 s. [valid: 2026-12-22]
-- Fast-path word set (whole word, command text only): `git`, `gh`, `glab`, `uv`, `twine`, `npm`, `docker`, `sdm.sh`, `release.sh`. [valid: 2026-12-22]
+- Fast-path word set (whole word, command text only): `git`, `gh`, `glab`, `uv`, `twine`, `npm`, `docker`, `sdm.sh`, `release.sh`; any backslash-newline sends the command to the slow path. [valid: 2026-12-22]
+- Line continuations (security review 2026-12-22): the scanner removes backslash-newline only outside comments, single quotes and quoted heredoc bodies, judges a comment's word start on that joined text, reads each removed literal also joined (inner shells join), and a command holding a continuation is read a second time fully joined; over the cap, a continuation that matches nothing asks. [valid: 2026-12-22]
+- Comments (maintainer decision 2026-12-22, deviating from plan.md's stripping rule): a comment stops quote and heredoc parsing but its text is kept in the stripped text, so a comment naming a publisher asks; a `#` starts a comment only at a word start judged on the joined text and not right after an escaped pair. [valid: 2026-12-22]
 - Timing bounds (20-run medians, `PUSH_GATE_TIMING=1`): fast path under 50 ms; 3 KiB commit heredoc and `uv run pytest -q` under 150 ms; a 16383-byte quoted-heredoc command under 1 s. [valid: 2026-12-22]
 - Scan cost probe (ER5): per-character bash scan 16 KiB 0.28 s, 64 KiB 6.43 s under `LC_ALL=C` (quadratic). [valid: 2026-12-22]
 - Header fields within the first 20 lines: `# Event: PreToolUse(Bash)`, `# Mode: Blocking (asks via JSON; never exits 2)`, `# Exit: 0 always; the decision is the JSON`, `# Fail-open:`. [valid: 2026-12-22]

@@ -21,8 +21,9 @@
 #   include.path/includeIf; CLAUDE_AUTOPILOT set in a settings file and then removed (V2);
 #   a branch switch between this check and git's push (V3); a repo-local alias used after
 #   `cd X &&` (read in the payload cwd, not X); a viewer-listed program made to run a script in a
-#   way the list did not foresee; hooks.log lines have control characters replaced and secrets
-#   masked, but bidi characters are not removed.
+#   way the list did not foresee; on an Autopilot allow, the project repo's own push hooks
+#   (core.hooksPath, pre-push) still run; hooks.log lines have control characters replaced and
+#   secrets masked, but bidi characters are not removed.
 
 # Error model (V1): predicates return 0 (yes), 1 (no) or 2 (could not tell) and every fallible step
 # ends `|| return 2` or `|| rc=$?`, so each call below sits in an `||` on purpose and the status is
@@ -141,7 +142,8 @@ strip_literals() {
                 i=$((k + 1))
                 ;;
             '#')
-                if (( i == 0 )) || [[ ${t:i-1:1} == [[:space:]\;\&\|\(\)] ]]; then
+                # A word start is judged on the joined text: after `a\<newline>`, `#` is mid-word.
+                if [[ -z $jn || ${jn: -1} == [[:space:]\;\&\|\(\)] ]]; then
                     rest=${t:i}
                     rest=${rest%%$'\n'*}
                     jn+=$rest
@@ -609,11 +611,25 @@ safe_data_only() {
 }
 
 # gated <command> <cwd> — rc 0 when the command publishes (PG_FORM names the form), 1 when not,
-# 2 when it could not tell. Under the cap the scanner reads the command as bash does, joining
+# 2 when it could not tell. gated_scan reads the command as bash does; a command holding a
+# backslash-newline is read a second time with every one removed, and either reading gated asks
+# (defence in depth for continuations next to operators the scanner looks ahead at).
+gated() {
+    local cmd="${1-}" cwd="${2-}" naive rc=0
+    gated_scan "$cmd" "$cwd" || rc=$?
+    (( rc == 1 )) || return "$rc"
+    [[ $cmd == *\\$'\n'* ]] || return 1
+    naive=${cmd//\\$'\n'/}
+    rc=0
+    gated_scan "$naive" "$cwd" || rc=$?
+    return "$rc"
+}
+
+# gated_scan <command> <cwd> — gated's check on one reading. Under the cap the scanner reads the command as bash does, joining
 # backslash-newline only outside comments, single quotes and quoted heredoc bodies (security
 # review 2026-12-22). Over the cap there is no scan: the matcher runs on the raw text and on the
 # text with every backslash-newline removed, and a continuation that matches neither asks.
-gated() {
+gated_scan() {
     local cmd="${1-}" cwd="${2-}" s hdr ns nj u stripped joined lit naive rc
     if (( ${#cmd} > PUSH_GATE_CAP )); then
         naive=${cmd//\\$'\n'/}
@@ -908,8 +924,31 @@ git_bool() {
 # 1-6, the branch allowlist, origin/HEAD and rule 7 (push URL == fetch URL) hold in D (PG_AP_BRANCH
 # is the branch); rc 1 with PG_AP_RULE naming the failed rule ("origin/HEAD" when it is unset).
 git_rules_ok() {
-    local d="$1" nft="$2" rsn="$3" b def v urls pushurls rc
+    local d="$1" nft="$2" rsn="$3" b def v urls pushurls rc dc pc
     PG_AP_RULE='git read failed'
+    # Only the session's project repo (security review 2026-12-22, maintainer decision): git runs
+    # commands from a repo's own config on push, so a repo cloned from elsewhere never auto-pushes.
+    if [[ -z ${CLAUDE_PROJECT_DIR:-} ]]; then PG_AP_RULE='project repo'; return 1; fi
+    v="$(git -C "$d" rev-parse --is-bare-repository)" || return 1
+    if [[ $v == true ]]; then PG_AP_RULE='bare repository'; return 1; fi
+    dc="$(git -C "$d" rev-parse --path-format=absolute --git-common-dir)" || return 1
+    dc="$(readlink -f -- "$dc")" || return 1
+    rc=0
+    # why: a project dir that is no repo is the refusal below, not an error to show
+    pc="$(git -C "$CLAUDE_PROJECT_DIR" rev-parse --path-format=absolute --git-common-dir 2> /dev/null)" || rc=$?
+    if (( rc == 0 )); then
+        pc="$(readlink -f -- "$pc")" || return 1
+    fi
+    if (( rc != 0 )) || [[ $dc != "$pc" ]]; then PG_AP_RULE='project repo'; return 1; fi
+    # --worktree refuses to run with linked worktrees unless extensions.worktreeConfig is on.
+    local -a scopes=(--local)
+    v="$(git_bool "$d" extensions.worktreeConfig)" || return 1
+    [[ $v != true ]] || scopes+=(--worktree)
+    for v in "${scopes[@]}"; do
+        rc=0
+        git -C "$d" config "$v" --get-regexp '^(core\.sshcommand|core\.gitproxy|credential\..*helper|remote\.origin\.(receivepack|vcs))$' > /dev/null || rc=$?
+        case $rc in 0) PG_AP_RULE='repo config'; return 1 ;; 1) ;; *) return 1 ;; esac
+    done
     rc=0
     b="$(git -C "$d" symbolic-ref --short -q HEAD)" || rc=$?
     case $rc in 0) ;; 1) PG_AP_RULE='detached HEAD'; return 1 ;; *) return 1 ;; esac

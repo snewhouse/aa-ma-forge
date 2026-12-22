@@ -25,7 +25,8 @@
 #   (core.hooksPath, pre-push) still run; hooks.log lines have control characters replaced and
 #   secrets masked, but bidi characters are not removed.
 #   Quoting crafted to mislead the scanner, e.g. a comment with a lone `"` before a quoted -C
-#   value naming a git built-in (stop rule, docs/lessons.md L-060; TODOS lists each case).
+#   value naming a git built-in (stop rule, docs/lessons.md L-060; TODOS lists each case);
+#   git subtree push, git lfs push and podman push (rare in ordinary work; M2 §6.8).
 
 # Error model (V1): predicates return 0 (yes), 1 (no) or 2 (could not tell) and every fallible step
 # ends `|| return 2` or `|| rc=$?`, so each call below sits in an `||` on purpose and the status is
@@ -33,7 +34,9 @@
 # the Autopilot predicates (autopilot_form, git_rules_ok) turn a failed read into 1 with
 # PG_AP_RULE naming it, so the result is an ask that says which rule blocked the allow.
 # shellcheck disable=SC2310  # why: set -e off inside these calls is the design; the status is the answer
-# The cap above which stripping is skipped (ER5: the per-character scan is quadratic, 16 KiB 0.28 s).
+# The cap above which stripping is skipped. The scan is quadratic: ER5's bare loop took 0.28 s at
+# 16 KiB, but the hook's worst case at the cap is ~1 s (16 KiB of quoted strings or # lines, M2
+# §6.6), and doubling the cap roughly quadruples it; it must stay well under the 5 s timeout.
 PUSH_GATE_CAP=16384
 
 # fast_path_skip <command> — rc 0 when the command text holds none of the fast-path words as a
@@ -284,16 +287,29 @@ pg_unterminated() {
 
 # split_segments <text> — prints the text with every command separator (`;` `&&` `||` `|` `|&`,
 # newline, a lone `&`) turned into a newline; an `&` inside a redirection (`>&`, `<&`, `&>`) is
-# kept. With `strict` as $2 it also splits at `(` `)` `{` `}` and backticks, and treats quote
-# characters and CR as spaces (for finding command names).
+# kept. With `strict` as $2 it also splits at `(` `)`, backticks, and `{` `}` that stand alone as
+# words (a brace group), and treats quote characters and CR as spaces (for finding command names).
 split_segments() {
-    local t="${1-}"
+    local t="${1-}" a b k
     t=${t//>&/>$'\x01'}
     t=${t//<&/<$'\x01'}
     t=${t//&>/$'\x01'>}
     t=${t//[;&|]/$'\n'}
     if [[ ${2-} == strict ]]; then
-        t=${t//[()\{\}\`]/$'\n'}
+        t=${t//[()\`]/$'\n'}
+        # A brace opens or closes a group only as a word of its own (`{ git push; }`); gh's
+        # `{owner}/{repo}` placeholders and brace expansion stay inside their word, so flags
+        # after such a path are still read (§6.8 HIGH). Two passes catch adjacent braces.
+        t=$'\n'$t$'\n'
+        for k in 1 2; do
+            for a in ' ' $'\t' $'\n'; do
+                for b in ' ' $'\t' $'\n'; do
+                    t=${t//"$a{$b"/"$a"$'\n'"$b"}
+                    t=${t//"$a}$b"/"$a"$'\n'"$b"}
+                done
+            done
+        done
+        t=${t:1:${#t}-2}
         t=${t//[\'\"$'\r']/ }
     fi
     t=${t//$'\x01'/&}
@@ -495,6 +511,8 @@ families_gated() {
                     if word_then release '^(create|edit|upload|delete|delete-asset)$' "${ws[@]:i+1}"; then PG_FORM="gh release $PG_VERB"; return 0; fi
                     if word_then issue '^develop$' "${ws[@]:i+1}"; then PG_FORM='gh issue develop'; return 0; fi
                     if word_then workflow '^run$' "${ws[@]:i+1}"; then PG_FORM='gh workflow run'; return 0; fi
+                    # A rerun of a release or tag workflow publishes, as workflow run does (§6.8).
+                    if word_then run '^rerun$' "${ws[@]:i+1}"; then PG_FORM='gh run rerun'; return 0; fi
                     if api_gated gh "${ws[@]:i+1}"; then PG_FORM='gh api'; return 0; fi
                     ;;
                 glab)
@@ -792,7 +810,7 @@ PG_INTERNAL='{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDeci
 PG_NOJQ='{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"push-gate: jq unavailable or bad input; asking"},"systemMessage":"push-gate: jq unavailable or bad input; asking"}'
 
 # load_helpers — source aa-ma-parse.sh (and the logger) from this file's directory or its lib/,
-# as aa-ma-commit-signature.sh does; without it the hook still decides and logs to stderr.
+# as the other PreToolUse hooks do; without it the hook still decides and logs to stderr.
 load_helpers() {
     local dir
     (( PG_HAVE_LIB )) && return 0
@@ -898,7 +916,8 @@ PG_MIB=1048576
 
 # settings_env_set <D> — rc 0 when a settings file sets env.CLAUDE_AUTOPILOT (PG_SET_WHY=set) or
 # cannot be read safely (PG_SET_WHY=unreadable: not a regular file after symlinks, over 1 MiB,
-# or not JSON); PG_SET_FILE names the first such file. rc 1 when none does, 2 on a failed read.
+# or not JSON); PG_SET_FILE names the first such file. rc 1 when none does; never 2: a failed read
+# counts as unreadable, which asks.
 settings_env_set() {
     local d="${1-}" user proj f size rc
     local -a files=()

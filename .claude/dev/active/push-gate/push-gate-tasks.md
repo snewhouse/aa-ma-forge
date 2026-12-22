@@ -81,6 +81,12 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Impact-Explained: docs/lessons.md — L-060 repeat (stop rule for background security-review findings), written when Ste asked for a stopping rule mid-milestone (2026-12-22); 19d9a61d, folded into L-060 in da3e46bf
 - Impact-Explained: claude-code/skills/doc-drift-detection/CHECK-DEFINITIONS.md — co-change partner of docs/spec/claude-code-foundations.md, which changed only for the hook count (10 → 11) and the push-gate row; the file holds no asset count and no hook list (grep, 2026-12-22), and no check definition changed
 - Impact-Explained: claude-code/skills/python-quality-gates/SKILL.md — co-change partner of docs/spec/claude-code-foundations.md and the count docs (README, SECURITY, CHANGELOG, plugin surface); it holds no asset count or hook list (grep, 2026-12-22), and this milestone changes no quality gate or Python standard
+- Impact-Explained: src/aa_ma/secret_patterns.tsv — §6.8 security WARNING accepted by Ste: pypi-token and npm-token mask rules so a token on a publish command never reaches hooks.log (fafc8b85)
+- Impact-Explained: src/aa_ma/analysis/secrets.py — the log's rule ids must be a subset of the report gate's PATTERNS (tests/test_logsetup.py), so the same two rules land here (fafc8b85)
+- Impact-Explained: claude-code/skills/understand-codebase/references/ANALYSIS-CONTRACT.md — contract §2 must name every regex rule (tests/analysis/test_contract_doc.py); touching it required a contents list (tests/test_prompt_size.py) (fafc8b85)
+- Impact-Explained: tests/test_prompt_size.py — ANALYSIS-CONTRACT.md left TOC_ALLOWLIST once it gained a contents list (test_toc_allowlist_entries_still_need_it) (fafc8b85)
+- Impact-Explained: tests/analysis/test_secrets.py — RED row for the two new report-gate rules (§6.8)
+- Impact-Explained: tests/hooks/aa-ma-log.bats — RED row for the two new log mask rules (§6.8)
 - Status: ACTIVE
 - Dependencies: Milestone 1
 - Gate: SOFT

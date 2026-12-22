@@ -79,6 +79,8 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Impact-Explained: docs/research/push-gate-gh-publishing-subcommands.md — committed in 05f5274a (planning research) on this branch before Milestone 1; the merge-base window spans the planning commits
 - Impact-Explained: reports/audit-2026-12-21.md — untracked audit report the maintainer said to keep uncommitted (2026-12-21); not part of this plan's change
 - Impact-Explained: docs/lessons.md — L-060 repeat (stop rule for background security-review findings), written when Ste asked for a stopping rule mid-milestone (2026-12-22); 19d9a61d, folded into L-060 in da3e46bf
+- Impact-Explained: claude-code/skills/doc-drift-detection/CHECK-DEFINITIONS.md — co-change partner of docs/spec/claude-code-foundations.md, which changed only for the hook count (10 → 11) and the push-gate row; the file holds no asset count and no hook list (grep, 2026-12-22), and no check definition changed
+- Impact-Explained: claude-code/skills/python-quality-gates/SKILL.md — co-change partner of docs/spec/claude-code-foundations.md and the count docs (README, SECURITY, CHANGELOG, plugin surface); it holds no asset count or hook list (grep, 2026-12-22), and this milestone changes no quality gate or Python standard
 - Status: ACTIVE
 - Dependencies: Milestone 1
 - Gate: SOFT

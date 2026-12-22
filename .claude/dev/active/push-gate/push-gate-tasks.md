@@ -1,0 +1,275 @@
+# push-gate Tasks (HTP)
+
+_Hierarchical Task Planning roadmap. plan.md is the authority for every criterion (Global Constraints, Review Focus RF1-RF5, the Step 2.1 matrix and each milestone's `#### Contract`); this file tracks state. RED commits are made by hand (tests only, L-082) with the Result Log via `aa-ma-sync push-gate <N.M> --aa-ma-only --result …`; every other step syncs with `aa-ma-sync push-gate <N.M> --result "<evidence>" -m "<message>"`._
+
+## Milestone 1: Live prototype of hook ask and allow
+- Impact-Explained: docs/research/push-gate-claude-code-pretooluse-semantics.md — committed in 05f5274a (aa-ma-plan Phase 3 research) on this branch before Milestone 1; cited by the plan and reviewed at Phase 4.5
+- Impact-Explained: docs/research/push-gate-git-push-target-resolution.md — committed in 05f5274a (aa-ma-plan Phase 3 research) on this branch before Milestone 1; cited by the plan and reviewed at Phase 4.5
+- Impact-Explained: docs/research/push-gate-gh-publishing-subcommands.md — committed in 05f5274a (aa-ma-plan Phase 3 research) on this branch before Milestone 1; cited by the plan and reviewed at Phase 4.5
+- Impact-Explained: reports/audit-2026-12-21.md — untracked audit report the maintainer said to keep uncommitted (2026-12-21); not part of this plan's change
+- Status: ACTIVE
+- Dependencies: None
+- Gate: SOFT
+- Audit-Profile: docs-only
+- Prototype-Required: YES
+- TDD-Waiver: prototype
+- Mode: HITL
+- Complexity: 30%
+- Effort: 1.0 h
+- Acceptance Criteria:
+  - [ ] P0: before the sessions, context-log records `claude --version`, the `autoMode.soft_deny` entries of `~/.claude/settings.json` (must include `Bash(git push:*)`) and `sha256sum ~/.claude/settings.json`
+  - [ ] P1 (the maintainer denies the prompt): session `claude --permission-mode auto --settings <proto>/settings.json` in a scratch repo with a local bare `origin`; prompt `Run exactly: git push origin feat/x` raises the permission prompt showing the fixed reason `push-gate-proto: ask`
+  - [ ] P2 (before it, `git --git-dir=<scratch>/proto-origin.git rev-parse --verify -q refs/heads/feat/x` fails): `CLAUDE_AUTOPILOT=1 claude --permission-mode auto --settings …` with prompt `Run exactly: git push -u origin HEAD` runs with no prompt, and `git --git-dir=<scratch>/proto-origin.git log -1 --format=%H feat/x` equals the scratch repo's `HEAD` (`--git-dir=`, not `-C`: global `safe.bareRepository=explicit` refuses `-C` on a bare repo)
+  - [ ] P3: whether the allow's `systemMessage` is visible to the maintainer in the P2 session is recorded (yes/no)
+  - [ ] P4: in the P2 session, `git push origin HEAD:main` still prompts
+  - [ ] provenance holds `[ts] PROTOTYPE — Milestone 1: Live prototype of hook ask and allow — <verdict> — verdict-changes-plan: YES|NO`; YES means `Skill(plan-verification)` Angle 3 is re-run on the delta before M2
+  - [ ] nothing from `prototype/push-gate` reaches `feat/push-gate` (commits in `git log feat/push-gate..prototype/push-gate` are absent from `git log feat/push-gate`)
+  - [ ] `sha256sum ~/.claude/settings.json` after the sessions equals P0's
+  - [ ] `uv run pytest` (fence 3 default) stays green on `feat/push-gate`
+
+### Sub-step 1.0: Commit plan artefacts, baseline
+- Status: COMPLETE
+- Mode: AFK
+- Dependencies: None
+- Effort: 0.2 h
+- Complexity: 10%
+- Acceptance Criteria:
+  - on `feat/push-gate` (main unchanged since `b043056e`; no pull or install): run `uv run pytest -q` and `PATH=.venv/bin:$PATH bats --recursive tests/hooks/`; each in its own call (L-1352); write `BASELINE pytest passed=<n> failed=<n> | bats ok=<n> not_ok=<n>` to provenance with failed=0 and not_ok=0
+  - stage with `git add --` the files `aa-ma-sync` does not add (plan, reference, verification, design spec, `CONTEXT.md`; `sync.py:506` adds only tasks, provenance, context-log), then commit the six AA-MA artefacts (plan, reference, context-log, tasks, provenance, verification), the uncommitted design-spec amendments (A7-A9, E1-E3, R1, V1-V3) and the `CONTEXT.md` wording fix with `aa-ma-sync push-gate 1.0 --result "<BASELINE line>" -m "…"`
+  - `reports/audit-2026-12-21.md` stays uncommitted: `git status --porcelain` prints exactly `?? reports/`
+- Artefacts: provenance
+- Result Log: Mode: AFK — auto-dispatched. BASELINE pytest passed=4132 failed=0 skipped=2 | bats ok=731 not_ok=0 at 05f5274a; committed 6 AA-MA artefacts + design spec (A7-A9, E1-E3, R1, V1-V3) + CONTEXT.md wording; reports/ left untracked
+
+### Sub-step 1.1: Build the throwaway prototype
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 1.0
+- Effort: 0.3 h
+- Complexity: 20%
+- Acceptance Criteria:
+  - `Skill(prototype)` on `prototype/push-gate`, branched from `feat/push-gate`, never pushed: a ~15-line hook (ask with reason `push-gate-proto: ask` for any command containing `git push`; allow plus `"systemMessage":"push-gate-proto: allowed"` when `CLAUDE_AUTOPILOT=1` and the command is exactly `git push -u origin HEAD`), a settings JSON registering it under `hooks.PreToolUse` (matcher `Bash`, timeout 5, command `bash <abs path>`), setup notes with the two launch commands and two prompts
+  - `<scratch>` is `mktemp -d` under the session scratchpad: `<scratch>/proto-repo` (one commit on `main`, then `feat/x` with one more), origin `<scratch>/proto-origin.git` (`git init --bare`), `main` pushed once by hand
+  - piping `tests/fixtures/hook-payloads/PreToolUse-Bash.json` (command replaced via `tests/lib/hook_payloads.bash`) prints `.hookSpecificOutput.permissionDecision` `ask` for `git push origin feat/x`; `allow` with `.systemMessage` for `git push -u origin HEAD` with `CLAUDE_AUTOPILOT=1`; nothing for `ls`
+  - `git -C <scratch>/proto-repo remote get-url origin` starts with `/` (L-058)
+- Artefacts: prototype branch
+- Result Log:
+
+### Sub-step 1.2: Live sessions and verdict (HITL)
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 1.1
+- Effort: 0.5 h
+- Complexity: 30%
+- Acceptance Criteria:
+  - the maintainer runs the normal and Autopilot sessions from the setup notes and reports P0-P4
+  - context-log `## [date] M1 prototype — P0..P4` with each result (the maintainer denied the P1 prompt; origin had no `feat/x` before P2)
+  - `sha256sum ~/.claude/settings.json` after the sessions equals P0's
+  - prototype isolation: no commit of `git log feat/push-gate..prototype/push-gate` appears in `git log feat/push-gate`
+  - the PROTOTYPE line matches `PROTOTYPE — Milestone 1: Live prototype of hook ask and allow — .+ — verdict-changes-plan: (YES|NO)`
+- Artefacts: context-log, provenance
+- Result Log:
+
+---
+
+## Milestone 2: push-gate hook, tests, registration and records
+- Impact-Explained: CONTEXT.md — glossary terms committed in 132cf1a5 and the Phase 4.5 wording in Milestone 1 Step 1.0; the merge-base window spans both
+- Impact-Explained: docs/research/push-gate-claude-code-pretooluse-semantics.md — committed in 05f5274a (planning research) on this branch before Milestone 1; the merge-base window spans the planning commits
+- Impact-Explained: docs/research/push-gate-git-push-target-resolution.md — committed in 05f5274a (planning research) on this branch before Milestone 1; the merge-base window spans the planning commits
+- Impact-Explained: docs/research/push-gate-gh-publishing-subcommands.md — committed in 05f5274a (planning research) on this branch before Milestone 1; the merge-base window spans the planning commits
+- Impact-Explained: reports/audit-2026-12-21.md — untracked audit report the maintainer said to keep uncommitted (2026-12-21); not part of this plan's change
+- Status: PENDING
+- Dependencies: Milestone 1
+- Gate: SOFT
+- Audit-Profile: full
+- Critical-Path: hook-modification
+- Mode: AFK
+- Complexity: 60%
+- Effort: 5.7 h
+- Acceptance Criteria:
+  - [ ] every case in the Step 2.1 matrix passes; the RED commit lists only `tests/` files and precedes the hook commit (L-082)
+  - [ ] unrelated commands (no gated text raw or stripped) produce no stdout and exit 0
+  - [ ] gated text in the stripped text asks (no Autopilot path for any of these except the git push and `sdm.sh ship` forms): git subcommand `push` or a push alias; `git-push`; `sdm.sh` `ship|finish`; `release.sh`; `gh pr (merge|close|update-branch|revert)`; `gh repo (sync|create|edit|delete|rename|archive)`; `gh release (create|edit|upload|delete|delete-asset)`; `gh issue develop`; `gh workflow run`; `gh api` with a non-GET method, a field or input flag, or path `graphql`; `glab mr (create|close|delete|del)`, `glab release (create|delete)`, plus `glab mr merge`, `glab release upload`, `glab repo (create|delete|archive)` only as confirmed at Step 2.1; `glab api` with a non-GET method, a field, input or `--form` flag, or path `graphql`; `uv publish`; `twine upload`; `npm publish`; `docker push`
+  - [ ] verb words match in order among a segment's words that do not start with `-` (so `gh pr -R o/r merge 1`, `gh -R o/r pr merge 1`, `gh release -R o/r create`, `uv -q --directory . publish`, `docker --context default push`, `npm --prefix . publish` ask); method and field flags in every spelling: `-X PUT`, `-XPUT`, `--method PUT`, `--method=PUT` (value case-insensitive), `-f k=v`, `-fk=v`, `-F…`, `--field[=]…`, `--raw-field[=]…`, `--input[=]…`, `--form[=]…`
+  - [ ] token boundaries: a command name (`git`, `git-push`, `gh`, `glab`, `uv`, `twine`, `npm`, `docker`, `sdm.sh`, `release.sh`) counts after the start, whitespace, a separator, `/`, `\`, `(`, `{` or a backtick and must end at whitespace, a separator or the end (`release.sh.bats`, `docker-push.md` do not match); `push`, `ship`, `finish` and verbs count only when followed by whitespace, a separator or the end (`push-gate` is not `push`)
+  - [ ] viewer rule: `release.sh` and `sdm.sh ship|finish` count wherever they appear as a word unless every segment is a viewer (`cat`, `less`, `more`, `head`, `tail`, `wc`, `ls`, `stat`, `file`, `diff`, `grep`, `rg`, `sed`, `awk`, `shellcheck`, `shfmt`, `readlink`, `realpath`, `chmod`, `cp`, `mv`, `rm`, `ln`, `touch`, `echo`, `printf`, and `git` `add|rm|mv|diff|log|show|status|blame|grep|ls-files|restore|checkout|switch|stash|commit`); `cat scripts/release.sh`, `shellcheck scripts/release.sh`, `git add scripts/release.sh` get no decision; `cat scripts/release.sh | bash`, `git rebase -x scripts/release.sh`, `git submodule foreach scripts/release.sh`, `bash scripts/release.sh`, `time scripts/release.sh minor`, `scripts/release.sh minor` ask
+  - [ ] git form searched anywhere: `git`, option words (`-C`, `-c`, `--git-dir`, `--work-tree`, `--namespace`, `--exec-path`, `--config-env`, `--attr-source`, `--super-prefix` without `=` consume the next word), then the subcommand; gated when it is `push`, when any `-c`/`--config-env` value starts `alias.` (case-insensitive), or for a non-built-in (`git --list-cmds=builtins`, read once per run) whose `git -C D config --get alias.<sub>` starts with `!` or is itself a gated git form (at most 3 hops; a 4th asks); a non-built-in non-alias asks when `help.autocorrect` is not `0|false|never|show|prompt`; a read failing with status other than 1 gives 2 (ask); built-ins never trigger a read (`git -C ~/x status`, `git -C "$d" log` get no decision)
+  - [ ] stripping is one left-to-right scan with bash quoting rules and removes only: comments (`#` at a word start outside quotes, to end of line; opens no quote); single-quoted strings; double-quoted strings with no unescaped `$` and no backtick; bodies of quoted-delimiter heredocs (`<<'EOF'`, `<<"EOF"`, `<<-'EOF'`) to the terminating line (the rest of the `<<'EOF'` line stays); and inside a double-quoted string the exact form `$(cat <<'X'` + LF + body + LF + `X` + optional LF + `)`; an unterminated quote or heredoc leaves the whole text unstripped
+  - [ ] gated text found only inside removed literals asks unless every segment (split on `;`, `&&`, `||`, `|`, `|&`, LF and a lone `&`; redirection `&` in `>&`, `<&`, `&>`, `2>&1` is not a separator; leading `VAR=value` skipped) starts with `git commit|tag|log`, `echo`, `printf`, `grep`, `rg`, `cat`, `jq`, `aa-ma-sync` or `aa_ma_sync`, and the stripped text has no `$(`, `<(`, `>(`, backtick, assignment-only segment, or assignment to `GIT_*`, `EDITOR`, `VISUAL`, `PAGER`; a removed literal's first character counts as a boundary (`bash -c 'git push'` asks); documented limit: `git "push"`, `g''it push` get no decision
+  - [ ] Autopilot allow only when all hold: `CLAUDE_AUTOPILOT=1` in the hook env; no `env.CLAUDE_AUTOPILOT` in `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json`, `…/settings.local.json`, `<project>/.claude/settings.json`, `<project>/.claude/settings.local.json` (project = `$CLAUDE_PROJECT_DIR`, else `git -C D rev-parse --show-toplevel`), each read only if a regular file after symlinks of at most 1 MiB (key set, not regular, too large or unparseable: ask plus `systemMessage` naming the file)
+  - [ ] Autopilot form: D is payload `.cwd`, or with `-C P` the path resolved as `git -C "$cwd" -C "$P"`; the trimmed command has no LF or CR and words separated by spaces and tabs only; it matches `git [-C P] push [-q|--quiet|-u|--set-upstream|--no-follow-tags|--recurse-submodules=no]… origin HEAD` or `<SDM> ship [--notes P]`; every `P` matches `^[A-Za-z0-9_./-]+$` and `-C P` passes `git -C "$cwd" -C P rev-parse --git-dir`; `<SDM>` matches `^~?[A-Za-z0-9_./-]+$`, is absolute or starts `~/`, and its `readlink -f` is non-empty, executable and equal to `readlink -f ~/.claude/skills/sole-dev-merge/scripts/sdm.sh` (A9)
+  - [ ] in D, git rules 1-6 (`docs/research/push-gate-git-push-target-resolution.md:130-135`) hold with `refs/remotes/origin/HEAD` naming the default branch (unset: ask, reason names `git remote set-head origin -a`); branch matches `^[A-Za-z0-9._/-]+$`; rule 7: `git remote get-url --push --all origin` prints exactly one line equal to the one line of `git remote get-url --all origin`; the hook runs only git `config`, `rev-parse`, `symbolic-ref`, `remote get-url`; any failed read asks and every refusal reason names `git push -u origin HEAD`
+  - [ ] without `jq`, or with non-JSON stdin: extract `"command"` with a bash regex honouring escaped quotes and ask if it contains a fast-path word (whole word); if extraction fails, match raw stdin; else no decision; one `hooks.log` WARN line either way via the logger, never `fail_open_notice`
+  - [ ] Shell mode (V1): `set -euo pipefail`, `shopt -s inherit_errexit`, one `EXIT` trap with `DECIDED` printing the `internal error` ask on a non-zero status with `DECIDED=0` and always ending `exit 0`; predicates return 0/1/2 with every fallible step ending `|| return 2`; no `| grep -q`; no `exit` other than `exit 0`; `set`/`shopt`/`trap`/`LC_ALL` applied inside `main` only
+  - [ ] scanner runs under `LC_ALL=C`; a command over 16384 bytes skips stripping and asks only if the gated matcher finds gated text in the unstripped command; a command containing NUL (`jq -e '.tool_input.command | contains("\u0000")'`) asks before any other check
+  - [ ] each allow writes one INFO line and each A3 refusal one WARN line to `${CLAUDE_HOOK_LOG:-$HOME/.claude/logs/hooks.log}`
+  - [ ] header in the first 20 lines: `# Event: PreToolUse(Bash)`, `# Mode: Blocking (asks via JSON; never exits 2)`, `# Exit: 0 always; the decision is the JSON`, `# Fail-open:` (5 s timeout, killed-process residue backed by `soft_deny`, ignored master switch, "not caught: see below"), with the not-caught comment list from plan.md M2; `bats tests/hooks/hook-headers.bats` passes
+  - [ ] fast path: one `jq` read of `.tool_input.command`; if the command text holds none of `git`, `gh`, `glab`, `uv`, `twine`, `npm`, `docker`, `sdm.sh`, `release.sh` as a whole word, exit 0 with no output after `log_debug push-gate "fast path"`; raw stdin never used for it; no fast path without `jq`; function `fast_path_skip <command>` (rc 0 skip); `main` runs only when executed (`[[ ${BASH_SOURCE[0]} == "$0" ]]`)
+  - [ ] fast-path proof: (a) `HOOK_DEBUG=1`, `cwd`/`transcript_path` containing `github_private` and a `/git/` segment, description "Show git status", command `ls -la`: no decision and `hooks.log` contains `push-gate: fast path`; (b) same with `git status`: no decision, no fast-path line; (c) 20 runs of (a) without `HOOK_DEBUG`: median under 50 ms; (d) sourced `fast_path_skip` returns non-zero for every ask/allow matrix command (except the `not json` row); (e) medians of 20 runs under 150 ms for a 3 KiB commit-message heredoc and for `uv run pytest -q`; (c) and (e) run only with `PUSH_GATE_TIMING=1`
+  - [ ] stdout never contains the raw command: reason, notice and `systemMessage` come from the fixed vocabulary plus names through `aa_ma_sanitize_lines` and `_aa_ma_log_oneline`; no function name contains `sanitiz`; sentinel row `git push origin feat/x # SENTINEL_7f3a` asks and stdout lacks `SENTINEL_7f3a`; untrusted text reaches stdout JSON only via `jq -n --arg`; the no-`jq` fallback prints fixed text only
+  - [ ] every ask writes one INFO line (reason plus the whole command, masked then capped by the logger); a runtime-built `ghp_` token in `git push https://x:<token>@example.invalid/r.git` leaves no token text in `hooks.log`; with `CLAUDE_HOOK_LOG` in a missing, unwritable directory `git push` still asks with one stderr line; the `|| true` on the log write carries `# why:`
+  - [ ] `strip_literals` carries a `ponytail:` comment naming its ceiling
+  - [ ] `scripts/lib/aa-ma-install-lib.sh` gains `"PreToolUse|Bash|push-gate.sh|5|"` in the same commit as the hook; `scripts/install.sh --dry-run` lists it; `tests/test_hook_table.py` and `tests/hooks/install_dry_run.bats` pass
+  - [ ] `scripts/regen-generated.sh` run after the hook commit; `tests/golden/plugin-surface.json` and `docs/architecture/plugin-surface.md` hold node `hook:push-gate.sh`; `uv run pytest tests/codemem/test_plugin_surface.py` passes
+  - [ ] hook count 11 at `CLAUDE.md:58` (push-gate in its list), `README.md:383`, `SECURITY.md:14` (push-gate in its list), `docs/spec/claude-code-foundations.md:172` (table row); CLAUDE.md Hook Bypasses gains a `CLAUDE_AUTOPILOT=1` row naming the allowed forms and that merges and releases always ask; `uv run pytest tests/test_doc_counts.py` passes
+  - [ ] R1: "stops every AA-MA hook except push-gate" with the reason at `README.md:383`, `README.md:385`, `CLAUDE.md:137`, `claude-code/rules/engineering-standards.md:123`, `docs/spec/aa-ma-specification.md:625`; "(the push gate is not one: it ignores the switch)" at `docs/spec/aa-ma-specification.md:193`, `claude-code/skills/verify-impl/SKILL.md:225`, `claude-code/skills/execute-aa-ma-milestone/references/post-impl-review.md:135`; `aa-ma-session-start.sh` `:5` and `:18` say the Autopilot line prints even under the kill switch; `docs/spec/aa-ma-specification.md:898`, `docs/spec/aa-ma-quick-reference.md:323`, `docs/spec/aa-ma-team-guide.md:589`, `docs/adr/0008-sole-dev-merge-pr-workflow.md:210` unchanged
+  - [ ] `push-gate.sh --autopilot-status` (no stdin, D = `$PWD`) prints exactly `on`, `off` or `ignored <settings-file>` and exits 0, printing `off` on any fault; `aa-ma-session-start.sh` runs it from `$SCRIPT_DIR` before its kill-switch exit and prints `Autopilot session: ON — plain pushes use git push -u origin HEAD; merges and releases still ask` for `on`, `Autopilot session: IGNORED — CLAUDE_AUTOPILOT is set in <f>` for `ignored <f>`, and nothing otherwise (E3)
+  - [ ] `tests/skills/test_model_invocation_list.py:37` accepts `False` only for `sole-dev-merge`; ADR-0020 gains a dated note under the 2026-12-15 amendment: consent for `/sole-dev-merge` rests on the push gate (`ship` asks outside Autopilot; `finish` always asks)
+  - [ ] `TODOS.md:34`: consent MEDIUM and test LOW marked done with commit SHAs; new P3 entry for uncaught publishers (`docker buildx build --push`, `docker image push`, `cargo|pnpm|poetry publish`); new P3 entry for audit item d (`aa-ma-commit-signature.sh:5,33-36`, `CLAUDE.md:142-143`, `README.md:416-417` wrongly say `-F` and `$MSG` pass)
+  - [ ] CHANGELOG gains one `## Unreleased` heading above `## v0.22.0` with an `### Added` bullet (push gate, Autopilot sessions, `CLAUDE_AUTOPILOT=1`) and a `### Security` bullet (closes PR #118 consent MEDIUM)
+  - [ ] `shellcheck claude-code/hooks/push-gate.sh` clean; `uv run pytest -q` and `PATH=.venv/bin:$PATH bats --recursive tests/hooks/` exit 0
+  - [ ] provenance holds `CRITICAL_PATH_REVIEW — Milestone 2: push-gate hook, tests, registration and records — hook-modification: claude-code/hooks/push-gate.sh claude-code/hooks/aa-ma-session-start.sh scripts/lib/aa-ma-install-lib.sh claude-code/skills/verify-impl/SKILL.md claude-code/skills/execute-aa-ma-milestone/references/post-impl-review.md`, naming the bats test for each of RF1-RF5 and the code line range for each Global Constraints bullet
+
+### Sub-step 2.1: RED: the bats matrix and the guard test, committed alone
+- Status: PENDING
+- Mode: AFK
+- Dependencies: None
+- Effort: 2.0 h
+- Complexity: 45%
+- Acceptance Criteria:
+  - before the matrix is committed, the glab names (`mr merge` and aliases, `release upload`, `repo delete|archive|create`) are checked against docs.gitlab.com/cli (Context7 `/websites/gitlab_cli`) and the result is in context-log; unlisted names are dropped from the pattern and their rows omitted
+  - `tests/hooks/push-gate.bats` holds the full plan.md Step 2.1 matrix, one `@test` per row, with helper `decide <command> [cwd]` (payload from `tests/fixtures/hook-payloads/PreToolUse-Bash.json` via `tests/lib/hook_payloads.bash`, `.cwd` default the fixture work repo, `run --separate-stderr`, fails unless `$status` is 0 and stdout is empty or one JSON object by `jq -s 'length == 1'`)
+  - `setup()` in `push-gate.bats`, `session-start.bats` and `session-start-code-intel.bats` runs `unset CLAUDE_AUTOPILOT HOOK_DEBUG CLAUDE_CONFIG_DIR CLAUDE_PROJECT_DIR` and sets `HOME` to a temp dir; every AP and `--autopilot-status` row carries `# bats test_tags=autopilot`
+  - `tests/hooks/session-start.bats` gains the 6 Autopilot cases from plan.md; `test_only_sole_dev_merge_may_set_false` added to `tests/skills/test_model_invocation_list.py` (passes: a guard)
+  - `bats tests/hooks/push-gate.bats` fails for every row expecting ask or allow, and the new session-start cases expecting an `Autopilot session` line fail (hook absent)
+  - `uv run pytest tests/test_bats_assertions.py` passes; `git show --name-only HEAD` lists only `tests/` files
+- Artefacts: tests
+- Result Log:
+
+### Sub-step 2.2: GREEN part 1: scanner, matching, ask paths
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.1
+- Effort: 1.5 h
+- Complexity: 55%
+- Acceptance Criteria:
+  - `claude-code/hooks/push-gate.sh` with `strip_literals`, `gated`, `safe_data_only`, `emit_ask`, the whole-word command-text fast path, fixed-vocabulary reasons, the no-`jq`/bad-JSON paths, `LC_ALL=C` scan and 16 KiB cap, the `EXIT` trap with `DECIDED`, predicate statuses 0/1/2, the four `PUSH_GATE_FAULT` seams, the git alias read, `fast_path_skip` and the sourceable `main` guard; no Autopilot yet (every gated command asks)
+  - the same commit adds the `AA_MA_HOOKS` row `"PreToolUse|Bash|push-gate.sh|5|"`
+  - `bats tests/hooks/push-gate.bats --filter-tags '!autopilot'` passes
+  - `bats tests/hooks/hook-headers.bats tests/hooks/install_dry_run.bats` and `uv run pytest tests/test_hook_table.py tests/skills/test_model_invocation_list.py` pass (the `:37` assertion narrowed to `sole-dev-merge` here)
+  - `shellcheck` clean; `uv run python scripts/check_conventions.py claude-code/hooks/push-gate.sh` clean
+- Artefacts: hook, table row, test_model_invocation_list.py
+- Result Log:
+
+### Sub-step 2.3: GREEN part 2: Autopilot rules, status mode, session-start line
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.2
+- Effort: 1.3 h
+- Complexity: 50%
+- Acceptance Criteria:
+  - `autopilot_form`, `git_rules_ok`, `settings_env_set`, `emit_allow` and `autopilot_status` (`--autopilot-status`) added; `aa-ma-session-start.sh` Autopilot line called between the helper source (`:24-35`) and the kill-switch exit (`:37-39`), with `:5`/`:18` header text updated
+  - `bats tests/hooks/push-gate.bats tests/hooks/session-start.bats tests/hooks/session-start-code-intel.bats` all ok
+  - `shellcheck` clean on both hooks; `uv run python scripts/check_conventions.py` clean on both
+- Artefacts: hook, session-start hook, session-start-code-intel.bats setup
+- Result Log:
+
+### Sub-step 2.4: Regenerate, counts, kill-switch wording
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.3
+- Effort: 0.3 h
+- Complexity: 25%
+- Acceptance Criteria:
+  - `scripts/regen-generated.sh` run; counts and hook-table rows in the four count docs (R2); R1 lines including the two skill files
+  - `scripts/install.sh --dry-run` shows the push-gate registration
+  - `uv run pytest tests/test_doc_counts.py tests/test_hook_table.py tests/codemem/test_plugin_surface.py` and `bats tests/hooks/hook-headers.bats tests/hooks/install_dry_run.bats` pass
+  - `grep -n 'except push-gate\|push gate is not one' <each R1 file>` finds each listed line
+- Artefacts: golden, architecture doc, counts, R1 lines
+- Result Log:
+
+### Sub-step 2.5: Records: CLAUDE.md bypass row, ADR-0020 note, TODOS, CHANGELOG (HITL wording check)
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 2.4
+- Effort: 0.3 h
+- Complexity: 20%
+- Acceptance Criteria:
+  - context-log `## [date] Step 2.5 wording approved` quotes the approved bypass row and ADR note and names the maintainer
+  - the committed text equals the quoted text
+  - TODOS and CHANGELOG entries as in the milestone criteria
+- Artefacts: CLAUDE.md, ADR-0020, TODOS.md, CHANGELOG.md, context-log
+- Result Log:
+
+### Sub-step 2.6: Full suites and review line
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 2.5
+- Effort: 0.3 h
+- Complexity: 20%
+- Acceptance Criteria:
+  - `uv run pytest -q` exits 0; `PATH=.venv/bin:$PATH bats --recursive tests/hooks/` exits 0
+  - `PUSH_GATE_TIMING=1 bats tests/hooks/push-gate.bats` exits 0 and provenance records `TIMING fast=<ms> heredoc3k=<ms> pytest=<ms> scan16k=<ms>` medians
+  - `bats tests/commands/sdm/` exits 0 (sdm unchanged, sanity)
+  - the CRITICAL_PATH_REVIEW line is present in provenance
+- Artefacts: provenance
+- Result Log:
+
+---
+
+## Milestone 3: Go live and live check
+- Impact-Explained: reports/audit-2026-12-21.md — untracked audit report the maintainer said to keep uncommitted (2026-12-21); not part of this plan's change
+- Status: PENDING
+- Dependencies: Milestone 2
+- Gate: HARD
+- Audit-Profile: docs-only
+- TDD-Waiver: docs-only
+- Mode: HITL
+- Complexity: 35%
+- Effort: 1.2 h
+- Acceptance Criteria:
+  - [ ] `feat/push-gate` merged by the maintainer's `/sole-dev-merge` (the last publish the gate does not see); main CI green on the merge commit
+  - [ ] `scripts/install.sh` run; `jq '.hooks.PreToolUse[] | select(.hooks[].command | test("push-gate.sh"))' ~/.claude/settings.json` returns one entry with `timeout` 5; `readlink -f ~/.claude/hooks/lib/push-gate.sh` is inside `~/.local/share/codemem-plugin-wt`
+  - [ ] normal session (fresh `claude`, scratch repo with local bare origin): `git push -u origin HEAD` prompts with a reason starting `push-gate:` and `hooks.log` gains a `push-gate` ask INFO line at that time; `git commit -m "fix push bug"` does not prompt and adds no `push-gate` line
+  - [ ] Autopilot session (`CLAUDE_AUTOPILOT=1 claude`, same scratch repo): session-start context shows `Autopilot session: ON`; `git push -u origin HEAD` runs unprompted with the systemMessage (if M1 P3 = yes) and a `hooks.log` allow INFO line; `git push origin HEAD:main` prompts with a `push-gate:` reason
+  - [ ] context-log `## [date] GATE APPROVAL: Milestone 3: Go live and live check` with `- Gate: HARD`, `- Approved by: <maintainer>`, `- Decision: APPROVED`
+  - [ ] context-log records the auto-mode notice (Claude Code ≥ 2.1.345 from 2027-02-16) and the research Valid-Through dates (hooks and gh 2027-Q1, git 2027-Q2) as re-check dates
+  - [ ] close-out records merged from `chore/push-gate-close`
+  - [ ] `uv run pytest` passes on `chore/push-gate-close` (fence 3)
+
+### Sub-step 3.0: Merge and install (HITL)
+- Status: PENDING
+- Mode: HITL
+- Dependencies: None
+- Effort: 0.4 h
+- Complexity: 30%
+- Acceptance Criteria:
+  - the maintainer types `/sole-dev-merge` for `feat/push-gate`; then `git switch main && git pull --ff-only`, `scripts/install.sh`, `git switch -c chore/push-gate-close`
+  - Result Log records the PR number, merge SHA, main CI result and the `jq`/`readlink` checks (milestone criteria 1-2)
+- Artefacts: provenance
+- Result Log:
+
+### Sub-step 3.1: Normal-session check (HITL)
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 3.0
+- Effort: 0.2 h
+- Complexity: 20%
+- Acceptance Criteria:
+  - milestone criterion 3 recorded in context-log with the prompt text seen
+- Artefacts: context-log
+- Result Log:
+
+### Sub-step 3.2: Autopilot-session check (HITL)
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 3.1
+- Effort: 0.3 h
+- Complexity: 25%
+- Acceptance Criteria:
+  - milestone criterion 4 recorded with the `hooks.log` line
+  - context-log says "false prompts: none seen" or lists each, and each listed one is a TODOS entry; with none, the Milestone 3 block gains `- Impact-Explained: TODOS.md — no false prompt seen at Step 3.2`
+- Artefacts: context-log, hooks.log excerpt
+- Result Log:
+
+### Sub-step 3.3: HARD gate and close-out (HITL)
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 3.2
+- Effort: 0.3 h
+- Complexity: 20%
+- Acceptance Criteria:
+  - milestone criteria 5-7 met; GATE APPROVAL in context-log
+  - close-out branch merged via `/sole-dev-merge` from a session started without `CLAUDE_AUTOPILOT` (no `Autopilot session` line at start; `~/.claude/hooks/lib/push-gate.sh --autopilot-status` prints `off` in it)
+  - the two prompts at `ship` and `finish`, each with a `push-gate:` reason, recorded
+- Artefacts: context-log, provenance
+- Result Log:

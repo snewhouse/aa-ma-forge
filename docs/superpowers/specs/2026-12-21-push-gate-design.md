@@ -46,7 +46,7 @@ consent MEDIUM).
 1. Accident seatbelt only; force pushes stay with the existing deny rules.
 2. Global (every repo). Gated: `git push`, `sdm.sh ship|finish`, `gh pr merge`, `gh api …/merge`, `release.sh`, `gh release create`.
 3. Switch: `CLAUDE_AUTOPILOT=1` read from the hook's own environment at launch; never from the command text. Documented limit: a settings `env` block sets it for every session.
-4. Autopilot allows only: `git push`, `git push [-q] [-u|--set-upstream] origin [HEAD|<current branch>]` (optionally `git -C <dir>`), and `sdm.sh ship`; current branch ≠ default branch (`origin/HEAD`, else `main`). All else asks.
+4. Autopilot allows only: `git push`, `git push [-q] [-u|--set-upstream] origin [HEAD|<current branch>]` (optionally `git -C <dir>`), and `sdm.sh ship`; current branch ≠ default branch (`origin/HEAD`, else `main`). All else asks. **Superseded in part by A1 (forms), A7 (origin/HEAD unset asks) and A9 (installed sdm.sh only).**
 5. The gate ignores `AA_MA_HOOKS_DISABLE` (it never hard-blocks, so it needs no emergency off).
 6. `/sole-dev-merge` stays model-invocable (ADR-0020 amendment of 2026-12-15 stands); the gate is its consent gate. ADR-0020 gets a note; `tests/skills/test_model_invocation_list.py:37` narrows `false` to `sole-dev-merge` only; `TODOS.md:34` consent MEDIUM closes.
 7. Matching (approach B): strip single-quoted strings, double-quoted strings with no `$` or backtick, and quoted-delimiter heredoc bodies; then any remaining `git … push`, `gh … merge`, `sdm.sh`, `release.sh`, `gh release` asks. Anything the strip rules do not cover stays in and can only cause an ask.
@@ -56,7 +56,7 @@ consent MEDIUM).
 11. Subagents follow the same rules.
 12. No ADR; the two surprising choices (ignores the master switch; fails into an ask) go in the hook header and `CLAUDE.md`.
 13. Ships on `feat/push-gate`, merged via `/sole-dev-merge`, then the live worktree and `install.sh`; a final hands-on milestone checks one normal and one Autopilot session. Release is Ste's separate call.
-14. Hook count 10 → 11 in the five count docs; a `CLAUDE_AUTOPILOT` row in `CLAUDE.md` Hook Bypasses.
+14. Hook count 10 → 11 in the five count docs; a `CLAUDE_AUTOPILOT` row in `CLAUDE.md` Hook Bypasses. **Superseded by A5 (four docs; `CLAUDE.md:58` only).**
 15. Prototype first: confirm live that a settings hook's `ask` prompts in auto mode and its `allow` skips the classifier (Claude Code 2.1.353).
 
 ## Amendments after Phase 3 research (Ste, 2026-12-21)
@@ -73,7 +73,7 @@ Research files: `docs/research/push-gate-claude-code-pretooluse-semantics.md`,
   `--recurse-submodules=no`; at most one `remote.origin.pushurl`). Every config read that fails asks.
   The ask reason names the allowed form.
 - **A2 (amends 8; Q16):** a crash, timeout, exit other than 0/2 or invalid JSON fails open (hooks research
-  §2). Registration `timeout` 5 s; an `ERR` trap prints the `ask` decision; no `onFailure: "block"` (a broken
+  §2). Registration `timeout` 5 s; a fault prints the `ask` decision (an `EXIT` trap since V1, below); no `onFailure: "block"` (a broken
   gate must not stop all Bash). The residual fail-open is a killed process; `soft_deny` backs it.
 - **A3 (amends 3; Q17):** a saved settings `env` edit reaches the running session (hooks research §5), so
   the hook ignores `CLAUDE_AUTOPILOT` when any readable user/project/local settings file's `env` block sets
@@ -83,19 +83,42 @@ Research files: `docs/research/push-gate-claude-code-pretooluse-semantics.md`,
   `gh repo (sync|create|edit|delete|rename|archive)`, `gh release (create|edit|upload|delete|delete-asset)`,
   `gh issue develop`, `gh workflow run`, and any `gh api` with `-X/--method` other than GET,
   `-f/-F/--field/--raw-field/--input`, or the `graphql` path. Not caught: gh aliases and extensions.
-- **A5 (corrects 14):** four docs carry tested hook counts (`CLAUDE.md:58,172`, `README.md:383`,
-  `SECURITY.md:14`, `docs/spec/claude-code-foundations.md:172`; `tests/test_doc_counts.py`); the hook tables
-  in `CLAUDE.md` and foundations gain a row; `scripts/regen-generated.sh` refreshes the plugin-surface golden
+- **A5 (corrects 14; corrected again at the CEO review, R2):** four docs carry tested hook counts
+  (`CLAUDE.md:58`, a hook-name list; `README.md:383`; `SECURITY.md:14`, a list;
+  `docs/spec/claude-code-foundations.md:172`, a heading over a table; `tests/test_doc_counts.py`);
+  `CLAUDE.md:172` carries no count; each list or table gains push-gate; `scripts/regen-generated.sh` refreshes the plugin-surface golden
   and `docs/architecture/plugin-surface.md`.
 - **A6 (amends 6):** `sdm.sh:251` already pushes `--no-follow-tags --recurse-submodules=no -u origin HEAD`
   and refuses a split fetch/push URL (`f8dfefaf`), so `sdm.sh ship` meets A1's rules by construction; the
   gate still runs rules 1-6 on it.
+- **A7 (amends 4; CEO review D5):** when `refs/remotes/origin/HEAD` is unset the default branch is
+  unknown, so Autopilot asks (the reason names `git remote set-head origin -a`); "else `main`" is dropped.
+- **A8 (amends A4's method; CEO review D6):** one matching rule for git, gh and glab: gated text in the
+  literal-stripped command asks; gated text found only inside stripped literals asks unless every command
+  segment starts with a safe-data command (`git commit|tag|log`, `echo`, `printf`, `grep`, `rg`, `cat`, `jq`,
+  `aa-ma-sync` or its shell-function form `aa_ma_sync`). A4's outcome stands: `gh api graphql` sits outside the quotes, so it always asks.
+- **CEO review additions (E1-E3, D2-D4):** `glab` publishing commands and `uv publish`, `twine upload`,
+  `npm publish`, `docker push` always ask; `push-gate.sh --autopilot-status` feeds a session-start line
+  showing when Autopilot is on. README and CLAUDE.md kill-switch wording names push-gate as the exception (R1).
+- **A9 (narrows 4; CEO review D7):** Autopilot runs `sdm.sh ship` only when the given path resolves (`readlink -f`) to the installed copy `~/.claude/skills/sole-dev-merge/scripts/sdm.sh`; a repo-relative or any other `sdm.sh` asks (L-038).
+- **V1-V3 (plan verification, Phase 4.5, 2026-12-22; approved by the maintainer):**
+  - V1 (crash path): an `EXIT` trap with a `DECIDED` flag, `inherit_errexit`, and predicates returning
+    0/1/2 (2 = could not tell, which asks) replace the `ERR` trap of the Eng review (ER4), which probes showed
+    misses `set -u` exits and faults inside functions used as conditions. The hook still exits 0 always.
+  - V2 (stated limit, decision 1): a `CLAUDE_AUTOPILOT` added to a settings file and then removed stays set
+    for the running session, so A3 cannot see it; deliberate, so outside the threat model.
+  - V3 (stated limit, decision 1): between the gate's check and git's push a concurrent branch switch could
+    change what `HEAD` names; the hook does not rewrite the command.
+  - Hardening carried without a question: allow forms are single-line (spaces and tabs only); push URL must
+    equal fetch URL (rule 7, as `sdm.sh` checks); settings files read only when regular and at most 1 MiB,
+    from `CLAUDE_CONFIG_DIR` and `CLAUDE_PROJECT_DIR` when set; git aliases and every git global option are
+    recognised; `release.sh`/`sdm.sh` count except as arguments of named viewers (fail closed).
 - **Constraint added:** never add a `permissions.ask` rule matching `git push`; it would override the
   autopilot `allow` (hooks research §4).
 
 ## Constraints
 
-- Bash + `jq` only; executables from PATH, never from the repo being worked in (L-038).
+- Bash + `jq` plus the existing hook helper libraries (no new runtime dependency); executables from PATH, never from the repo being worked in (L-038).
 - Registered through the `AA_MA_HOOKS` table (`scripts/lib/aa-ma-install-lib.sh`); header carries `Event / Mode / Exit / Fail-open` (`tests/hooks/hook-headers.bats`).
 - Bats checks must be able to fail (L-045, L-068): no bare `! cmd`, no `a && b` assertions.
 - Hook output: `hookSpecificOutput.permissionDecision` ∈ {`ask`, `allow`}; no decision (exit 0, no output) for unrelated commands.

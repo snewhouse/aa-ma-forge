@@ -1,0 +1,103 @@
+# push-gate Context Log
+
+_This log captures architectural decisions, trade-offs, and unresolved issues._
+
+## 2026-12-21 Initial Context
+
+**Feature Request (Phase 1):**
+The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode that lets Claude push its own feature branches unattended; planned via `/aa-ma-plan` with grilling (with-docs mode) and Phase 3 research. Today only the auto-mode classifier hint `soft_deny: Bash(git push:*)` stands between Claude and publishing, and it never sees the pushes and merge inside `sdm.sh` (`:251`, `:333`, `:346`) or `release.sh` (`:96`) (audit `reports/audit-2026-12-21.md` item a; `TODOS.md:34`, PR #118 consent MEDIUM). Plan objective: a settings-level PreToolUse(Bash) hook that makes every publishing command (push, merge, release) ask, deterministically, except a plain feature-branch push in an Autopilot session.
+
+**Approach (Phase 2 brainstorming; spec "Approaches considered"):**
+- **Decision AD-001: approach B** (strip text bash can only treat as literal, then a broad ask match; strict Autopilot allow).
+  - **Rationale:** about 80 lines of bash; one test per strip rule (L-079); every unclear case still asks; commit messages that mention push do not prompt.
+  - **Alternatives Considered:** A (broad text match, strict full-match allow: prompts on every commit message mentioning push, breaks Autopilot); C (Python `shlex` tokeniser: still not bash, startup cost on every Bash call, the only non-bash hook); git pre-push hook (cannot prompt, misses `gh pr merge`); permission `ask` rules (prompt even after a hook `allow`); skill-level hook (its `allow` is ignored in auto mode).
+  - **Trade-offs:** text matching, not a parser; quote-split command names (`git "push"`) are a stated limit.
+
+**Key Decisions (grill Q1-Q19, 2026-12-21, the maintainer's answers; binding as spec decisions 1-15, with Q16-Q19 recorded as amendments A1-A4):**
+- **Decision 1:** accident seatbelt only; force pushes stay with the existing deny rules. Threat model is accidents, not a model deliberately working around the gate.
+- **Decision 2:** global (every repo). Gated: `git push`, `sdm.sh ship|finish`, `gh pr merge`, `gh api …/merge`, `release.sh`, `gh release create` (widened by A4, A8, E1, E2).
+- **Decision 3:** switch is `CLAUDE_AUTOPILOT=1` read from the hook's own environment at launch, never from command text (amended by A3).
+- **Decision 4:** Autopilot allows only a plain push to origin on a non-default branch and `sdm.sh ship` (superseded in part by A1 forms, A7 origin/HEAD unset asks, A9 installed sdm.sh only).
+- **Decision 5:** the gate ignores `AA_MA_HOOKS_DISABLE` (it never hard-blocks, so needs no emergency off).
+- **Decision 6 (Q6 a):** `/sole-dev-merge` stays model-invocable; the gate is its consent gate. ADR-0020 note; `tests/skills/test_model_invocation_list.py:37` narrowed to `sole-dev-merge`; `TODOS.md:34` consent MEDIUM closes.
+- **Decision 7:** approach B matching rules (single quotes, double quotes without `$` or backtick, quoted-delimiter heredoc bodies stripped; anything else stays in and can only ask).
+- **Decision 8:** no `jq` or bad JSON: ask if the input looks like a publish, else exit 0; one `hooks.log` line (refined by A2 and Eng ER6).
+- **Decision 9:** each Autopilot allow emits a one-line `systemMessage` and a `hooks.log` line.
+- **Decision 10:** keep `soft_deny: Bash(git push:*)` as a backstop.
+- **Decision 11:** subagents follow the same rules (settings-level hook, shared process environment).
+- **Decision 12:** no ADR; the two surprising choices (ignores the master switch; fails into an ask) go in the hook header and `CLAUDE.md`.
+- **Decision 13:** ships on `feat/push-gate`, merged via `/sole-dev-merge`, then live worktree and `install.sh`; a final hands-on milestone checks one normal and one Autopilot session. Release is the maintainer's separate call.
+- **Decision 14:** hook count 10 → 11 and a `CLAUDE_AUTOPILOT` row in CLAUDE.md Hook Bypasses (superseded by A5: four count docs, `CLAUDE.md:58` only).
+- **Decision 15:** prototype first: confirm live that a settings hook's `ask` prompts in auto mode and its `allow` skips the classifier (M1, `Prototype-Required: YES`).
+
+**Amendments after Phase 3 research and the CEO review (spec A1-A9):**
+- **A1 (Q18):** bare `git push`, `git push origin`, `git push origin <branch>` can publish `main`; Autopilot allows only `git [-C <dir>] push [-q] [-u|--set-upstream] [--no-follow-tags] [--recurse-submodules=no] origin HEAD` and `sdm.sh ship`, under git rules 1-6; every failed read asks; the reason names the allowed form.
+- **A2 (Q16):** crash, timeout, bad exit or invalid JSON fails open; registration timeout 5 s; a fault prints the ask (an `EXIT` trap since V1); no `onFailure: "block"`; residual fail-open is a killed process, backed by `soft_deny`.
+- **A3 (Q17):** a saved settings `env` edit reaches the running session, so the hook ignores `CLAUDE_AUTOPILOT` when a readable user/project/local settings file sets it, with one `systemMessage`. Not checked: `--settings` files, managed settings.
+- **A4 (Q19):** gh publishing subcommands and `gh api` writes ask; gh aliases and extensions not caught (method superseded by A8, outcome kept).
+- **A5:** four count docs (`CLAUDE.md:58`, `README.md:383`, `SECURITY.md:14`, `docs/spec/claude-code-foundations.md:172`); `scripts/regen-generated.sh` refreshes the plugin-surface golden and doc.
+- **A6:** `sdm.sh:251` already pushes the safe form and refuses a split fetch/push URL; the gate still runs the rules on it.
+- **A7 (CEO D5):** `refs/remotes/origin/HEAD` unset → Autopilot asks, naming `git remote set-head origin -a`; "else main" dropped.
+- **A8 (CEO D6):** one matching rule for git, gh and glab on the literal-stripped text, with the safe-data segment exception.
+- **A9 (CEO D7):** Autopilot runs `sdm.sh ship` only when the path resolves (`readlink -f`) to the installed copy `~/.claude/skills/sole-dev-merge/scripts/sdm.sh` (L-038).
+- Constraint: never add a `permissions.ask` rule matching `git push` (hooks research §4).
+
+**CEO review (Phase 4.2, 2026-12-21, mode SELECTIVE EXPANSION):**
+- **CEO D1:** review mode SELECTIVE EXPANSION.
+- **CEO D2 (E1):** gate `glab` publishing commands (the maintainer chose "Add to this plan"; recommendation was Defer).
+- **CEO D3 (E2):** `uv publish`, `twine upload`, `npm publish`, `docker push` always ask; other publishers deferred to a TODOS entry.
+- **CEO D4 (E3):** session start shows when Autopilot is on, via `push-gate.sh --autopilot-status`, printed before the kill-switch exit.
+- **CEO D5 (K1 → A7), D6 (K2 → A8), D7 (K3 → A9):** as above.
+- **CEO D8:** review documents approved (approval readiness PASS).
+- **CEO D9 (P1):** a superset fast path on command names with a latency check (median under 50 ms over 20 runs); amended by Eng ER3.
+- **CEO D10 (O1):** an INFO line per ask; a log-write failure never changes the decision.
+- Agent repairs approved: R1 (kill-switch wording names push-gate as the exception), R2 (only `CLAUDE.md:58` carries the count), S1-S4 clarifications (no new behaviour).
+
+**Eng review (Phase 4.2, 2026-12-22; Eng D-numbers are separate from CEO D-numbers):**
+- **Eng D1:** structure A, "Original arrangement" (scope as approved at the CEO review).
+- **ER2 / Eng D2 then Eng D3:** D2 first approved a `tr`-based control-character strip; reopened on evidence (`aa-ma-log.sh:76-90` already sanitises and masks; the Bash prompt already shows the command); D3 approved "Fixed vocabulary + reuse": stdout never carries the raw command, reasons use a fixed vocabulary plus names through `aa_ma_sanitize_lines` and `_aa_ma_log_oneline`, no new sanitiser, ESC bats row kept.
+- **ER3 (the maintainer's instruction, 2026-12-22):** "Ask that the shortcut look only at the command text, matching whole words." The fast path reads `.tool_input.command` only (raw stdin carries `cwd`/`transcript_path` containing `github_private`, so the D9 version never fired); proof rows (a)-(c); supersedes D9's raw-stdin check.
+- **ER4 / Eng D4:** fd 3 output plus a `BASHPID`-guarded `ERR` trap so faults inside `$(…)` fail closed. **Superseded by V1 at Phase 4.5.**
+- **ER5 / Eng D5:** scanner under `LC_ALL=C` with a 16 KiB cap (over it: raw match); awk rewrite declined.
+- **ER6 / Eng D6:** without `jq`, extract the JSON `"command"` string by bash regex; raw stdin only if extraction fails.
+- **ER7 / Eng D7:** slow-path latency bounds: 20-run medians under 150 ms for a 3 KiB commit heredoc and `uv run pytest -q`.
+- Carried without a question: suites unset `CLAUDE_AUTOPILOT`/`HOOK_DEBUG` and isolate `HOME`; every stdout parses as one JSON object; no pre-cut of the command before masking; `g\it push` and an in-place-edited live sdm.sh are stated limits; fast-path superset proof row (d).
+
+**Research Findings (Phase 3):**
+- [docs/research/push-gate-claude-code-pretooluse-semantics.md](../../../../docs/research/push-gate-claude-code-pretooluse-semantics.md): settings-level `ask` reaches the prompt in auto mode and `allow` can skip the classifier; `soft_deny` is classifier-only; failures other than exit 2 fail open; `onFailure: "block"` exists from 2.1.295; settings `env` edits reach the running session and removal does not unset (V2); subagents share the hook environment. Valid-Through 2027-Q1.
+- [docs/research/push-gate-git-push-target-resolution.md](../../../../docs/research/push-gate-git-push-target-resolution.md): bare and named-branch push forms can publish `main` under some config; `git push origin HEAD` was never remapped; no read-only network-free oracle, so a fixed config rule set (rules 1-6, `:130-135`) with fail-closed reads. Valid-Through 2027-Q2.
+- [docs/research/push-gate-gh-publishing-subcommands.md](../../../../docs/research/push-gate-gh-publishing-subcommands.md): gh 2.46.0 publishing subcommands and how `gh api` picks its method; upstream 2.108.0 adds `pr update-branch` and `pr revert`. Valid-Through 2027-Q1.
+
+**Skills assessment (Theme 3):** planning used grill-with-docs, grilling, brainstorming, aa-ma-research, writing-plans, plan-ceo-review, plan-eng-review and plan-verification; execution will use prototype (M1), test-driven-development (M2 RED/GREEN), bash-defensive-patterns (the hook), impact-analysis (M2 gate) and verify-impl (Phase 6.8, Audit-Profile full).
+
+## 2026-12-22 Phase 4.5 verification
+
+**Maintainer decisions (AskUserQuestion, 2026-12-22):**
+- **V1 (crash path), chosen "EXIT trap + return-2 rule (Recommended)":** probes showed the `ERR` trap misses an unbound-variable exit under `set -u` (rc 1, fails open) and ignores a fault inside a function used as an `if`/`&&` condition (probe printed `DECISION: allow`). The hook now runs `set -euo pipefail` with `shopt -s inherit_errexit`, one `EXIT` trap with a `DECIDED` flag that prints the `internal error` ask and always ends `exit 0`, and predicates returning 0/1/2 where every fallible step ends `|| return 2`. **Supersedes ER4/Eng D4.**
+- **V2 (A3 hole), chosen "Accept as a stated limit (Recommended)":** a `CLAUDE_AUTOPILOT` added to a settings file and then removed stays set for the running session, so A3 cannot see it; deliberate, outside decision 1's threat model; listed in the header.
+- **V3 (branch race), chosen "Document as a limit (Recommended)":** between the gate's check and git's push a concurrent branch switch could change what `HEAD` names; the hook does not rewrite the command.
+
+**Revision 1:** FAIL, 12 CRITICAL: mermaid render, exit header vs `exit 1`, `fail_open_notice` stdout, crash path (V1), git global options, set-then-remove, rollback order, dependencies, git research Valid-Through, multi-line allow, artefacts at Step 1.0, dirty tree at Step 1.0. 11 resolved; 1 partial (git options, `--attr-source`), fixed in Revision 2.
+
+**Revision 2 (loop 2 of 2):** FAIL at review, 6 new CRITICAL, all fixed and confirmed present by the orchestrator (grep of each fix, `aa-ma-lint-views` render PASS), not independently re-reviewed (loop cap):
+- C1: M1 P2 check uses `git --git-dir=` (global `safe.bareRepository=explicit` refuses `-C` on a bare repo).
+- C2: `--attr-source` consumes the next word (`git --attr-source HEAD push` published).
+- C3: no pipeline ends in `grep -q` (SIGPIPE 141 under `pipefail` reads a match as no match); grep row and 100 KiB row.
+- C4: comments are removed first (an apostrophe in each of two `#` comments hid a push).
+- C5: safe-data refuses `$(`, `<(`, `>(`, backtick, assignment-only segments and `GIT_*`/`EDITOR`/`VISUAL`/`PAGER` assignments.
+- C6: verb words matched in order among non-option words (`gh pr -R o/r merge`, `uv -q --directory . publish`, `docker --context x push`, `npm --prefix . publish`).
+- Accepted false prompts: unquoted `uv run pytest -k publish`; `gh pr create --body "…git push…"`.
+
+**Maintainer decision:** with both automated verification rounds used, the maintainer chose "Proceed to Phase 5 (Recommended)" over a third independent review. Next independent checks: the M2 bats matrix itself and the Phase 6.8 post-impl security audit.
+
+**Remaining Questions / Unresolved Issues:**
+- M1 P2: does a settings hook's `allow` skip the auto-mode classifier live? Docs say "can skip"; unverified until M1. If not, verdict-changes-plan YES and the options go back to the maintainer.
+- M1 P3: is the allow's `systemMessage` visible to the maintainer? Docs are silent; M3 Step 3.2 depends on the answer.
+- glab names `mr merge` (and aliases), `release upload`, `repo create|delete|archive`: to confirm against docs.gitlab.com/cli at Step 2.1; unlisted names are dropped and go to the header's not-caught list.
+- `CLAUDE_ENV_FILE` cannot turn Autopilot on for hooks: docs read, not probed (plan assumption 8).
+
+## 2026-12-22 Script-name rule kept fail-closed (maintainer decision)
+- Side-agent note relayed by the maintainer: during the Phase 4.5 fixes the orchestrator changed the approved "count `release.sh`/`sdm.sh` only where they run" rule (spec-review S3, Q8 precision) to "count them everywhere except as arguments of read-only viewers", because the runner list failed open (`time`, `sudo`, `nice`, `stdbuf`, `if/then`, `cat x | bash`, `git rebase -x`).
+- Implication explained: fail closed for unforeseen runners; cost is a prompt (a stall in an Autopilot session) for path mentions with non-viewer tools such as `cp`, `mv`, `python3 tool.py <path>`.
+- Decision (maintainer, "go with your recommendation"): keep the fail-closed rule and add `cp`, `mv`, `rm`, `ln`, `touch` to the viewer list (they cannot run the file); interpreters still ask. Rows added: `cp`/`mv` → none, `python3 tool.py scripts/release.sh` → ask.
+

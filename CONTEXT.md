@@ -170,7 +170,7 @@ The check that stands between Claude and anything that publishes work: a push, a
 _Avoid_: "push guard" (say gate), "push hook" (names the mechanism, not the role).
 
 **Autopilot session**:
-A session the user chose, when starting it, to let Claude publish its own feature-branch work without asking. Merges, releases, tag pushes and anything aimed at the default branch still ask. Claude cannot start or end one from inside the session.
+A session the user chose, when starting it, to let Claude publish its own feature-branch work without asking. Merges, releases, tag pushes and anything aimed at the default branch still ask. Claude cannot start or end one by accident from inside the session (a deliberate workaround is outside what the **Push gate** guards against).
 _Avoid_: "auto mode" (that is Claude Code's permission mode, which decides prompts by classifier; an Autopilot session can run in any mode), "yolo", "unattended".
 
 ## Relationships

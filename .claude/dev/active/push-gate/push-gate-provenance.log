@@ -1,0 +1,9 @@
+# push-gate Provenance Log
+
+[2026-12-22T09:31:00Z] Task initialized via /aa-ma-plan
+[2026-12-22T09:31:00Z] Commit: 05f5274a — Phase: Planning (branch feat/push-gate)
+[2026-12-22T09:31:00Z] ENG_STANDARDS_DECLARED: themes=[1,2,3,4,5,6] prototype=M1
+[2026-12-22T09:31:00Z] PLAN_VERIFIED: revisions=2 result=FAIL-at-review criticals_open=0 (orchestrator-confirmed fixes)
+[2026-12-22T09:31:00Z] AA-MA artifacts created
+[2026-12-22T10:07:17Z] BASELINE pytest passed=4132 failed=0 skipped=2 | bats ok=731 not_ok=0 — HEAD 05f5274a, feat/push-gate; cmds: uv run pytest -q; PATH=.venv/bin:$PATH bats --recursive tests/hooks/
+[2026-12-22T10:07:25+00:00] STEP COMPLETE — 1.0 — Mode: AFK — auto-dispatched. BASELINE pytest passed=4132 failed=0 skipped=2 | bats ok=731 not_ok=0 at 05f5274a; committed 6 AA-MA artefacts + design spec (A7-A9, E1-E3, R1, V1-V3) + CONTEXT.md wording; reports/ left untracked

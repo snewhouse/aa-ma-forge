@@ -1172,8 +1172,9 @@ status_main() {
 # this plainly, so a non-zero return reaches the EXIT trap.
 hook_main() {
     local in out cwd flag n rc=0
-    # $(<…) is a bash built-in read: no cat process on every Bash call (fast path 12 → 9 ms).
-    in="$(</dev/stdin)" || rc=$?
+    # cat, not a built-in redirect from the stdin device: Claude Code may hand hooks a socket, and
+    # opening that device on a socket fails with ENXIO (tests/hooks/ruff-format.bats guards it).
+    in="$(cat)" || rc=$?
     (( rc == 0 )) || return 2
     if ! command -v jq > /dev/null; then
         nojq_path "$in" || return 2

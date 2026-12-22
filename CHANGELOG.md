@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+- **Push gate and Autopilot sessions.** A new PreToolUse(Bash) hook, `claude-code/hooks/push-gate.sh`, asks before any command that publishes: `git push` (and push aliases), `sdm.sh ship|finish`, `release.sh`, the gh and glab subcommands that change a remote, `uv publish`, `twine upload`, `npm publish` and `docker push`. Start a session with `CLAUDE_AUTOPILOT=1` in its environment and, in the session's project repo only, the gate allows `git push -u origin HEAD` on a feature branch and the installed `sdm.sh ship` without a prompt; merges, releases and every other publishing command still ask. The gate ignores `AA_MA_HOOKS_DISABLE`, and session start prints an `Autopilot session:` line when Autopilot is on. Hooks 10 → 11.
+
+### Security
+- **`/sole-dev-merge` consent rests on the push gate (closes the PR #118 consent MEDIUM).** The skill stays model-invocable, but `sdm.sh ship` now asks outside an Autopilot session and `sdm.sh finish` always asks; `tests/skills/test_model_invocation_list.py` accepts `disable-model-invocation: false` only for `sole-dev-merge`.
+
 ## v0.22.0 (2026-12-18)
 
 ### Security

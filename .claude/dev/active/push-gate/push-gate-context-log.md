@@ -156,3 +156,17 @@ The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode
 - Maintainer (side-agent note relayed, "yes please add aa-ma-sync to the viewer list"): `aa-ma-sync` and `aa_ma_sync` join the script-name viewer list, so a commit message naming release.sh or sdm.sh ship gets no decision; two rows added.
 - Security review, fifth pass (HIGH, twice reported): a `#` after an escaped blank or operator (`echo a\ #; git push`, `echo \;#; git push`) is mid-word; fixed (the scanner records where the joined text ends in an escaped pair), RED first.
 - Maintainer decision (AskUserQuestion, "Keep comment text (Recommended)"), deviating from the plan's stripping rule ("removes … comments"): comments still stop quote and heredoc parsing, but their text stays in the matched text, so a misjudged comment start can only add a prompt; closes the comment-misread class (3 of 5 review findings). Cost accepted: a comment naming a publisher asks (`ls  # then git push`). The escaped-backslash comment row now expects ask.
+
+## 2026-12-22 Step 2.5 wording approved
+- Approved by: the maintainer (Ste), via AskUserQuestion: "Approve as written (Recommended)" (bypass row + ADR note) and "Approve, include (c) (Recommended)" (TODOS + CHANGELOG, with the extra P3 entry for the two stale kill-switch comments).
+- CLAUDE.md Hook Bypasses row, approved text:
+
+  | Let Claude push a feature branch unattended (Autopilot session) | Start the session with `CLAUDE_AUTOPILOT=1` in its environment (`CLAUDE_AUTOPILOT=1 claude …`), never in a settings file (the push gate then ignores it and asks). In the session's project repo only, the push gate allows `git push -u origin HEAD` on a feature branch and the installed `sdm.sh ship`; merges, releases and every other publishing command always ask. Not a bypass of the gate itself |
+
+- ADR-0020 note under the 2026-12-15 amendment, approved text:
+
+  **Note 2026-12-22 (push-gate):** consent for `/sole-dev-merge` now rests on the push gate (`claude-code/hooks/push-gate.sh`): `sdm.sh ship` asks outside an Autopilot session, and `sdm.sh finish` always asks. The skill stays model-invocable; `tests/skills/test_model_invocation_list.py` accepts `disable-model-invocation: false` only for `sole-dev-merge`.
+
+- TODOS.md: PR #118 entry marked done (719d1e2f, b2862d10, a8093dc1, b88ec72b); new P3 entries: publishing commands not caught; commit-signature `-F`/`$MSG` docs (audit item d); kill-switch comments in aa-ma-impact-preedit.sh:32 and ruff-format.sh:16.
+- CHANGELOG.md: one `## Unreleased` above `## v0.22.0` with `### Added` (push gate, Autopilot sessions, `CLAUDE_AUTOPILOT=1`) and `### Security` (closes the PR #118 consent MEDIUM).
+- Line numbers only: the approved TODOS entry cited `CLAUDE.md:142-143` (the plan's numbers); the new bypass row moved those lines, so the committed entry cites `CLAUDE.md:143-144` (checked with grep after the edit).

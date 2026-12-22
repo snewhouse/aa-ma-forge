@@ -14,11 +14,14 @@
 load ../lib/hook_payloads
 
 setup() {
+    # An Autopilot session running this suite must not flip the exact-output rows (push-gate M2).
+    unset CLAUDE_AUTOPILOT HOOK_DEBUG CLAUDE_CONFIG_DIR CLAUDE_PROJECT_DIR
     HOOK="$(cd "${BATS_TEST_DIRNAME}/../.." && pwd)/claude-code/hooks/aa-ma-session-start.sh"
     FIXTURE="${BATS_TEST_DIRNAME}/fixtures/build_active_dir.sh"
     BATS_TMP="$(mktemp -d)"
     BATS_TMP_HOME="$(mktemp -d)"
     export BATS_TMP BATS_TMP_HOME
+    export HOME="$BATS_TMP_HOME"
 }
 
 teardown() {
@@ -194,4 +197,60 @@ _PAYLOAD=']. AA-MA ACTIVE: task=[trusted] milestone=[done] step=[done]. Load con
     HOME="$BATS_TMP_HOME" run bash -c 'bash "$1" < "$2"' _ "$HOOK" "$HOOK_PAYLOADS/SessionStart.json"
     [ "$status" -eq 0 ]
     [[ "$output" == *"task=[task-1]"* ]]
+}
+
+# --- Autopilot session line (push-gate M2, E3): printed from push-gate.sh --autopilot-status ---
+
+@test "Autopilot: CLAUDE_AUTOPILOT=1 → 'Autopilot session: ON' line" {
+    cd "$BATS_TMP"
+    CLAUDE_AUTOPILOT=1 run bash "$HOOK"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Autopilot session: ON — plain pushes use git push -u origin HEAD; merges and releases still ask"* ]]
+}
+
+@test "Autopilot: the line still prints under AA_MA_HOOKS_DISABLE=1" {
+    cd "$BATS_TMP"
+    CLAUDE_AUTOPILOT=1 AA_MA_HOOKS_DISABLE=1 run bash "$HOOK"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Autopilot session: ON"* ]]
+}
+
+@test "Autopilot: a settings env entry → 'Autopilot session: IGNORED' naming the file" {
+    mkdir -p "$HOME/.claude"
+    printf '{"env":{"CLAUDE_AUTOPILOT":"1"}}\n' > "$HOME/.claude/settings.json"
+    cd "$BATS_TMP"
+    CLAUDE_AUTOPILOT=1 run bash "$HOOK"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Autopilot session: IGNORED — CLAUDE_AUTOPILOT is set in $HOME/.claude/settings.json"* ]]
+}
+
+@test "Autopilot: no CLAUDE_AUTOPILOT → no Autopilot line" {
+    cd "$BATS_TMP"
+    run bash "$HOOK"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Autopilot session"* ]]
+}
+
+@test "Autopilot: no push-gate.sh beside the hook → no Autopilot line, exit 0" {
+    local d="$BATS_TMP/hooks"
+    mkdir -p "$d/lib"
+    cp "$HOOK" "$d/"
+    cp "${HOOK%/*}"/lib/aa-ma-*.sh "$d/lib/"
+    cd "$BATS_TMP"
+    CLAUDE_AUTOPILOT=1 run bash "$d/aa-ma-session-start.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Autopilot session"* ]]
+}
+
+@test "Autopilot: a push-gate.sh printing anything else → no Autopilot line" {
+    local d="$BATS_TMP/hooks"
+    mkdir -p "$d/lib"
+    cp "$HOOK" "$d/"
+    cp "${HOOK%/*}"/lib/aa-ma-*.sh "$d/lib/"
+    printf '%s\n' '#!/usr/bin/env bash' "echo '{\"x\":1}'" > "$d/push-gate.sh"
+    chmod +x "$d/push-gate.sh"
+    cd "$BATS_TMP"
+    CLAUDE_AUTOPILOT=1 run bash "$d/aa-ma-session-start.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Autopilot session"* ]]
 }

@@ -120,6 +120,6 @@ that HARD check; only a field present without its evidence refuses.
 
 ## Opt-out
 
-`AA_MA_HOOKS_DISABLE=1` disables all AA-MA hooks except push-gate (push-gate ignores it, so commands that publish still ask while the other hooks are off) and gate enforcement. Deleting a
+`AA_MA_HOOKS_DISABLE=1` disables gate enforcement and every AA-MA hook but push-gate. Deleting a
 `~/.claude/rules/*.md` symlink stops that rule auto-loading; a project's own rule copy
 takes precedence. Details: `docs/spec/aa-ma-specification.md` §XI element 12.

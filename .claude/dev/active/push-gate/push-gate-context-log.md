@@ -181,3 +181,4 @@ The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode
 - Pass 7 (`$$'`, fixed in bd63a3f4) would be out of scope under this rule; kept, since it is merged and tested.
 - Full suites at that state: two misses from this milestone (rules ratchet 20157 > 20072 from the Step 2.4 wording; two comments tripping the repo-data quoting finder), fixed in 20eb5db1; pytest 4134 passed, bats 989/989.
 - TODOS: differential fuzz test against bash (P3, Ste approved adding it, build after M2); wire the stop rule into `/execute-aa-ma-milestone` (P2).
+- Pass 9 (MEDIUM, `arg_reading` tracks quotes and backticks through comments): reproduced at da3e46bf — `# say "hi` + newline + `git -C "a log $x" push` → none. Triage: not plausible (needs a comment with odd `"` and a quoted -C value with blanks, an expansion and a built-in name); not on the allow path (none, so soft_deny still applies). Out of scope: header not-caught line + TODOS entry, no code.

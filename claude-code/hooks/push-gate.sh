@@ -24,6 +24,8 @@
 #   way the list did not foresee; on an Autopilot allow, the project repo's own push hooks
 #   (core.hooksPath, pre-push) still run; hooks.log lines have control characters replaced and
 #   secrets masked, but bidi characters are not removed.
+#   Quoting crafted to mislead the scanner, e.g. a comment with a lone `"` before a quoted -C
+#   value naming a git built-in (stop rule, docs/lessons.md L-060; TODOS lists each case).
 
 # Error model (V1): predicates return 0 (yes), 1 (no) or 2 (could not tell) and every fallible step
 # ends `|| return 2` or `|| rc=$?`, so each call below sits in an `||` on purpose and the status is

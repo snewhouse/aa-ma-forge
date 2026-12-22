@@ -48,7 +48,7 @@ fast_path_skip() {
 }
 
 # strip_literals <text> — prints "<ns> <nj> <u>\n<stripped><joined><literals>". <stripped> is the
-# text with comments, quoted strings holding no unescaped $ or backtick, quoted-delimiter heredoc
+# text (comments kept: a comment only stops quote and heredoc parsing) with quoted strings holding no unescaped $ or backtick, quoted-delimiter heredoc
 # bodies and Claude Code's commit-message form removed (a removed string becomes `_`, so `g''it`
 # never joins into `git`); <joined> is the whole text with backslash-newline removed only where
 # bash removes it (outside comments, single quotes and quoted heredoc bodies); both are joined
@@ -146,8 +146,11 @@ strip_literals() {
                 # A word start is judged on the joined text: after `a\<newline>`, `#` is mid-word, and an
                 # escaped blank or operator (`a\ #`, `\;#`) is part of the word, not a boundary.
                 if [[ -z $jn ]] || { (( ${#jn} != esc_end )) && [[ ${jn: -1} == [[:space:]\;\&\|\(\)] ]]; }; then
+                    # The comment ends no quote, but its text stays in the matched text, so a
+                    # misjudged comment start can only add a prompt (maintainer decision 2026-12-22).
                     rest=${t:i}
                     rest=${rest%%$'\n'*}
+                    out+=$rest
                     jn+=$rest
                     i=$((i + ${#rest}))
                 else

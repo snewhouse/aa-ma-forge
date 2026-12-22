@@ -144,6 +144,8 @@ OTHER_ASK_ALLOW=(
     $'echo hi # note \\\ngit push' $'echo \\\\\ngit push' $'cat <<\'EOF\'\nx \\\nEOF\ngit push'
     $'# note\ng\\\nit push' $'# note \\\ng\\\nit push' $'# a\\\nsdm.sh\\\n ship' $'bash -c \'git \\\npush\'' $'echo a\\\n#; git push'
     $'echo a\\ #; git push' $'echo \\;#; git push' $'echo a\\ \\\n#; git push'
+    'git -C "${D}" push' 'git -C $(pwd) push' 'gh -R ${R} pr merge 1' 'git -C "a log $x" push'
+    'git -C "dir with $x" push' $'git commit -m $\'don\\\'t\' && git push origin main # it\'s'
 )
 
 # --- plain commands: no decision --------------------------------------------------------------
@@ -331,6 +333,14 @@ OTHER_ASK_ALLOW=(
 # misjudged comment can only add a prompt, never hide a push.
 @test "a comment naming a publisher asks" { expect ask 'ls  # then git push'; }
 @test "a comment with an apostrophe does not swallow the next line, and its words stay quiet" { expect none $'ls  # it\'s fine\necho done'; }
+
+# Expansions and quoted values are one word when reading arguments (security review, sixth pass).
+@test "git -C \"\${D}\" push → ask" { expect ask 'git -C "${D}" push'; }
+@test "git -C \$(pwd) push → ask" { expect ask 'git -C $(pwd) push'; }
+@test "gh -R \${R} pr merge 1 → ask" { expect ask 'gh -R ${R} pr merge 1'; }
+@test "quoted -C value holding a blank and a built-in name → ask" { expect ask 'git -C "a log $x" push'; }
+@test "quoted -C value holding blanks → ask" { expect ask 'git -C "dir with $x" push'; }
+@test "ANSI-C \$'…' with an escaped quote, then && git push → ask" { expect ask $'git commit -m $\'don\\\'t\' && git push origin main # it\'s'; }
 
 # --- control characters, edge inputs ---------------------------------------------------------
 

@@ -556,8 +556,13 @@ repo_sdm() {
 @test "AP: -C ~/x → ask" { ap_expect_ask_named 'git -C ~/x push origin HEAD'; }
 # bats test_tags=autopilot
 @test "AP: -C \"dir with space\" → ask" { ap_expect_ask_named 'git -C "dir with space" push origin HEAD'; }
+# bash splits at `;` (`git -C d`, then `x push origin HEAD`): nothing publishes, so no decision;
+# the property the plan's row guards, that Autopilot never allows it, holds.
 # bats test_tags=autopilot
-@test "AP: -C d;x → ask" { ap_expect_ask_named 'git -C d;x push origin HEAD'; }
+@test "AP: -C d;x (two commands, no push) → no decision, never allow" {
+    export CLAUDE_AUTOPILOT=1
+    expect none 'git -C d;x push origin HEAD'
+}
 # bats test_tags=autopilot
 @test "AP: sdm.sh finish 12 → ask" { ap_expect_ask_named 'sdm.sh finish 12'; }
 # bats test_tags=autopilot

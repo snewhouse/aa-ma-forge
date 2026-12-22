@@ -152,7 +152,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. GREEN part 1: claude-code/hooks/push-gate.sh (strip_literals, split_segments, families_gated, script_gated + all_viewers, safe_data_only, gated, emit_ask, fast_path_skip, no-jq/bad-JSON path, LC_ALL=C, 16384-byte cap, EXIT trap with PG_DECIDED, predicates 0/1/2, PUSH_GATE_FAULT 1|subst|cond|unbound, git alias + help.autocorrect reads, sourceable main guard; no Autopilot yet) + AA_MA_HOOKS row PreToolUse|Bash|push-gate.sh|5| in the same commit; test_model_invocation_list.py :37 narrowed to sole-dev-merge. bats push-gate.bats --filter-tags '!autopilot': 157/157 ok; hook-headers + install_dry_run 36 ok; pytest test_hook_table + test_model_invocation_list 5 passed; shellcheck --enable=check-set-e-suppressed clean (one file-level SC2310 disable with why: the V1 error model puts every call in || on purpose); check_conventions clean; index mode 100755 (L-089). Timing (local, PUSH_GATE_TIMING=1): fast=13 heredoc3k=48 pytest=28 scan16k=172 ms. Test fixes after RED (no expectation changed): the $( assignment row now excludes arithmetic $((; the no-jq PATH fixtures add mktemp and rm (bats run --separate-stderr needs them). Design spec E1 unchanged: it names no glab subcommands. Known until Step 2.4: tests/codemem/test_plugin_surface.py golden lacks hook:push-gate.sh (regen there).
 
 ### Sub-step 2.3: GREEN part 2: Autopilot rules, status mode, session-start line
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.2
 - Effort: 1.3 h
@@ -162,7 +162,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - `bats tests/hooks/push-gate.bats tests/hooks/session-start.bats tests/hooks/session-start-code-intel.bats` all ok
   - `shellcheck` clean on both hooks; `uv run python scripts/check_conventions.py` clean on both
 - Artefacts: hook, session-start hook, session-start-code-intel.bats setup
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. GREEN part 2: settings_env_set (4 files, regular after symlinks, <=1 MiB, jq-parsed; set vs unreadable), autopilot_form (trimmed, no LF/CR, git [-C P] push [opts] origin HEAD or <SDM> ship [--notes P]; -C P checked with rev-parse --git-dir; SDM readlink -f == installed sdm.sh), git_rules_ok (rules 1-6, branch allowlist, origin/HEAD, rule 7 push URL == fetch URL; only config/rev-parse/symbolic-ref/remote get-url), emit_allow, autopilot_decide (composed reasons naming git push -u origin HEAD), status_main (--autopilot-status on|off|ignored <file>; fault → off); aa-ma-session-start.sh prints the Autopilot line before the kill-switch exit (:5/:18 header updated). Security review fix: RED e8682248 (5 continuation rows) then gated/fast_path_skip remove backslash-newline first. Matrix row 'AP: -C d;x' corrected to no decision (bash splits at ;; nothing publishes; never allows). bats push-gate + session-start + session-start-code-intel + hook-headers: 265/265 ok (push-gate 216 incl. 54 autopilot); shellcheck --enable=check-set-e-suppressed clean on both hooks; check_conventions clean; mode 100755.
 
 ### Sub-step 2.4: Regenerate, counts, kill-switch wording
 - Status: PENDING

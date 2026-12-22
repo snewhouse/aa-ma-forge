@@ -450,6 +450,19 @@ OTHER_ASK_ALLOW=(
     ap_on
     expect allow 'git -C work push origin HEAD' "${BATS_TEST_TMPDIR}/fx"
 }
+# One jq call returns the cwd by byte length; a miscount would move a byte into the exact form.
+# bats test_tags=autopilot
+@test "AP: non-ASCII cwd → allow (cwd split by bytes)" {
+    ap_on
+    ln -s "$REPO" "${BATS_TEST_TMPDIR}/wörk-é"
+    expect allow 'git push -u origin HEAD' "${BATS_TEST_TMPDIR}/wörk-é"
+}
+# bats test_tags=autopilot
+@test "AP: cwd holding a newline → allow (cwd split by length, not by line)" {
+    ap_on
+    ln -s "$REPO" "${BATS_TEST_TMPDIR}/a"$'\n'"b"
+    expect allow 'git push -u origin HEAD' "${BATS_TEST_TMPDIR}/a"$'\n'"b"
+}
 # bats test_tags=autopilot
 @test "AP: fsmonitor and hooksPath scripts are never run → allow, no marker" {
     ap_on

@@ -140,6 +140,17 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - The allow showed as `PreToolUse:Bash says: <text>` in the transcript; which of `permissionDecisionReason` / `systemMessage` rendered is open (the prototype sent the same text in both; M3 Step 3.2 settles it). [valid: 2026-12-22]
 - Prototype: local branch `prototype/push-gate` @3813ecf8, never pushed. [valid: 2026-12-22]
 
+### M2 boundary facts (2026-12-22)
+- Review findings on this heuristic gate are triaged by the L-060 repeat (docs/lessons.md): reproduce; fix only forms Claude plausibly types or anything that allows; list the rest in the hook's not-caught header and TODOS. [valid: 2026-12-22]
+- `split_segments … strict` splits at `{`/`}` only as whole words (brace groups); gh's `{owner}/{repo}/{branch}` placeholders stay in their word (fafc8b85). [valid: 2026-12-22]
+- `gh run rerun` is gated (`PG_FORM='gh run rerun'`), Ste's decision; `gh run view|list` get no decision. [valid: 2026-12-22]
+- Mask rules `pypi-token` (`pypi-[0-9A-Za-z_-]{16,}`) and `npm-token` (`npm_[0-9A-Za-z]{36,}`) live in src/aa_ma/secret_patterns.tsv and src/aa_ma/analysis/secrets.py; log rule ids must be a subset of the report gate's (tests/test_logsetup.py). [valid: 2026-12-22]
+- Session start prints `Autopilot session: IGNORED — CLAUDE_AUTOPILOT is set in, or could not be read from, <file>` for status `ignored <file>`. [valid: 2026-12-22]
+- Hooks read their payload with `cat`, never the stdin device: tests/hooks/ruff-format.bats fails on any `/dev/stdin` text in claude-code/hooks (ENXIO on a socket). [valid: 2026-12-22]
+- After any change under claude-code/hooks/, run `PATH=$PWD/.venv/bin:$PATH bats --recursive tests/hooks/` (absolute venv path; sdm tests cd into temp repos) — cross-hook guards live in other files (L-083 repeat). [valid: 2026-12-22]
+- Medians after M2 (PUSH_GATE_TIMING=1): fast=15 heredoc3k=48 pytest=19 scan16k=167 ms; worst case at the 16384-byte cap ~1 s (TODOS speed entry). [valid: 2026-12-22]
+- The installed hooks (`~/.claude/hooks/lib/*.sh`) currently link into `~/.local/share/codemem-plugin-wt`, not this checkout; its commit-signature hook accepts only a signature in the command text (`-F` messages are refused), so commits here use `-m` with the signature as the last `-m`. Step 3.0's install decides what push-gate links to. [valid: 2026-12-22]
+
 _Last Updated: 2026-12-22_
 
 Architecture View: see plan.md §13

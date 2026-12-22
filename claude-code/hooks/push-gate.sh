@@ -29,7 +29,9 @@
 
 # Error model (V1): predicates return 0 (yes), 1 (no) or 2 (could not tell) and every fallible step
 # ends `|| return 2` or `|| rc=$?`, so each call below sits in an `||` on purpose and the status is
-# read explicitly; the EXIT trap turns any other failure into the internal-error ask.
+# read explicitly; the EXIT trap turns any other failure into the internal-error ask. Exception:
+# the Autopilot predicates (autopilot_form, git_rules_ok) turn a failed read into 1 with
+# PG_AP_RULE naming it, so the result is an ask that says which rule blocked the allow.
 # shellcheck disable=SC2310  # why: set -e off inside these calls is the design; the status is the answer
 # The cap above which stripping is skipped (ER5: the per-character scan is quadratic, 16 KiB 0.28 s).
 PUSH_GATE_CAP=16384
@@ -604,7 +606,6 @@ all_viewers() {
                     *) return 1 ;;
                 esac
                 ;;
-            '$') ;;
             *) return 1 ;;
         esac
     done <<< "$text"
@@ -694,10 +695,12 @@ gated() {
     return "$rc"
 }
 
-# gated_scan <command> <cwd> — gated's check on one reading. Under the cap the scanner reads the command as bash does, joining
-# backslash-newline only outside comments, '…' strings and quoted heredoc bodies (security
-# review 2026-12-22). Over the cap there is no scan: the matcher runs on the raw text and on the
-# text with every backslash-newline removed, and a continuation that matches neither asks.
+# gated_scan <command> <cwd> — gated's check on one reading. Under the cap the scanner reads the
+# command as bash does, joining backslash-newline only outside comments, '…' strings and quoted
+# heredoc bodies (security review 2026-12-22); the families matcher runs on the stripped text and
+# on its argument reading (arg_reading), and when that reading differs, on both. Over the cap there
+# is no scan: the matcher runs on the raw text, on the text with every backslash-newline removed
+# and on its argument reading; a continuation that matches none returns 2 (the internal-error ask).
 gated_scan() {
     local cmd="${1-}" cwd="${2-}" s hdr ns nj u stripped joined lit naive args rc
     if (( ${#cmd} > PUSH_GATE_CAP )); then
@@ -706,9 +709,11 @@ gated_scan() {
         any_gated "$cwd" "$cmd" "$naive" || rc=$?
         (( rc == 1 )) || return "$rc"
         args="$(arg_reading "$naive")" || return 2
-        rc=0
-        families_gated "$args" "$cwd" || rc=$?
-        (( rc == 1 )) || return "$rc"
+        if [[ $args != "$naive" ]]; then
+            rc=0
+            families_gated "$args" "$cwd" || rc=$?
+            (( rc == 1 )) || return "$rc"
+        fi
         [[ $naive == "$cmd" ]] || return 2
         return 1
     fi
@@ -723,9 +728,12 @@ gated_scan() {
     families_gated "$stripped" "$cwd" || rc=$?
     (( rc == 1 )) || return "$rc"
     args="$(arg_reading "$stripped")" || return 2
-    rc=0
-    families_gated "$args" "$cwd" || rc=$?
-    (( rc == 1 )) || return "$rc"
+    # An unchanged reading was just matched above; scanning it again costs up to 170 ms at 16 KiB.
+    if [[ $args != "$stripped" ]]; then
+        rc=0
+        families_gated "$args" "$cwd" || rc=$?
+        (( rc == 1 )) || return "$rc"
+    fi
     if (( u )); then
         rc=0
         families_gated "$joined" "$cwd" || rc=$?
@@ -1163,21 +1171,30 @@ status_main() {
 # hook_main — read the payload and decide. Every fallible step ends `|| return 2`; main calls
 # this plainly, so a non-zero return reaches the EXIT trap.
 hook_main() {
-    local in out cwd flag rc=0
-    in="$(cat)" || rc=$?
+    local in out cwd flag n rc=0
+    # $(<…) is a bash built-in read: no cat process on every Bash call (fast path 12 → 9 ms).
+    in="$(</dev/stdin)" || rc=$?
     (( rc == 0 )) || return 2
     if ! command -v jq > /dev/null; then
         nojq_path "$in" || return 2
         return 0
     fi
+    # One jq call: NUL flag, the cwd's byte length, the cwd, then the command (a length, not a
+    # line, because a cwd may hold a newline; bytes, as the hook runs under LC_ALL=C). The
+    # trailing "." stops $(…) from stripping the command's own trailing newlines.
     # why: jq's parse error is replaced by the bad-input path below, which logs a WARN line
-    out="$(jq -r '(.tool_input.command // "") | if type == "string" then (contains("\u0000") | tostring) + "\n" + . + "." else "false\n." end' <<< "$in" 2> /dev/null)" || rc=$?
+    out="$(jq -r '((.cwd // "") | tostring) as $d | (.tool_input.command // "") | if type == "string" then (contains("\u0000") | tostring) + "\n" + ($d | utf8bytelength | tostring) + "\n" + $d + . + "." else "false\n" + ($d | utf8bytelength | tostring) + "\n" + $d + "." end' <<< "$in" 2> /dev/null)" || rc=$?
     if (( rc != 0 )); then
         nojq_path "$in" || return 2
         return 0
     fi
     flag=${out%%$'\n'*}
-    PG_CMD=${out#*$'\n'}
+    out=${out#*$'\n'}
+    n=${out%%$'\n'*}
+    out=${out#*$'\n'}
+    [[ $n =~ ^[0-9]+$ ]] || return 2
+    cwd=${out:0:n}
+    PG_CMD=${out:n}
     PG_CMD=${PG_CMD%.}
     if [[ $flag == true ]]; then
         load_helpers || return 2
@@ -1199,8 +1216,6 @@ hook_main() {
         # shellcheck disable=SC2154  # why: the unset read is the seam (set -u must reach the trap)
         : "$push_gate_fault_unset_variable"
     fi
-    load_helpers || return 2
-    cwd="$(jq -r '.cwd // ""' <<< "$in")" || return 2
     rc=0
     gated "$PG_CMD" "$cwd" || rc=$?
     case $rc in
@@ -1208,6 +1223,9 @@ hook_main() {
         1) return 0 ;;
         *) return 2 ;;
     esac
+    # Helpers (logger, sanitiser) load only once a decision is due: gated uses neither, and on_exit
+    # prints fixed text, so a not-gated call skips ~8 ms of sourcing.
+    load_helpers || return 2
     if [[ ${CLAUDE_AUTOPILOT:-} == 1 ]]; then
         autopilot_decide "$cwd" || return 2
         return 0

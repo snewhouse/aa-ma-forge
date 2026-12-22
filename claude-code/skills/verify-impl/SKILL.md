@@ -222,7 +222,7 @@ Return verdict to `/execute-aa-ma-milestone`. The milestone command's §7.3 user
 
 | Mechanism | Effect |
 |---|---|
-| `AA_MA_HOOKS_DISABLE=1` | Master kill switch — skips ALL AA-MA gates incl. §6.8 |
+| `AA_MA_HOOKS_DISABLE=1` | Master kill switch — skips ALL AA-MA gates incl. §6.8 (the push gate is not one: it ignores the switch) |
 | `AA_MA_AUDIT_BUDGET=off` | Skips §6.8 only; logged in provenance.log |
 | `AA_MA_AUDIT_BUDGET=low` | Runs §6.8 in sequential / diff-only mode |
 | `TDD-Waiver: <canonical>` | Per-milestone bypass for tdd-sequence-auditor only |

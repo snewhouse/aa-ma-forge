@@ -380,9 +380,9 @@ The full story is in [how we got here](docs/narrative/how-we-got-here.md), and t
 
 ## AA-MA hook troubleshooting
 
-AA-MA Forge ships 10 hooks. All honour a single master kill switch and carry explicit bypass mechanisms for the edge cases where they get in the way.
+AA-MA Forge ships 11 hooks. All except push-gate honour a single master kill switch (push-gate ignores it, so commands that publish still ask while the other hooks are off) and carry explicit bypass mechanisms for the edge cases where they get in the way.
 
-**Master kill switch.** Something misbehaving? This disables every AA-MA hook immediately:
+**Master kill switch.** Something misbehaving? This disables every AA-MA hook except push-gate (push-gate ignores it, so commands that publish still ask while the other hooks are off) immediately:
 
 ```bash
 export AA_MA_HOOKS_DISABLE=1

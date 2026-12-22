@@ -55,10 +55,10 @@ claude-code/
 ├── skills/       51 skills — 21 are /slash entry points (ADR-0020; commands/ is gone), the rest invoked by them or each other
 ├── agents/       13 agents (scribe, validator, researcher, 5 verify-impl audit agents, 4 codebase-onboarding agents, + codebase-assessor)
 ├── rules/        3 operational rulesets (aa-ma.md, engineering-standards.md, coding-standards.md — auto-loaded)
-└── hooks/        10 hooks: session-start, pre-compact, commit-signature,
+└── hooks/        11 hooks: session-start, pre-compact, commit-signature,
                   commit-drift, session-end-dirty, plan-skip-warn,
                   plan-marker (lib helper), impact-preedit, security-static-check,
-                  ruff-format; shared bash in hooks/lib/ (several are BLOCKING — see below)
+                  ruff-format, push-gate; shared bash in hooks/lib/ (several are BLOCKING — see below)
 
 docs/
 ├── spec/         Canonical specification (v2.1), quick reference, team guide, foundations
@@ -134,7 +134,7 @@ Several hooks BLOCK tool calls when an AA-MA plan is active. Know the escape hat
 | Commit related to active plan | `[AA-MA Plan] {task-name} .claude/dev/active/{task-name}` as the **last** footer line |
 | Silence `/aa-ma-plan` phase-marker warnings (v0.7.0+) | `AA_MA_HOOKS_DISABLE=1` covers it; or just ignore the stderr — the hook is advisory and never blocks |
 | Verbose tracing of phase-marker hook decisions (v0.7.0+) | `AA_MA_PLAN_MARKER_DEBUG=1` (optional debug aid; stderr only) |
-| Any hook misfiring / emergency | `AA_MA_HOOKS_DISABLE=1` (master kill switch — unset after diagnosing) |
+| Any hook misfiring / emergency | `AA_MA_HOOKS_DISABLE=1` (master kill switch: stops every AA-MA hook except push-gate, because push-gate ignores it, so commands that publish still ask while the other hooks are off — unset after diagnosing) |
 | Point `/sole-dev-merge` Stage C at a different scanner, or exercise its scanner-unavailable path | `SHELLCHECK_BIN=…` / `RUFF_BIN=…` (defaults `shellcheck` / `ruff`). Not a bypass — a degraded scanner writes `[HIGH] … UNKNOWN` into the findings file rather than reporting zero. |
 
 **Known scope limits of the commit-signature hook** (by design, not bugs):

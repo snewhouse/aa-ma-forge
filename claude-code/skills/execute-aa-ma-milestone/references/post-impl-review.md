@@ -132,7 +132,7 @@ milestone if specified):
 
 | Mechanism | Effect | Logged where |
 |---|---|---|
-| `AA_MA_HOOKS_DISABLE=1` | Master kill switch — skips ALL aa-ma gates incl. §6.8 | n/a (existing) |
+| `AA_MA_HOOKS_DISABLE=1` | Master kill switch — skips ALL aa-ma gates incl. §6.8 (the push gate is not one: it ignores the switch) | n/a (existing) |
 | `AA_MA_AUDIT_BUDGET=off` | Skips §6.8 specifically | provenance.log: `AUDIT_BUDGET=off — bypassed §6.8` |
 | `AA_MA_AUDIT_BUDGET=low` | Runs §6.8 in sequential/diff-only mode | provenance.log: `§6.8 invoked under AUDIT_BUDGET=low` |
 | `TDD-Waiver: <canonical>` per milestone | Bypasses tdd-sequence-auditor only | impl-review.md (WAIVED verdict) |

@@ -165,7 +165,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. GREEN part 2: settings_env_set (4 files, regular after symlinks, <=1 MiB, jq-parsed; set vs unreadable), autopilot_form (trimmed, no LF/CR, git [-C P] push [opts] origin HEAD or <SDM> ship [--notes P]; -C P checked with rev-parse --git-dir; SDM readlink -f == installed sdm.sh), git_rules_ok (rules 1-6, branch allowlist, origin/HEAD, rule 7 push URL == fetch URL; only config/rev-parse/symbolic-ref/remote get-url), emit_allow, autopilot_decide (composed reasons naming git push -u origin HEAD), status_main (--autopilot-status on|off|ignored <file>; fault → off); aa-ma-session-start.sh prints the Autopilot line before the kill-switch exit (:5/:18 header updated). Security review fix: RED e8682248 (5 continuation rows) then gated/fast_path_skip remove backslash-newline first. Matrix row 'AP: -C d;x' corrected to no decision (bash splits at ;; nothing publishes; never allows). bats push-gate + session-start + session-start-code-intel + hook-headers: 265/265 ok (push-gate 216 incl. 54 autopilot); shellcheck --enable=check-set-e-suppressed clean on both hooks; check_conventions clean; mode 100755.
 
 ### Sub-step 2.4: Regenerate, counts, kill-switch wording
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.3
 - Effort: 0.3 h
@@ -176,7 +176,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - `uv run pytest tests/test_doc_counts.py tests/test_hook_table.py tests/codemem/test_plugin_surface.py` and `bats tests/hooks/hook-headers.bats tests/hooks/install_dry_run.bats` pass
   - `grep -n 'except push-gate\|push gate is not one' <each R1 file>` finds each listed line
 - Artefacts: golden, architecture doc, counts, R1 lines
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. scripts/regen-generated.sh run after the hook commits (golden + plugin-surface.md gain hook:push-gate.sh; architecture README/component/io were stamp-only and restored, L-084). Counts 10 → 11: CLAUDE.md:58 (+push-gate in list), README.md:383, SECURITY.md:14 (+push-gate), claude-code-foundations.md:172 (Hooks (11) + table row). R1: 'except push-gate' with the reason at README.md:383,385, CLAUDE.md:137, engineering-standards.md:123, aa-ma-specification.md:625; 'the push gate is not one: it ignores the switch' at aa-ma-specification.md:193, verify-impl/SKILL.md:225, post-impl-review.md:135 (grep finds each); quick-reference, team-guide, ADR-0008 untouched. install.sh --dry-run (isolated HOME with settings.json, SRC_ROOT = this checkout): 'Would symlink …/hooks/lib/push-gate.sh' and 'Would register PreToolUse [push-gate.sh]' (from the real HOME it skips: SRC_ROOT is the live main worktree, TODOS:209). pytest test_doc_counts + test_hook_table + test_plugin_surface 39 passed; bats hook-headers + install_dry_run 36 ok. During this step, security review findings 2-5 fixed RED-first (cf5bd3e9..aaa4eed6) and maintainer decisions recorded (aa-ma-sync viewer; Autopilot project repo + config check; comment text kept); reference.md updated.
 
 ### Sub-step 2.5: Records: CLAUDE.md bypass row, ADR-0020 note, TODOS, CHANGELOG (HITL wording check)
 - Status: PENDING

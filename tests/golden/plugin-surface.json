@@ -241,6 +241,12 @@
    "src": "hook:aa-ma-session-start.sh"
   },
   {
+   "dst": "hook:push-gate.sh",
+   "kind": "hook",
+   "ref_class": "ON_DISK",
+   "src": "hook:aa-ma-session-start.sh"
+  },
+  {
    "dst": "hook:aa-ma-log.sh",
    "kind": "hook",
    "ref_class": "ON_DISK",
@@ -251,6 +257,18 @@
    "kind": "hook",
    "ref_class": "ON_DISK",
    "src": "hook:pre-compact-aa-ma.sh"
+  },
+  {
+   "dst": "hook:aa-ma-commit-signature.sh",
+   "kind": "hook",
+   "ref_class": "ON_DISK",
+   "src": "hook:push-gate.sh"
+  },
+  {
+   "dst": "hook:aa-ma-parse.sh",
+   "kind": "hook",
+   "ref_class": "ON_DISK",
+   "src": "hook:push-gate.sh"
   },
   {
    "dst": "hook:aa-ma-log.sh",
@@ -1710,6 +1728,9 @@
   ],
   "pre-compact-aa-ma.sh": [
    "PreCompact"
+  ],
+  "push-gate.sh": [
+   "PreToolUse:Bash"
   ],
   "ruff-format.sh": [
    "PostToolUse:Edit|Write"

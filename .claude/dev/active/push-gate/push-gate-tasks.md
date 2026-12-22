@@ -137,7 +137,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. RED b88ec72b (tests/ only: push-gate.bats 211 tests, session-start.bats +6 Autopilot cases + setup unset/HOME, session-start-code-intel.bats setup unset, test_model_invocation_list.py +test_only_sole_dev_merge_may_set_false). glab docs check in context-log before the matrix: mr merge+accept, release upload, repo create/delete gated; repo archive dropped (downloads only). RED run: push-gate.bats 207 not ok (193 hook exit 127, 14 hook-absent preconditions), 4 timing rows skipped; session-start: the 3 cases expecting an Autopilot line fail, the other 3 and all 40 existing rows pass; guard test and test_bats_assertions pass (5 passed). Baseline before: bats 731/0 at 9b95793e, pytest 4133.
 
 ### Sub-step 2.2: GREEN part 1: scanner, matching, ask paths
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.1
 - Effort: 1.5 h
@@ -149,7 +149,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - `bats tests/hooks/hook-headers.bats tests/hooks/install_dry_run.bats` and `uv run pytest tests/test_hook_table.py tests/skills/test_model_invocation_list.py` pass (the `:37` assertion narrowed to `sole-dev-merge` here)
   - `shellcheck` clean; `uv run python scripts/check_conventions.py claude-code/hooks/push-gate.sh` clean
 - Artefacts: hook, table row, test_model_invocation_list.py
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. GREEN part 1: claude-code/hooks/push-gate.sh (strip_literals, split_segments, families_gated, script_gated + all_viewers, safe_data_only, gated, emit_ask, fast_path_skip, no-jq/bad-JSON path, LC_ALL=C, 16384-byte cap, EXIT trap with PG_DECIDED, predicates 0/1/2, PUSH_GATE_FAULT 1|subst|cond|unbound, git alias + help.autocorrect reads, sourceable main guard; no Autopilot yet) + AA_MA_HOOKS row PreToolUse|Bash|push-gate.sh|5| in the same commit; test_model_invocation_list.py :37 narrowed to sole-dev-merge. bats push-gate.bats --filter-tags '!autopilot': 157/157 ok; hook-headers + install_dry_run 36 ok; pytest test_hook_table + test_model_invocation_list 5 passed; shellcheck --enable=check-set-e-suppressed clean (one file-level SC2310 disable with why: the V1 error model puts every call in || on purpose); check_conventions clean; index mode 100755 (L-089). Timing (local, PUSH_GATE_TIMING=1): fast=13 heredoc3k=48 pytest=28 scan16k=172 ms. Test fixes after RED (no expectation changed): the $( assignment row now excludes arithmetic $((; the no-jq PATH fixtures add mktemp and rm (bats run --separate-stderr needs them). Design spec E1 unchanged: it names no glab subcommands. Known until Step 2.4: tests/codemem/test_plugin_surface.py golden lacks hook:push-gate.sh (regen there).
 
 ### Sub-step 2.3: GREEN part 2: Autopilot rules, status mode, session-start line
 - Status: PENDING

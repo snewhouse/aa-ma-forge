@@ -146,6 +146,7 @@ OTHER_ASK_ALLOW=(
     $'echo a\\ #; git push' $'echo \\;#; git push' $'echo a\\ \\\n#; git push'
     'git -C "${D}" push' 'git -C $(pwd) push' 'gh -R ${R} pr merge 1' 'git -C "a log $x" push'
     'git -C "dir with $x" push' $'git commit -m $\'don\\\'t\' && git push origin main # it\'s'
+    $'echo $$\'\\\'; git push origin main #\'' $'echo $$$$\'\\\'; git push origin main #\''
 )
 
 # --- plain commands: no decision --------------------------------------------------------------
@@ -341,6 +342,11 @@ OTHER_ASK_ALLOW=(
 @test "quoted -C value holding a blank and a built-in name → ask" { expect ask 'git -C "a log $x" push'; }
 @test "quoted -C value holding blanks → ask" { expect ask 'git -C "dir with $x" push'; }
 @test "ANSI-C \$'…' with an escaped quote, then && git push → ask" { expect ask $'git commit -m $\'don\\\'t\' && git push origin main # it\'s'; }
+
+# `$$` is the PID: a quote after it is a plain single quote, not ANSI-C (security review, seventh pass).
+@test "PID \$\$ then a quoted backslash, ; git push → ask" { expect ask $'echo $$\'\\\'; git push origin main #\''; }
+@test "\$\$\$\$ then a quoted backslash, ; git push → ask" { expect ask $'echo $$$$\'\\\'; git push origin main #\''; }
+@test "\$\$ then ANSI-C \$'…', && git push → ask" { expect ask $'echo $$$\'don\\\'t\' && git push origin main # it\'s'; }
 
 # --- control characters, edge inputs ---------------------------------------------------------
 

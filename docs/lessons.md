@@ -5,10 +5,6 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 
 ---
 
-## L-094 (2026-12-22) — I fixed every automated security-review finding on a shell parser, and the loop never ended
-**Pattern:** push-gate M2: the security-guidance plugin reviews each commit and push, and since Step 2.3 it found a new quoting corner case on every pass (seven passes: continuations, ANSI-C `$'…'`, `$$'`, comment and continuation mixes). Each one cost a RED commit, a fix, a rerun and a push, and the push started the next review. The plan's threat model was "stops accidents, not a determined user"; most findings were forms nobody types by accident, and the eighth did not even slip through when probed.
-**Rule:** triage each finding on a heuristic gate before writing code. (1) Reproduce it against a copy of the hook; if it already asks, log one line and stop. (2) Fix it RED-first only if Claude or a person would plausibly type the form in ordinary work, or if it makes the gate allow what it must ask. (3) Otherwise add one line to the hook's "not caught" header and one batched TODOS P3 entry; no code. (4) At most one fix round for out-of-scope findings per milestone. Name the threat model in the plan, and quote it when triaging.
-
 ## L-093 (2026-12-18) — The final close-out step cannot record its own merge
 **Pattern:** deps-and-hardening M5 Step 5.2's criterion was "chore/deps-and-hardening-m5-close MERGED; latest main CI success; git status clean". The milestone had to be marked COMPLETE on that branch before the merge, so the records claimed a merge that had not happened; two reviewers flagged it, and the real result (PR #138, main b4636e83, CI green) had nowhere to go until the archive.
 **Rule:** in a plan's last milestone, word the close-out criterion as "ready to merge (checks green)" and record the merge PR, main SHA and CI result in the archive commit (`/archive-aa-ma`). Name that hand-off in the plan. The archive skill has no step for it yet (TODOS), so do it by hand. Extends L-087's four-step release plan.
@@ -158,6 +154,7 @@ Newest at top. See also: `~/.claude/rules/self-improvement-loop.md`.
 **Status:** applied in M5 (guard simplified); the Stage D rule landed 2026-10-20 (`fix/sdm-stop-rule`).
 **Wired in:** sole-dev-merge-simplify M2 (ADR-0024) — the stop rule is a SKILL.md step (round 3 refused), not only this lesson.
 **Repeat (2026-10-20 retro):** the rule to stop already existed. Global L-1299 (2026-09-29: at round 3, set the threat model and agree how the loop ends) and L-1294 (no third patch) fit exactly, and I had read both, yet M4 ran 5 merge runs and M5 3. A lesson that is not wired into the step where the decision is made does not fire. **Stricter:** set the threat model at plan time (a Contract `Threat-Model:` line), not at round 3, and put limits in the skill, agent or gate, not only here.
+**Repeat (2026-12-22, push-gate M2):** broken again outside `/sole-dev-merge`. The security-guidance plugin reviews every commit and push in the background during milestone execution; I fixed each of its findings RED-first and pushed, and each push started the next review: seven passes of bash-quoting corner cases on `push-gate.sh`, though the plan's decision 1 set an accident-only threat model. **Stricter, for that trigger:** when a background security review reports on a heuristic gate, (1) reproduce it on a copy of the hook, and if it already asks, log one line and stop; (2) fix only a form Claude or a person would plausibly type, or one that makes the gate allow what it must ask; (3) list the rest in the hook's not-caught header and one batched TODOS entry; (4) at most one such fix round per milestone. Wiring it into `/execute-aa-ma-milestone` is a TODOS entry.
 
 ---
 

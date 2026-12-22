@@ -99,7 +99,7 @@ GATED_FORMS=(
     'git push' 'git-push' 'gh pr merge 1' 'gh pr close 1' 'gh pr update-branch 1' 'gh pr revert 1'
     'gh repo sync' 'gh repo create x' 'gh repo edit' 'gh repo delete x' 'gh repo rename y' 'gh repo archive x'
     'gh release create v1' 'gh release edit v1' 'gh release upload v1 f' 'gh release delete v1'
-    'gh release delete-asset v1 f' 'gh issue develop 3' 'gh workflow run ci.yml'
+    'gh release delete-asset v1 f' 'gh issue develop 3' 'gh workflow run ci.yml' 'gh run rerun 123'
     'gh api -XPUT x' 'gh api -X PUT x' 'gh api --method=put x' 'gh api --method PUT x'
     'gh api x --field=a=b' 'gh api x --field a=b' 'gh api x -fa=b' 'gh api x -f a=b' 'gh api x -F a=b'
     'gh api x --raw-field=a=b' 'gh api x --raw-field a=b' 'gh api x --input=f' 'gh api x --input f' 'gh api graphql'
@@ -111,6 +111,7 @@ GATED_FORMS=(
 READ_ONLY_SIBLINGS=(
     'gh pr view 1' 'gh api x' 'gh api --method GET x' 'gh api -X get x' 'glab mr view 1' 'glab api x'
     'glab repo archive x' 'uv build' 'twine check' 'npm pack' 'docker pull x' 'sdm.sh status'
+    'gh run view 123' 'gh run list' 'gh api repos/{owner}/{repo}/pulls'
 )
 # Every other matrix command expecting ask or allow (fast-path superset proof, row (d)).
 OTHER_ASK_ALLOW=(
@@ -424,6 +425,26 @@ OTHER_ASK_ALLOW=(
 @test "gh repo sync → ask" { expect ask 'gh repo sync o/r'; }
 @test "gh release create → ask" { expect ask 'gh release create v1'; }
 @test "gh workflow run → ask" { expect ask 'gh workflow run ci.yml'; }
+@test "gh run rerun → ask (§6.8: reruns a release workflow like workflow run)" { expect ask 'gh run rerun 123 --failed'; }
+# gh's {owner}/{repo}/{branch} placeholders are not brace groups (§6.8 HIGH): the method or
+# field flag after such a path must still be read.
+@test "gh api with {owner}/{repo} placeholders and a write flag after the path → ask" {
+    local c
+    for c in 'gh api repos/{owner}/{repo}/pulls/12/merge -X PUT' \
+        'gh api repos/{owner}/{repo}/pulls/12/merge --method PUT -f merge_method=squash' \
+        'gh api repos/{owner}/{repo}/git/refs -f ref=refs/heads/x -f sha=abc' \
+        'gh api repos/{owner}/{repo}/git/refs/heads/x -X DELETE' \
+        'gh api repos/{owner}/{repo}/releases -f tag_name=v1.2.0 -f name=v1.2.0' \
+        'gh api repos/{owner}/{repo}/merges -f base=main -f head=feat' \
+        'gh api repos/{owner}/{repo}/contents/README.md -X PUT -f message=m' \
+        'gh api repos/{owner}/{repo}/branches/{branch}/rename -f new_name=x'; do
+        expect ask "$c"
+    done
+}
+@test "brace groups still split: { git push;} and { git push; } >log → ask" {
+    expect ask '{ git push;}'
+    expect ask '{ git push origin main; } > log'
+}
 @test "gh issue develop → ask" { expect ask 'gh issue develop 3'; }
 
 # --- Autopilot: allow ------------------------------------------------------------------------
@@ -868,6 +889,15 @@ nojq_bin() {
     expect ask "git push https://x:${tok}@example.invalid/r.git"
     [[ "$output" != *"$tok"* ]]
     run ! grep -F "$tok" "$CLAUDE_HOOK_LOG"
+}
+@test "a PyPI or npm token on the command line never reaches hooks.log (§6.8)" {
+    # why: token-shaped strings are assembled at runtime so no literal secret is committed
+    local pypi="pypi-""$(printf 'A%.0s' {1..40})" npm="npm_""$(printf 'b%.0s' {1..36})"
+    expect ask "twine upload -u __token__ -p ${pypi} dist/x.whl"
+    run ! grep -F "$pypi" "$CLAUDE_HOOK_LOG"
+    grep -qF '[REDACTED:pypi-token]' "$CLAUDE_HOOK_LOG"
+    expect ask "npm publish --//registry.npmjs.org/:_authToken=${npm}"
+    run ! grep -F "$npm" "$CLAUDE_HOOK_LOG"
 }
 @test "unwritable log directory: git push still asks, one stderr line" {
     mkdir -p "${BATS_TEST_TMPDIR}/ro"

@@ -65,3 +65,63 @@ None (no CRITICAL findings).
 The INFO line pins in the spec matter to Milestone 2 (doc-count edits): M2 locates count sites by the
 `tests/test_doc_counts.py` patterns and re-reads each cited line before editing. No change to the spec now:
 it is the approved design record.
+
+---
+
+# Impl Review Report: push-gate / Milestone 2
+Generated: 2026-12-22 | Audit-Profile: full | Window: 3ff9c0d9..562ca5bf | Budget: normal
+
+## Summary
+
+| Agent                     | CRITICAL | HIGH | WARNING | INFO | Verdict |
+|---------------------------|:--------:|:----:|:-------:|:----:|---------|
+| code-reviewer             | 0 | 0 | 5 | 6 | PASS_WITH_WARNINGS |
+| security-auditor          | 0 | 1 | 3 | 2 | HIGH fixed (fafc8b85) |
+| tdd-sequence-auditor      | 0 | 0 | 2 | 2 | PASS |
+| context7-evidence-auditor | 0 | 0 | 0 | 0 | PASS |
+| future-proofing-auditor   | 0 | 0 | 1 | 10 | PASS_WITH_WARNINGS |
+| TOTAL                     | 0 | 1 | 11 | 20 | PASS_WITH_WARNINGS (HIGH fixed) |
+
+Triage under plan decision 1 (accident-only) and the L-060 stop rule: reproduce, fix plausible forms or anything that allows, list the rest.
+
+## Code Review (code-reviewer agent)
+- WARNING aa-ma-session-start.sh:45 — an unreadable settings file prints "CLAUDE_AUTOPILOT is set in <file>" (status mode reports `ignored <file>` for both causes); the gate still asks.
+- WARNING push-gate.sh:901 — `settings_env_set` docstring says rc 2 on a failed read; the body returns only 0/1, so callers' `*) return 2` arms are unreachable.
+- WARNING push-gate.sh:137, :388, :657 — bare limits 300 (heredoc look-ahead), 3 (alias hops), 64 (expansion rounds) without names or reasons; all fail safe.
+- WARNING tests/skills/test_model_invocation_list.py:37-40, :46-57 — the sole-dev-merge rule is stated in two tests.
+- WARNING docs/spec/aa-ma-specification.md:625 — "disables all AA-MA hooks except push-gate (…) and gate enforcement" reads as the opposite; README.md:383/:385 repeat the parenthetical.
+- INFO push-gate.sh:795 — the comment "as aa-ma-commit-signature.sh does" adds a false `@hook` edge to the plugin surface.
+- INFO context-log.md:140 — the spec E1 line needed no edit (it names no glab verbs); not recorded.
+- INFO unpredicted: CONTEXT.md and 3 research docs (planning commits, before M2); docs/lessons.md (stop rule, L-083 repeat); reports/audit-2026-12-21.md (untracked by Ste's instruction).
+- Mandatory patterns: scope clean, no new duplication, no output regression, no dead code.
+
+## Security (security-auditor agent)
+- HIGH push-gate.sh:296 — `split_segments … strict` splits at every `{`/`}`, so `gh api repos/{owner}/{repo}/pulls/12/merge -X PUT` (and `-f`, `--method`, `-X DELETE` after a placeholder path) gets no decision. Reproduced by the lead at 562ca5bf. gh's documented placeholder syntax, used in this repo (TODOS.md:1139); no soft_deny backstop.
+- WARNING push-gate.sh:851 / src/aa_ma/secret_patterns.tsv — `twine upload -p pypi-…` logs the token unmasked (no `pypi-` or short `-p` rule); hooks.log is 0600.
+- WARNING push-gate.sh:497 — `gh run rerun` gets no decision; research classifies it "YES (indirect)" like `gh workflow run`.
+- WARNING push-gate.sh:384-418 — `git subtree push` gets no decision.
+- INFO no decision and not in the not-caught list: `podman push`, `git lfs push`.
+- INFO Autopilot default branch from local `refs/remotes/origin/HEAD` (stale after a server rename); server protection backstops it.
+- Clean: allow path held (forms, `-C` other clone, settings-file cases); ~110 plausible forms ask; output always one object via `jq --arg`; 16 KiB inputs 0.04-0.59 s.
+
+## TDD Sequence (tdd-sequence-auditor agent)
+### Verdict: PASS
+- First tests/ commit b88ec72b precedes first hook commit 719d1e2f by 12 m 37 s; 9 RED commits, each tests-only and before its fix.
+- WARNING 38c37760 broke an existing guard (tests/hooks/ruff-format.bats ENXIO) until 38fb6d5d; recorded as an L-083 repeat (9a392ec8).
+- WARNING b2862d10 rewrote the expectation of "AP: -C d;x" (ask → no decision, never allow) inside the fix commit.
+- INFO the continuation RED (e8682248) went green inside b2862d10; INFO 719d1e2f also adjusted test guards (awk regex, nojq PATH tools, model-invocation test).
+
+## External Library Evidence (context7-evidence-auditor agent)
+- PASS: no PyPI change, no major bump, no new runtime tool (bash, jq, git, coreutils already used by hooks).
+
+## Future-Proofing (future-proofing-auditor agent)
+- WARNING push-gate.sh:36-37 — the cap rationale cites the 0.28 s bare-loop probe; the hook's measured worst case at the cap is ~1 s and quadratic, so raising the cap on that figure could pass the 5 s timeout.
+- INFO "11 hooks" counts current and guarded by tests/test_doc_counts.py (7 passed); name lists in SECURITY.md:14, CLAUDE.md:58-61, foundations table unguarded; the publisher list repeated in 4 places; header "5 s" duplicates install-lib row; limits 300, 3, 64, PG_MIB unnamed; test rows hardcode the cap; `median_ms` ties index 10 to 20 runs.
+
+## User Override Decisions
+- No CRITICAL, so no per-finding panel. Ste's triage panel (2026-12-22): "Fix HIGH + small set (Recommended)"; `gh run rerun`: "Gate it: ask (Recommended)".
+- Fixed: the HIGH (brace split), gh run rerun, pypi/npm masks (+ report gate, contract), session-start wording, cap/docstring/helper comments, spec and README wording, not-caught additions. RED commit (tests only), then fafc8b85.
+- Recorded without change: TDD WARNING 1 (L-083 repeat), TDD WARNING 2 (context-log:147), code-reviewer E1 note, unpredicted files (all explained in tasks.md).
+
+## Follow-up
+- TODOS "push-gate: §6.8 review INFO deferred": named limits, hook-list name test, derived cap values in tests, publisher list in 4 places, header timeout duplicate, local origin/HEAD.

@@ -9,6 +9,14 @@
 **Why:** triage session 2026-11-11, after the archive check showed no open AA-MA plan. The run-evals nested-worktree item was listed here in error: it was fixed on 2026-10-29 (0b80d72a, clean checkout outside the repo) and re-verified 2026-12-06 with a real `.worktrees/*/evals` case, which the stubbed run never saw. **Effort:** varies · **Priority:** P1
 **Triage 2026-12-18:** the symlink-append, installed-lib and codemem git-isolation P1s are done (now under `## Completed`); the Stage D item was already there.
 
+### push-gate: differential fuzz test against bash (2026-12-22)
+**What:** a Hypothesis-driven test that builds commands from the hard parts of bash quoting (`'…'`, `$'…'`, `$$`, `"…$x…"`, backslash-newline, `#` comments, heredocs, `;`/`&&`/newline) around a `git push`, runs each through real bash with a stub `git` on PATH that records whether it ran, and fails when bash runs the push but `claude-code/hooks/push-gate.sh` returns no decision. Opt-in under the `slow` marker; seed failures become `tests/hooks/push-gate.bats` rows.
+**Why:** push-gate M2 fixed seven review passes of quoting corner cases one example at a time; a differential test finds a whole class at once, and turns "the reviewer found another" into a measured gap rate. Triage its finds with the L-060 repeat (2026-12-22): only plausible forms are fixed. **Effort:** M · **Priority:** P3
+
+### Wire the review stop rule into `/execute-aa-ma-milestone` for background security reviews (2026-12-22)
+**What:** add one step to `claude-code/skills/execute-aa-ma-milestone/` (or `security-auditor.md` § Threat model) saying how to triage a background security-review finding that arrives mid-milestone: reproduce, quote the plan's threat model, fix only plausible or fail-open-on-allow findings, list the rest, at most one round. Today the stop rule is wired only into `/sole-dev-merge` Step 2.
+**Why:** L-060's repeat note: a lesson not wired into the step where the decision is made does not fire; it broke again in push-gate M2 (seven passes). **Effort:** S · **Priority:** P2
+
 ### push-gate: publishing commands not caught (2026-12-22)
 **What:** `docker buildx build --push`, `docker image push`, `cargo publish`, `pnpm publish` and `poetry publish` publish without a prompt: the push gate (`claude-code/hooks/push-gate.sh`) gates `uv publish`, `twine upload`, `npm publish` and `docker push` only (E2 gated four commands; the hook header lists the rest as not caught). Gate one only with a `tests/hooks/push-gate.bats` matrix row and a fast-path word for it.
 **Why:** push-gate CEO review E2 and the M2 header's not-caught list. **Effort:** S · **Priority:** P3

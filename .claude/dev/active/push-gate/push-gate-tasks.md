@@ -41,7 +41,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. BASELINE pytest passed=4132 failed=0 skipped=2 | bats ok=731 not_ok=0 at 05f5274a; committed 6 AA-MA artefacts + design spec (A7-A9, E1-E3, R1, V1-V3) + CONTEXT.md wording; reports/ left untracked
 
 ### Sub-step 1.1: Build the throwaway prototype
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 1.0
 - Effort: 0.3 h
@@ -52,7 +52,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - piping `tests/fixtures/hook-payloads/PreToolUse-Bash.json` (command replaced via `tests/lib/hook_payloads.bash`) prints `.hookSpecificOutput.permissionDecision` `ask` for `git push origin feat/x`; `allow` with `.systemMessage` for `git push -u origin HEAD` with `CLAUDE_AUTOPILOT=1`; nothing for `ls`
   - `git -C <scratch>/proto-repo remote get-url origin` starts with `/` (L-058)
 - Artefacts: prototype branch
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. Skill(prototype) SPIKE: prototype/push-gate @3813ecf8 (local only, worktree /tmp/claude-1000/s/542535850365/scratchpad/m1-proto-wt), files proto-hook.sh, settings.json, setup_scratch.sh, spike_offline.sh, SETUP.md; offline spike VERDICT YES 5/5 (ask for git push origin feat/x; allow+systemMessage for git push -u origin HEAD with CLAUDE_AUTOPILOT=1; ask without AP; ask for HEAD:main under AP; none for ls); scratch repo .../m1-scratch.dLMh/proto-repo on feat/x, origin = local bare path (get-url starts with /), origin holds only main. Deviation: bare origin made by git clone --bare instead of a hand push (same state, no push). feat..proto = 1 commit, absent from feat/push-gate.
 
 ### Sub-step 1.2: Live sessions and verdict (HITL)
 - Status: PENDING

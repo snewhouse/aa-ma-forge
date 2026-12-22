@@ -138,6 +138,7 @@ OTHER_ASK_ALLOW=(
     'twine upload dist/*' 'docker push r/i:1' $'git push\r' $'git push \x1b[2K'
     'git push origin HEAD:main' 'git push --tags origin HEAD'
     $'git \\\npush origin feat/x' $'g\\\nit push' $'gh api x \\\n-X PUT' $'sdm.sh \\\nship' $'bash -c "git \\\npush"'
+    $'echo hi # note \\\ngit push' $'echo \\\\\ngit push' $'cat <<\'EOF\'\nx \\\nEOF\ngit push'
 )
 
 # --- plain commands: no decision --------------------------------------------------------------
@@ -297,6 +298,13 @@ OTHER_ASK_ALLOW=(
 @test "gh api x \\<newline> -X PUT → ask" { expect ask $'gh api x \\\n-X PUT'; }
 @test "sdm.sh \\<newline> ship → ask" { expect ask $'sdm.sh \\\nship'; }
 @test "continuation inside a double-quoted bash -c → ask" { expect ask $'bash -c "git \\\npush"'; }
+
+# Context matters (security review 2026-12-22, second pass): a comment ending in a backslash does
+# not continue, `\\` + newline is an escaped backslash then a separator, and a quoted heredoc body
+# is literal. Matching runs on the raw and the joined text; either one gated asks.
+@test "comment ending in a backslash, then git push → ask" { expect ask $'echo hi # note \\\ngit push'; }
+@test "escaped backslash then newline, then git push → ask" { expect ask $'echo \\\\\ngit push'; }
+@test "quoted heredoc body ending in a backslash, then git push → ask" { expect ask $'cat <<\'EOF\'\nx \\\nEOF\ngit push'; }
 
 # --- control characters, edge inputs ---------------------------------------------------------
 

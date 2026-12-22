@@ -192,7 +192,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: HITL (maintainer approved the wording via AskUserQuestion: 'Approve as written' for the CLAUDE.md bypass row + ADR-0020 note; 'Approve, include (c)' for TODOS + CHANGELOG). Committed text equals the approved text (context-log '2026-12-22 Step 2.5 wording approved' quotes the row and the note); one factual correction: the new TODOS audit-item-d entry cites CLAUDE.md:143-144, since the new row moved the plan's 142-143 (grep-checked). CLAUDE.md Hook Bypasses + Autopilot row (:138); ADR-0020 note (:66); TODOS PR #118 entry marked done (719d1e2f, b2862d10, a8093dc1, b88ec72b) + three P3 entries (publishers not caught; audit item d; stale kill-switch comments in aa-ma-impact-preedit.sh:32 and ruff-format.sh:16); CHANGELOG one '## Unreleased' above '## v0.22.0' with ### Added and ### Security. pytest tests/test_doc_counts.py tests/skills/: 645 passed, 1 skipped.
 
 ### Sub-step 2.6: Full suites and review line
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 2.5
 - Effort: 0.3 h
@@ -203,7 +203,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - `bats tests/commands/sdm/` exits 0 (sdm unchanged, sanity)
   - the CRITICAL_PATH_REVIEW line is present in provenance
 - Artefacts: provenance
-- Result Log:
+- Result Log: Mode: AFK. At 451e0bb3: uv run pytest -q 4134 passed (rc 0); PATH=$PWD/.venv/bin:$PATH bats --recursive tests/hooks/ 989/989 (rc 0); PUSH_GATE_TIMING=1 bats tests/hooks/push-gate.bats rc 0, medians fast=15 heredoc3k=62 pytest=33 scan16k=174 ms in provenance; bats tests/commands/sdm/ 190/190 (needs an absolute .venv/bin on PATH: tests cd into temp repos, so a relative entry makes ruff exit 127). Critical-path review line in provenance (hook-modification, 5 files, GC1-GC8 line ranges, RF1-RF5 rows). An earlier full run found 2 milestone misses (rules ratchet, quoting finder), fixed in 20eb5db1. Security review pass 7 fixed (594a3900/bd63a3f4); passes 8-9 deferred under the L-060 stop rule (451e0bb3).
 
 ---
 

@@ -206,3 +206,7 @@ The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode
 - Artifacts: claude-code/hooks/push-gate.sh, claude-code/hooks/aa-ma-session-start.sh, scripts/lib/aa-ma-install-lib.sh, tests/hooks/push-gate.bats, session-start bats, src/aa_ma/secret_patterns.tsv, src/aa_ma/analysis/secrets.py, docs (counts, R1, CLAUDE.md bypass row, ADR-0020, CHANGELOG, TODOS, lessons L-060/L-083 repeats), regenerated plugin surface.
 - Tests: pytest 4137 passed; bats --recursive tests/hooks/ 997/997; bats tests/commands/sdm/ 190/190; shellcheck clean.
 - Next: Milestone 3 (go live) — Dependencies: Milestone 2; Step 3.0 merge via /sole-dev-merge (Ste types it) and install.
+
+## 2026-12-22 DECISION: go-live rule — merge and install at every code milestone (Ste)
+- Context: a side-agent note said the live hooks run from another checkout. Checked: `~/.claude` links into `~/.local/share/codemem-plugin-wt`, the ADR-0025 live worktree, detached at b043056e (last moved 2026-12-18, so it did not change during this session), behind origin/main 3ff9c0d9 (#142, #143 not live). The `-F` commit refusals came from the hook's code, which takes the signature only from the command text (TODOS audit item d), not from the worktree moving.
+- Decision (AskUserQuestion): "Merge + install each milestone". Code milestones end with /sole-dev-merge (Ste types it) and `scripts/install.sh`; ADR-0025's main-only rule stays. Wiring into /execute-aa-ma-milestone and an ADR-0025 note: TODOS P2 entry. For push-gate: "Start M3 Step 3.0" next.

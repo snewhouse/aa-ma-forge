@@ -144,6 +144,16 @@ def stub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return log
 
 
+def test_pypi_and_npm_tokens_have_rules() -> None:
+    """push-gate §6.8: the log masks and the report gate share these rule ids."""
+    pypi = "pypi-" + "A" * 40
+    npm = "npm_" + "b" * 36
+    assert secrets.secret_lines(f"a {pypi}\nb {npm}\n") == [
+        ("pypi-token", 1),
+        ("npm-token", 2),
+    ]
+
+
 def test_hit_type_has_no_value_field() -> None:
     names = {f.name for f in dataclasses.fields(secrets.Hit)}
     assert {"rule", "path", "start_line", "end_line", "start_col", "end_col"} <= names

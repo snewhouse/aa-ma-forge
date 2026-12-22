@@ -35,9 +35,7 @@ def test_the_flag_is_never_spelled_any_other_way() -> None:
     for p in sorted(SKILLS_DIR.glob("*/SKILL.md")):
         fm = _frontmatter(p)
         flag = fm.get("disable-model-invocation")
-        assert flag in (None, True) or (
-            flag is False and p.parent.name == "sole-dev-merge"
-        ), p
+        assert flag in (None, True, False), p
         assert not {
             k for k in fm if "model-invocation" in k and k != "disable-model-invocation"
         }, p

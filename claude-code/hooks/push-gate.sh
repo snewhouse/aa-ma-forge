@@ -33,13 +33,14 @@ PUSH_GATE_CAP=16384
 
 # fast_path_skip <command> — rc 0 when the command text holds none of the fast-path words as a
 # whole word, so no gated form can be present; rc 1 sends it to the slow path. A superset of the
-# gated matcher (same boundaries, looser: `uv.lock` takes the slow path). It reads the text with
-# backslash-newline removed, as bash does before parsing (`g\<newline>it push` is `git push`).
+# gated matcher (same boundaries, looser: `uv.lock` takes the slow path). It checks the raw text
+# and the text with backslash-newline removed (bash joins those lines outside comments and single
+# quotes: `g\<newline>it push` is `git push`); a word in either sends the command to the slow path.
 fast_path_skip() {
     local re='(^|[^A-Za-z0-9_])(git|gh|glab|uv|twine|npm|docker|sdm\.sh|release\.sh)([^A-Za-z0-9_]|$)'
-    local t="${1-}"
-    t=${t//\\$'\n'/}
-    if [[ $t =~ $re ]]; then
+    local raw="${1-}" t
+    t=${raw//\\$'\n'/}
+    if [[ $raw =~ $re || $t =~ $re ]]; then
         return 1
     fi
     return 0
@@ -579,11 +580,24 @@ safe_data_only() {
 }
 
 # gated <command> <cwd> — rc 0 when the command publishes (PG_FORM names the form), 1 when not,
-# 2 when it could not tell. Over the cap: no stripping; the matcher runs on the raw command.
-# Backslash-newline is removed first, as bash does before it parses (security review 2026-12-22).
+# 2 when it could not tell. It reads the command twice, as written and with backslash-newline
+# removed: bash joins those lines except in comments, single quotes and quoted heredoc bodies, and
+# the scanner does not track which, so either reading gated means ask (security review 2026-12-22).
 gated() {
+    local cmd="${1-}" cwd="${2-}" joined rc=0
+    gated_text "$cmd" "$cwd" || rc=$?
+    (( rc == 1 )) || return "$rc"
+    joined=${cmd//\\$'\n'/}
+    [[ $joined != "$cmd" ]] || return 1
+    rc=0
+    gated_text "$joined" "$cwd" || rc=$?
+    return "$rc"
+}
+
+# gated_text <text> <cwd> — gated's check on one reading of the command. Over the cap: no
+# stripping; the matcher runs on the raw text.
+gated_text() {
     local cmd="${1-}" cwd="${2-}" s stripped lit len rc
-    cmd=${cmd//\\$'\n'/}
     if (( ${#cmd} > PUSH_GATE_CAP )); then
         rc=0
         families_gated "$cmd" "$cwd" || rc=$?

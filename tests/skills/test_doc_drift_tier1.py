@@ -348,6 +348,37 @@ def test_skip_analyzer_rejects_a_bad_since(tmp_path: Path) -> None:
         assert "--since" in out.stderr, (bad, out.stderr)
 
 
+def test_skip_analyzer_rejects_a_bad_since_across_a_second_boundary(
+    tmp_path: Path,
+) -> None:
+    # git reads garbage as "now"; the clock read must come first, or a second ticking
+    # over between the two reads makes the garbage look like a past date (flaky under load).
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "chore: x")
+    real_date = shutil.which("date")
+    assert real_date, "date not on PATH"
+    stub = tmp_path / "bin"
+    stub.mkdir()
+    (stub / "date").write_text(
+        f'#!/bin/sh\nsleep 1.1\nexec {real_date} "$@"\n', encoding="utf-8"
+    )
+    (stub / "date").chmod(0o755)
+    env = {**os.environ, "PATH": f"{stub}{os.pathsep}{os.environ['PATH']}"}
+    out = subprocess.run(
+        ["bash", str(ANALYZER), "--json", "--since", "not a date at all"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT_S,
+        check=False,
+        env=env,
+    )
+    assert out.returncode == 2, (out.returncode, out.stdout)
+    assert "--since" in out.stderr, out.stderr
+
+
 def test_skip_analyzer_reports_a_git_failure(tmp_path: Path) -> None:
     _git(tmp_path, "init", "-q")
     (tmp_path / ".git" / "HEAD").write_text(

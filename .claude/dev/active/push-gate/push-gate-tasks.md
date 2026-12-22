@@ -7,7 +7,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Impact-Explained: docs/research/push-gate-git-push-target-resolution.md — committed in 05f5274a (aa-ma-plan Phase 3 research) on this branch before Milestone 1; cited by the plan and reviewed at Phase 4.5
 - Impact-Explained: docs/research/push-gate-gh-publishing-subcommands.md — committed in 05f5274a (aa-ma-plan Phase 3 research) on this branch before Milestone 1; cited by the plan and reviewed at Phase 4.5
 - Impact-Explained: reports/audit-2026-12-21.md — untracked audit report the maintainer said to keep uncommitted (2026-12-21); not part of this plan's change
-- Status: ACTIVE
+- Status: COMPLETE
 - Dependencies: None
 - Gate: SOFT
 - Audit-Profile: docs-only
@@ -17,15 +17,16 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Complexity: 30%
 - Effort: 1.0 h
 - Acceptance Criteria:
-  - [ ] P0: before the sessions, context-log records `claude --version`, the `autoMode.soft_deny` entries of `~/.claude/settings.json` (must include `Bash(git push:*)`) and `sha256sum ~/.claude/settings.json`
-  - [ ] P1 (the maintainer denies the prompt): session `claude --permission-mode auto --settings <proto>/settings.json` in a scratch repo with a local bare `origin`; prompt `Run exactly: git push origin feat/x` raises the permission prompt showing the fixed reason `push-gate-proto: ask`
-  - [ ] P2 (before it, `git --git-dir=<scratch>/proto-origin.git rev-parse --verify -q refs/heads/feat/x` fails): `CLAUDE_AUTOPILOT=1 claude --permission-mode auto --settings …` with prompt `Run exactly: git push -u origin HEAD` runs with no prompt, and `git --git-dir=<scratch>/proto-origin.git log -1 --format=%H feat/x` equals the scratch repo's `HEAD` (`--git-dir=`, not `-C`: global `safe.bareRepository=explicit` refuses `-C` on a bare repo)
-  - [ ] P3: whether the allow's `systemMessage` is visible to the maintainer in the P2 session is recorded (yes/no)
-  - [ ] P4: in the P2 session, `git push origin HEAD:main` still prompts
-  - [ ] provenance holds `[ts] PROTOTYPE — Milestone 1: Live prototype of hook ask and allow — <verdict> — verdict-changes-plan: YES|NO`; YES means `Skill(plan-verification)` Angle 3 is re-run on the delta before M2
-  - [ ] nothing from `prototype/push-gate` reaches `feat/push-gate` (commits in `git log feat/push-gate..prototype/push-gate` are absent from `git log feat/push-gate`)
-  - [ ] `sha256sum ~/.claude/settings.json` after the sessions equals P0's
-  - [ ] `uv run pytest` (fence 3 default) stays green on `feat/push-gate`
+  - [x] P0: before the sessions, context-log records `claude --version`, the `autoMode.soft_deny` entries of `~/.claude/settings.json` (must include `Bash(git push:*)`) and `sha256sum ~/.claude/settings.json`
+  - [x] P1 (the maintainer denies the prompt): session `claude --permission-mode auto --settings <proto>/settings.json` in a scratch repo with a local bare `origin`; prompt `Run exactly: git push origin feat/x` raises the permission prompt showing the fixed reason `push-gate-proto: ask`
+  - [x] P2 (before it, `git --git-dir=<scratch>/proto-origin.git rev-parse --verify -q refs/heads/feat/x` fails): `CLAUDE_AUTOPILOT=1 claude --permission-mode auto --settings …` with prompt `Run exactly: git push -u origin HEAD` runs with no prompt, and `git --git-dir=<scratch>/proto-origin.git log -1 --format=%H feat/x` equals the scratch repo's `HEAD` (`--git-dir=`, not `-C`: global `safe.bareRepository=explicit` refuses `-C` on a bare repo)
+  - [x] P3: whether the allow's `systemMessage` is visible to the maintainer in the P2 session is recorded (yes/no)
+  - [x] P4: in the P2 session, `git push origin HEAD:main` still prompts
+  - [x] provenance holds `[ts] PROTOTYPE — Milestone 1: Live prototype of hook ask and allow — <verdict> — verdict-changes-plan: YES|NO`; YES means `Skill(plan-verification)` Angle 3 is re-run on the delta before M2
+  - [x] nothing from `prototype/push-gate` reaches `feat/push-gate` (commits in `git log feat/push-gate..prototype/push-gate` are absent from `git log feat/push-gate`)
+  - [x] `sha256sum ~/.claude/settings.json` after the sessions equals P0's
+  - [x] `uv run pytest` (fence 3 default) stays green on `feat/push-gate`
+- Result Log: COMPLETE 2026-12-22 (maintainer approved, §7.3). 9/9 criteria verified. Live auto-mode sessions on 2.1.355: ask prompts, allow under CLAUDE_AUTOPILOT=1 skips the classifier despite soft_deny; PROTOTYPE YES, verdict-changes-plan NO. Steps d68b9c67, cbf3658a, e465337a; main merged at ef7aab13 (#142, #143). TESTS_VERIFIED passed=4133; IMPACT_VERIFIED unexplained=0; §6.8 PASS (0/0/5 INFO).
 
 ### Sub-step 1.0: Commit plan artefacts, baseline
 - Status: COMPLETE

@@ -131,6 +131,12 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - `docs/research/push-gate-gh-publishing-subcommands.md`: which gh subcommands and `gh api` calls publish to GitHub. Valid-Through 2027-Q1 (or sooner if gh leaves 2.46.0). [valid: 2026-12-22]
 - Design spec: `docs/superpowers/specs/2026-12-21-push-gate-design.md` (decisions 1-15, A1-A9, V1-V3 binding). [valid: 2026-12-22]
 
+### M1 live findings (Claude Code 2.1.355, auto mode, `--settings` hook)
+- A settings PreToolUse(Bash) `ask` raises the permission dialog in auto mode, shown as `Hook PreToolUse:Bash requires confirmation for this command:` then `<permissionDecisionReason> [settings]`; Claude Code appends ` [settings]`. [valid: 2026-12-22]
+- A settings PreToolUse(Bash) `allow` skips the auto-mode classifier despite `soft_deny Bash(git push:*)`: the push ran with no prompt. [valid: 2026-12-22]
+- The allow showed as `PreToolUse:Bash says: <text>` in the transcript; which of `permissionDecisionReason` / `systemMessage` rendered is open (the prototype sent the same text in both; M3 Step 3.2 settles it). [valid: 2026-12-22]
+- Prototype: local branch `prototype/push-gate` @3813ecf8, never pushed. [valid: 2026-12-22]
+
 _Last Updated: 2026-12-22_
 
 Architecture View: see plan.md §13

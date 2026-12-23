@@ -39,7 +39,9 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("github-token", re.compile(r"gh[pousr]_[A-Za-z0-9]{36,}")),
     ("github-pat", re.compile(r"github_pat_[A-Za-z0-9_]{22,}")),
     ("gitlab-token", re.compile(r"glpat-[0-9A-Za-z_-]{20,}")),
-    ("pypi-token", re.compile(r"pypi-[0-9A-Za-z_-]{16,}")),
+    # A real token is pypi- plus a base64 macaroon, which always starts AgE; the anchor keeps
+    # names like pypi-publish-workflow out (merge review, push-gate).
+    ("pypi-token", re.compile(r"pypi-AgE[0-9A-Za-z_-]{50,}")),
     ("npm-token", re.compile(r"npm_[0-9A-Za-z]{36,}")),
     ("google-api-key", re.compile(r"AIza[0-9A-Za-z_-]{35}")),
     ("stripe-key", re.compile(r"(?:sk|rk)_live_[0-9A-Za-z]{24,}")),

@@ -1167,3 +1167,20 @@ ap_notes_dir() {
     git_in_repo commit -q -m "docs: readme"
     expect allow "$SHIP"
 }
+
+# --- Autopilot removed (M3 3.7, Ste 2026-12-23): the gate only asks --------------------------
+@test "removed Autopilot: CLAUDE_AUTOPILOT=1 + installed sdm.sh ship → ask" {
+    export CLAUDE_AUTOPILOT=1 CLAUDE_PROJECT_DIR="$REPO"
+    stub_installed_sdm
+    expect ask '~/.claude/skills/sole-dev-merge/scripts/sdm.sh ship'
+}
+@test "removed Autopilot: CLAUDE_AUTOPILOT=1 + git push -u origin HEAD on a feature branch → ask" {
+    export CLAUDE_AUTOPILOT=1 CLAUDE_PROJECT_DIR="$REPO"
+    expect ask 'git push -u origin HEAD'
+}
+@test "removed Autopilot: the hook has no allow path and never reads CLAUDE_AUTOPILOT" {
+    run grep -nE 'emit_decision[[:space:]]+allow|emit_allow|"allow"' "$HOOK"
+    [ "$status" -eq 1 ]
+    run grep -n 'CLAUDE_AUTOPILOT' "$HOOK"
+    [ "$status" -eq 1 ]
+}

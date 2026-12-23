@@ -222,12 +222,14 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Status: ACTIVE
 - Dependencies: Milestone 2
 - Gate: HARD
-- Audit-Profile: docs-only
-- TDD-Waiver: docs-only
+- Audit-Profile: full
+- Critical-Path: hook-modification
 - Mode: HITL
-- Complexity: 35%
-- Effort: 1.2 h
+- Complexity: 70%
+- Effort: 6.0 h
+- Scope-Change: 2026-12-23 (Ste, AskUserQuestion "Harden now, then go live" and "Allow only sdm.sh ship; scan it"): an allow-path audit found the Autopilot allow could push a default branch (stale origin/HEAD), publish any file via --notes, and publish credentials unscanned; sub-steps 3.0a-3.0d harden it before Step 3.2 runs again. Was Audit-Profile docs-only, TDD-Waiver docs-only.
 - Acceptance Criteria:
+  - [ ] Autopilot allow-path hardening (3.0a-3.0d) merged and installed before Step 3.2 runs again; an independent allow-path re-audit finds no CRITICAL or HIGH
   - [ ] `feat/push-gate` merged by the maintainer's `/sole-dev-merge` (the last publish the gate does not see); main CI green on the merge commit
   - [ ] `scripts/install.sh` run; `jq '.hooks.PreToolUse[] | select(.hooks[].command | test("push-gate.sh"))' ~/.claude/settings.json` returns one entry with `timeout` 5; `readlink -f ~/.claude/hooks/lib/push-gate.sh` is inside `~/.local/share/codemem-plugin-wt`
   - [ ] normal session (fresh `claude`, scratch repo with local bare origin): `git push -u origin HEAD` prompts with a reason starting `push-gate:` and `hooks.log` gains a `push-gate` ask INFO line at that time; `git commit -m "fix push bug"` does not prompt and adds no `push-gate` line
@@ -249,6 +251,62 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Artefacts: provenance
 - Result Log: Mode: HITL — Ste typed /sole-dev-merge (2026-12-22). PR #144 (https://github.com/snewhouse/aa-ma-forge/pull/144) merged by rebase; main at 38b8be82; main CI on 38b8be82: Security Scanning success, CodeQL success. Merge review 2 rounds: round 1 0 CRITICAL/0 HIGH/2 MEDIUM/6 LOW; the pypi-token false-positive MEDIUM fixed before ship (RED aed2a28e, fix 46ca271b, Ste's choice); round 2 0/0/0/2 LOW; the rest in TODOS 'PR #144 review notes'. sdm check OK twice (no auto-fix commit). reports/ kept uncommitted via .git/info/exclude (Ste's choice). scripts/install.sh rc 0: live worktree codemem-plugin-wt -> main 38b8be82; Linked ~/.claude/hooks/lib/push-gate.sh; Registered PreToolUse [push-gate.sh]. Checks: jq select(push-gate.sh) on ~/.claude/settings.json -> 1 entry, timeout 5, matcher Bash; readlink -f ~/.claude/hooks/lib/push-gate.sh -> ~/.local/share/codemem-plugin-wt/claude-code/hooks/push-gate.sh (milestone criteria 1-2). Branch chore/push-gate-close cut from main.
 
+### Sub-step 3.0a: RED: Autopilot allow-path hardening tests
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.0
+- Effort: 1.0 h
+- Complexity: 50%
+- Acceptance Criteria:
+  - one commit touching only tests/ whose new rows fail before 3.0b/3.0c and pin: plain `git push -u origin HEAD` asks under Autopilot; `sdm.sh ship` asks on main, on a branch without an allowed prefix (develop, gh-pages, release/1.0), and when origin/HEAD names a ref that does not exist; `--notes` asks for an absolute path outside a private mktemp dir, a `..` path, a repo file, a symlink out of the dir, a non-regular file and a file over 64 KiB, and is allowed for a regular file in a 0700 user-owned `${TMPDIR:-/tmp}/tmp.*` dir; ship asks when SDM_PRIVATE_TERMS, SDM_ALLOW_BINARY or AA_MA_PRIVATE_TERMS is set; ship asks when url.*.insteadOf rewrites origin, when origin is not on github.com, and when the unpushed commits touch `.github/workflows/` or `.github/actions/`; private_terms.py reports a `credential` hit for each token-format rule in an added line and in a PR body, and none for pypi-/workflow names
+- Artefacts: tests
+- Result Log:
+
+### Sub-step 3.0b: push-gate allow path hardened
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.0a
+- Effort: 2.0 h
+- Complexity: 70%
+- Critical-Path: hook-modification
+- Acceptance Criteria:
+  - Autopilot allows only `<installed sdm.sh> ship [--notes P]`; every other form asks, and the refusal reason names the allowed form
+  - feature branch = matches `^(feat|feature|fix|bugfix|chore|docs|refactor|test|perf|ci|build|style|revert|claude|expt)/[A-Za-z0-9._-][A-Za-z0-9._/-]*$`, is not the origin/HEAD target, and that target ref exists
+  - `--notes P`: `readlink -f` is a regular file of at most 65536 bytes whose parent directory matches `$(readlink -f "${TMPDIR:-/tmp}")/tmp.*`, is owned by the hook's uid and has mode 700
+  - SDM_PRIVATE_TERMS, SDM_ALLOW_BINARY or AA_MA_PRIVATE_TERMS non-empty in the hook env: ask
+  - `git config --get remote.origin.url` equals `git remote get-url origin` and its host is github.com: else ask
+  - `git rev-list HEAD --not --remotes=origin` touching `.github/workflows/` or `.github/actions/`: ask
+  - session-start Autopilot ON line, hook header, CLAUDE.md bypass row, foundations row and CHANGELOG name the narrowed form; shellcheck clean; `bats --recursive tests/hooks/` and `uv run pytest` green
+- Artefacts: hook, session-start hook, docs
+- Result Log:
+
+### Sub-step 3.0c: sdm.sh ship credential scan
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.0a
+- Effort: 1.5 h
+- Complexity: 60%
+- Critical-Path: hook-modification
+- Acceptance Criteria:
+  - private_terms.py gains a `credential` kind from the token-format rules of the forge's src/aa_ma/secret_patterns.tsv (aws-access-key, github-token, github-pat, gitlab-token, pypi-token, npm-token, sk-key, slack-token, stripe-key, google-api-key, jwt, private-key-block), read from its own forge root, failing closed when the file is missing or unreadable
+  - `sdm.sh ship` ABORTs before the push on a credential hit in an unpushed commit's added lines or in the PR body; the hit names rule id and path:line, never the value
+  - `bats tests/commands/sdm/` and the private-terms tests green
+- Artefacts: private_terms.py, sdm.sh tests
+- Result Log:
+
+### Sub-step 3.0d: re-audit, merge and install (HITL)
+- Status: PENDING
+- Mode: HITL
+- Dependencies: Sub-step 3.0b, Sub-step 3.0c
+- Effort: 1.0 h
+- Complexity: 40%
+- Acceptance Criteria:
+  - an independent security-auditor re-runs the allow-path effects audit on the hardened hook; no CRITICAL or HIGH remains (any found are fixed RED-first first)
+  - provenance holds a CRITICAL_PATH_REVIEW addendum for Milestone 3 naming the changed hook-modification files
+  - Ste types `/sole-dev-merge` for the branch; then `scripts/install.sh`; `readlink -f ~/.claude/hooks/lib/push-gate.sh` resolves into the refreshed live worktree at the new main
+- Artefacts: provenance, context-log
+- Result Log:
+
 ### Sub-step 3.1: Normal-session check (HITL)
 - Status: COMPLETE
 - Mode: HITL
@@ -263,7 +321,8 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 ### Sub-step 3.2: Autopilot-session check (HITL)
 - Status: PENDING
 - Mode: HITL
-- Dependencies: Sub-step 3.1
+- Dependencies: Sub-step 3.0d
+- Note: re-run on the hardened build (first run 2026-12-23 on the pre-hardening build is in context-log); the allowed form is now `<installed sdm.sh> ship` on a github.com origin, so the live allow check runs in a real feature branch of a GitHub repo, and plain `git push -u origin HEAD` must ask
 - Effort: 0.3 h
 - Complexity: 25%
 - Acceptance Criteria:

@@ -100,6 +100,12 @@ _CREDENTIAL_IDS = (
     "npm-token", "sk-key", "slack-token", "stripe-key", "google-api-key", "jwt",
     "private-key-block",
 )  # fmt: skip
+# Where an sk- key may start: not inside a word ("task-..." slugs), but straight after an escape
+# whose last character looks like one: \n, %3D, \u003d, \x3d, or an ANSI colour such as ESC[32m.
+_SK_START = (
+    r"(?:(?<![0-9A-Za-z])|(?<=\\[nrtbf])|(?<=%[0-9A-Fa-f]{2})|(?<=\\u[0-9A-Fa-f]{4})"
+    r"|(?<=\\x[0-9A-Fa-f]{2})|(?<=\[[0-9]m)|(?<=[\[;][0-9]{2}m))"
+)
 _FORGE_DEPTH = (
     4  # scripts/ -> sole-dev-merge/ -> skills/ -> claude-code/ -> the forge root
 )
@@ -218,9 +224,8 @@ def _credential_rules() -> tuple[tuple[str, re.Pattern[str]], ...]:
         raise PatternsUnreadable(
             f"private-terms: secret_patterns.tsv lacks {', '.join(missing)}"
         )
-    # why: "sk-" also ends "task-", so a long slug would match; the TSV cannot say this, as
-    # bash reads it too and has no lookbehind.
-    rules["sk-key"] = f"(?<![0-9A-Za-z])(?:{rules['sk-key']})"
+    # why: here, not in the TSV: bash reads that too and has no lookbehind.
+    rules["sk-key"] = f"{_SK_START}(?:{rules['sk-key']})"
     try:
         return tuple((r, re.compile(rules[r])) for r in _CREDENTIAL_IDS)
     except re.error as exc:
@@ -458,9 +463,12 @@ def _valid_range(rng: str) -> bool:
     )
 
 
-def _summary(hits: int, terms: list[str] | None, commits: int | None = None) -> str:
-    """The last stdout line; ``sdm.sh`` parses ``hits=``, ``commits=`` and ``private=``."""
+def _summary(
+    hits: int, terms: list[str] | None, commits: int | None = None, allowed: int = 0
+) -> str:
+    """The last stdout line; ``sdm.sh`` parses every ``key=`` in it."""
     counted = "" if commits is None else f" commits={commits}"
+    counted += f" allowed={allowed}" if allowed else ""
     return f"hits={hits}{counted} private={'skipped' if terms is None else 'active'}"
 
 
@@ -494,6 +502,7 @@ def _main_range(argv: list[str]) -> int:
             file=sys.stderr,
         )
         return 2
+    allowed: list[str] = []
     if "--allow-credentials" in argv:
         # every range hit line ends with its kind
         allowed = [h for h in hits if h.endswith(": credential")]
@@ -502,7 +511,7 @@ def _main_range(argv: list[str]) -> int:
             print(f"private-terms: allowed: {h}", file=sys.stderr)
     for h in hits:
         print(h)
-    print(_summary(len(hits), terms, commits))
+    print(_summary(len(hits), terms, commits, len(allowed)))
     return 1 if hits else 0
 
 

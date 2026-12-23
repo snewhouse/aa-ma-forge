@@ -281,7 +281,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: 453db24d: Autopilot allows only installed sdm.sh ship [--notes P]; plain git push asks (reason names sdm.sh ship). New rules notes path, scan setting, GH_HOST, origin URL, CI config, origin/HEAD target, branch-name prefixes. 29 RED rows from 7d22dfe7 plus 2 GH_HOST rows (RED seen, then GREEN) pass; one outdated -C row now expects the only-ship ask. Full bats --recursive tests/hooks/ 1012 ok rc 0; pytest 4139 passed, 3 failed = the Step 3.6 RED rows in test_private_terms_range.py (expected). shellcheck clean. Effects audit of ship env: gh always -R SLUG (GH_REPO moot), GH_HOST closed, AA_MA_PLAN_DIR only a scanned path line, AA_MA_FOOTER_HELPER check-only, Bash-tool TMPDIR unset so mktemp -d makes /tmp/tmp.* (live check at 3.2). Plugin-surface golden gains hook:push-gate.sh -> skill:sole-dev-merge (ON_DISK).
 
 ### Sub-step 3.6: sdm.sh ship credential scan
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 3.4
 - Effort: 1.5 h
@@ -292,7 +292,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - `sdm.sh ship` ABORTs before the push on a credential hit in an unpushed commit's added lines or in the PR body; the hit names rule id and path:line, never the value
   - `bats tests/commands/sdm/` and the private-terms tests green
 - Artefacts: private_terms.py, sdm.sh tests
-- Result Log:
+- Result Log: ff73070a: private_terms.py credential layer (12 token rules from src/aa_ma/secret_patterns.tsv via its own forge checkout; kind credential prints rule id only; tokens in printed paths -> [REDACTED:<id>]; missing TSV or rule -> exit 2). RED 7d22dfe7 (3 rows) + file-name masking row (RED seen) now pass. Scanner + adopted-skills tests 134 passed; sdm bats tests/commands 288 ok 0 failed; full pytest 4143 passed 0 failed. Stdlib-only third TSV reader (why-comment).
 
 ### Sub-step 3.7: re-audit, merge and install (HITL)
 - Status: PENDING

@@ -23,7 +23,12 @@ SCRIPT = (
 )
 HOME_PATH = "/ho" + "me/alice/notes"  # built, so this file holds no literal home path
 EMAIL = "bob" + "@" + "example.org"
-HIT_RE = re.compile(r"^[0-9a-f]{7,40} \S.*: (private|home-path|email|lfs|binary)$")
+HIT_RE = re.compile(
+    r"^[0-9a-f]{7,40} \S.*: (private|home-path|email|lfs|binary|credential)$"
+)
+# Built at runtime, so this file holds no literal token (it is pushed through the scan).
+GHP = "ghp_" + "a1B2c3D4e5F6g7H8i9J0" + "k1L2m3N4o5P6q7R8"
+AKIA = "AKIA" + "Q7ZXM3PL" + "K9WRT2VB"
 
 
 def _git(repo: Path, *args: str, input_text: str | None = None, **extra: str) -> str:
@@ -438,3 +443,51 @@ def test_lfs_oid_line_variants_are_hits(repo, oid_line) -> None:
     res = _scan(repo, "--range", "base..HEAD")
     assert res.returncode == 1
     assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == ["p.bin:2: lfs"]
+
+
+def test_credential_in_an_added_line_is_flagged_without_its_value(repo) -> None:
+    """push-gate M3 3.0c: ship must not publish a committed token unprompted."""
+    _commit(repo, "feat: cfg", {"cfg.py": f"TOKEN = '{GHP}'\nKEY = '{AKIA}'\n"})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1, res.stderr
+    hits = _hits(res.stdout)
+    assert [h.split(" ", 1)[1] for h in hits] == [
+        "cfg.py:1: credential",
+        "cfg.py:2: credential",
+    ]
+    assert GHP not in res.stdout and AKIA not in res.stdout
+
+
+def test_credential_in_a_pr_body_names_the_rule_not_the_value(tmp_path) -> None:
+    body = tmp_path / "body.md"
+    body.write_text(f"## Notes\n\nuse {GHP} here\n", encoding="utf-8")
+    res = _scan(tmp_path, "--no-private", str(body))
+    assert res.returncode == 1, res.stderr
+    assert "credential" in res.stdout and "github-token" in res.stdout
+    assert GHP not in res.stdout
+
+
+def test_pypi_names_are_not_credentials(repo) -> None:
+    _commit(
+        repo,
+        "ci: publish",
+        {"w.yml": "name: pypi-publish-workflow\nuses: pypi-trusted-publishing\n"},
+    )
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 0, res.stdout
+
+
+def test_missing_secret_patterns_fail_closed(repo, tmp_path) -> None:
+    """A copy with no forge src/aa_ma/secret_patterns.tsv above it cannot vouch: exit 2."""
+    lone = tmp_path / "lone" / "private_terms.py"
+    lone.parent.mkdir()
+    lone.write_text(SCRIPT.read_text(encoding="utf-8"), encoding="utf-8")
+    _commit(repo, "feat: clean", {"b.txt": "nothing\n"})
+    res = subprocess.run(
+        [sys.executable, "-I", str(lone), "--range", "base..HEAD"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 2, (res.returncode, res.stdout, res.stderr)

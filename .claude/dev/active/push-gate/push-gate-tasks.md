@@ -310,7 +310,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK — auto-dispatched. RED 7758196a (3 rows failed: ship asks, no allow path, no session line), GREEN 4cd0abc8, docs + dead code 9adfb53a; 3aecd3b2 narrowed one over-broad assertion. push-gate.sh 1284 -> 954 lines; emits only ask or nothing; grep -rn CLAUDE_AUTOPILOT claude-code/ finds nothing. aa-ma-session-start.sh equals 3ff9c0d9. Autopilot-only bats rows deleted. Final tree: bats --recursive tests/hooks/ tests/commands/ 1216 ok rc 0; uv run pytest 4143 passed rc 0; shellcheck clean; lint-views render PASS. First full pytest caught push-gate.sh missing from the named orphan set (fixed with reason). README.md and SECURITY.md do not name Autopilot. Docs per criterion, spec A11, reference superseding block, two Autopilot TODOS items closed.
 
 ### Sub-step 3.8: Review, merge and install (HITL)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 3.7
 - Effort: 1.0 h
@@ -320,7 +320,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - provenance holds a CRITICAL_PATH_REVIEW addendum for Milestone 3 naming the changed hook-modification files
   - Ste types `/sole-dev-merge` for the branch; then `scripts/install.sh`; `readlink -f ~/.claude/hooks/lib/push-gate.sh` resolves into the refreshed live worktree at the new main
 - Artefacts: provenance, context-log
-- Result Log:
+- Result Log: Mode: HITL — Ste chose Proceed, then typed /sole-dev-merge (2026-12-23). Reviews: 3.8 pair 0 CRITICAL 0 HIGH; PR #145 round 1 0 CRITICAL 0 HIGH 2 MEDIUM 5 LOW. Shipped with SDM_ALLOW_CREDENTIALS=1 for one checked-fake hit (8e0fddd9, Ste approved). PR #145 merged by rebase, main 09279054; PR CI green. install.sh rc 0; readlink -f resolves into codemem-plugin-wt at 09279054; settings.json has one push-gate entry, timeout 5; the live hook asks for git push and sdm.sh ship with CLAUDE_AUTOPILOT=1 and has no CLAUDE_AUTOPILOT read. Critical-path addendum in provenance. Review MEDIUMs fixed on chore/push-gate-close-2 (goes out with the close-out merge).
 
 ### Sub-step 3.1: Normal-session check (HITL)
 - Status: COMPLETE

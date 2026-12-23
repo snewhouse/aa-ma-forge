@@ -892,7 +892,7 @@ nojq_bin() {
 }
 @test "a PyPI or npm token on the command line never reaches hooks.log (§6.8)" {
     # why: token-shaped strings are assembled at runtime so no literal secret is committed
-    local pypi="pypi-""$(printf 'A%.0s' {1..40})" npm="npm_""$(printf 'b%.0s' {1..36})"
+    local pypi="pypi-""AgE""$(printf 'A%.0s' {1..60})" npm="npm_""$(printf 'b%.0s' {1..36})"
     expect ask "twine upload -u __token__ -p ${pypi} dist/x.whl"
     run ! grep -F "$pypi" "$CLAUDE_HOOK_LOG"
     grep -qF '[REDACTED:pypi-token]' "$CLAUDE_HOOK_LOG"

@@ -146,12 +146,23 @@ def stub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def test_pypi_and_npm_tokens_have_rules() -> None:
     """push-gate §6.8: the log masks and the report gate share these rule ids."""
-    pypi = "pypi-" + "A" * 40
+    pypi = "pypi-" + "AgE" + "A" * 60
     npm = "npm_" + "b" * 36
     assert secrets.secret_lines(f"a {pypi}\nb {npm}\n") == [
         ("pypi-token", 1),
         ("npm-token", 2),
     ]
+
+
+def test_pypi_rule_ignores_hyphenated_names() -> None:
+    """Real PyPI tokens start `pypi-AgE` (a macaroon header); package and workflow names do not."""
+    for name in (
+        "name: pypi-publish-workflow",
+        "pypi-trusted-publishing",
+        "pypi-release-on-tag-push",
+    ):
+        assert secrets.secret_lines(name) == [], name
+        assert secrets.redact_text(name) == name, name
 
 
 def test_hit_type_has_no_value_field() -> None:

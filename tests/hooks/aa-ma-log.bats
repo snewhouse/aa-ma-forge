@@ -111,12 +111,18 @@ ts_re='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{
 @test "log_* masks PyPI and npm tokens (push-gate §6.8)" {
     . "$LIB"
     # why: token-shaped strings are assembled at runtime so no literal secret is committed
-    local pypi="pypi-""$(printf 'A%.0s' {1..40})" npm="npm_""$(printf 'b%.0s' {1..36})"
+    local pypi="pypi-""AgE""$(printf 'A%.0s' {1..60})" npm="npm_""$(printf 'b%.0s' {1..36})"
     log_warn h "p=$pypi n=$npm"
     run ! grep -qF "$pypi" "$CLAUDE_HOOK_LOG"
     run ! grep -qF "$npm" "$CLAUDE_HOOK_LOG"
     grep -qF 'p=[REDACTED:pypi-token]' "$CLAUDE_HOOK_LOG"
     grep -qF 'n=[REDACTED:npm-token]' "$CLAUDE_HOOK_LOG"
+}
+
+@test "log_* leaves pypi- package and workflow names alone (push-gate merge review)" {
+    . "$LIB"
+    log_warn h "job=pypi-publish-workflow uses pypi-trusted-publishing"
+    grep -qF 'job=pypi-publish-workflow uses pypi-trusted-publishing' "$CLAUDE_HOOK_LOG"
 }
 
 @test "near-miss strings are left alone" {

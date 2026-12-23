@@ -101,6 +101,15 @@ Research files: `docs/research/push-gate-claude-code-pretooluse-semantics.md`,
   `npm publish`, `docker push` always ask; `push-gate.sh --autopilot-status` feeds a session-start line
   showing when Autopilot is on. README and CLAUDE.md kill-switch wording names push-gate as the exception (R1).
 - **A9 (narrows 4; CEO review D7):** Autopilot runs `sdm.sh ship` only when the given path resolves (`readlink -f`) to the installed copy `~/.claude/skills/sole-dev-merge/scripts/sdm.sh`; a repo-relative or any other `sdm.sh` asks (L-038).
+- **A10 (narrows 4, A1 and A9; M3 scope change 2026-12-23, approved by Ste):** Autopilot allows only the
+  installed `sdm.sh ship [--notes P]`; a plain `git push` asks. The allow also needs: a branch with a
+  feature prefix (`feat|feature|fix|bugfix|chore|docs|refactor|test|perf|ci|build|style|revert|claude|expt/…`);
+  the `origin/HEAD` target ref present; `--notes` a regular file of at most 64 KiB directly in a `tmp.*`
+  folder under `$TMPDIR` that the user owns with mode 700; `SDM_PRIVATE_TERMS`, `SDM_ALLOW_BINARY` and
+  `AA_MA_PRIVATE_TERMS` unset; `GH_HOST` unset or `github.com`; `remote.origin.url` as configured equal to its `insteadOf`-rewritten form and
+  on github.com; no unpushed commit touching `.github/workflows` or `.github/actions`. `sdm.sh ship` scans
+  for credentials as well as private terms (M3 Step 3.6). Source: the allow-path effects audit (context-log
+  2026-12-23).
 - **V1-V3 (plan verification, Phase 4.5, 2026-12-22; approved by the maintainer):**
   - V1 (crash path): an `EXIT` trap with a `DECIDED` flag, `inherit_errexit`, and predicates returning
     0/1/2 (2 = could not tell, which asks) replace the `ERR` trap of the Eng review (ER4), which probes showed

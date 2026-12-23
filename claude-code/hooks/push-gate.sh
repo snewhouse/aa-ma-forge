@@ -7,9 +7,9 @@
 # push-gate.sh — asks before any command that publishes: a git push (or a push alias), the dashed
 # git-push, sdm.sh ship|finish, release.sh, the gh and glab subcommands that change a remote,
 # uv publish, twine upload, npm publish and docker push. In an Autopilot session
-# (CLAUDE_AUTOPILOT=1 in the hook's environment) it allows `git push -u origin HEAD` on a feature
-# branch and the installed sdm.sh ship; merges and releases always ask. Design:
-# docs/superpowers/specs/2026-12-21-push-gate-design.md; plan: .claude/dev/active/push-gate/.
+# (CLAUDE_AUTOPILOT=1 in the hook's environment) it allows only the installed `sdm.sh ship` on a
+# feature branch (that route scans what it publishes); a plain git push, merges and releases ask.
+# Design: docs/superpowers/specs/2026-12-21-push-gate-design.md; plan: .claude/dev/active/push-gate/.
 # `push-gate.sh --autopilot-status` prints on | off | ignored <settings-file> for session start.
 #
 # Not caught (decision 1: the gate stops accidents, not a determined user):
@@ -911,7 +911,11 @@ nojq_path() {
 
 # --- Autopilot -------------------------------------------------------------------------------
 
-PG_AP_ONLY='autopilot allows only git push -u origin HEAD on a feature branch'
+PG_AP_ONLY='autopilot allows only sdm.sh ship on a feature branch'
+# Branch prefixes Autopilot pushes (Conventional Commits types, plus this repo's feature/,
+# claude/ and expt/); prototype/ branches are never pushed.
+PG_AP_BRANCH_RE='^(feat|feature|fix|bugfix|chore|docs|refactor|test|perf|ci|build|style|revert|claude|expt)/[A-Za-z0-9._-][A-Za-z0-9._/-]*$'
+PG_NOTES_MAX=65536  # bytes; a /sole-dev-merge notes file is a few KiB of reviewer lines
 PG_MIB=1048576
 
 # settings_env_set <D> — rc 0 when a settings file sets env.CLAUDE_AUTOPILOT (PG_SET_WHY=set) or
@@ -951,44 +955,40 @@ settings_env_set() {
     return 1
 }
 
-# autopilot_form <command> <cwd> — rc 0 when the trimmed command is one of the two allowed forms
-# (PG_AP_KIND git|sdm, PG_AP_D the directory it acts in, PG_AP_WORDS its words); 1 when it is not
-# (PG_AP_RULE names a broken part, or is empty for "not the form at all"); 2 when it cannot tell.
+# notes_ok <path> <cwd> — rc 0 when the --notes file is one /sole-dev-merge itself writes: after
+# symlinks, a regular file of at most PG_NOTES_MAX bytes directly inside a private mktemp dir
+# (`umask 077; mktemp -d` → ${TMPDIR:-/tmp}/tmp.*, owned by this uid, mode 700). Anything else is 1:
+# ship pastes the file into a public PR body, so a repo file (.env) or ~/ file must ask (M3 3.5).
+notes_ok() {
+    local f="${1-}" r dir tmp st
+    [[ $f == /* ]] || f=${2-}/$f
+    # why: a missing file or path part is the refusal, not an error to show
+    r="$(readlink -e -- "$f" 2> /dev/null)" || return 1
+    [[ -f $r ]] || return 1
+    st="$(stat -c '%s' -- "$r")" || return 1
+    (( st <= PG_NOTES_MAX )) || return 1
+    dir=${r%/*}
+    tmp="$(readlink -e -- "${TMPDIR:-/tmp}")" || return 1
+    [[ ${dir%/*} == "$tmp" && ${dir##*/} == tmp.?* ]] || return 1
+    st="$(stat -c '%u %a' -- "$dir")" || return 1
+    [[ $st == "$EUID 700" ]]
+}
+
+# autopilot_form <command> <cwd> — rc 0 when the trimmed command is the one allowed form,
+# `<installed sdm.sh> ship [--notes P]` (PG_AP_D the directory it acts in, PG_AP_WORDS its
+# words); 1 when it is not (PG_AP_RULE names a broken part, or is empty for "not the form at all",
+# which includes every plain `git push`: M3 3.5, only the scanned route is allowed).
 autopilot_form() {
-    local cmd="${1-}" cwd="${2-}" p='^[A-Za-z0-9_./-]+$' sdm real live i n w
+    local cmd="${1-}" cwd="${2-}" p='^[A-Za-z0-9_./-]+$' sdm real live n
     local -
     set -f
-    PG_AP_RULE='' PG_AP_KIND='' PG_AP_D=$cwd
+    PG_AP_RULE='' PG_AP_D=$cwd
     cmd=${cmd#"${cmd%%[!$' \t']*}"}
     cmd=${cmd%"${cmd##*[!$' \t']}"}
     [[ $cmd == *[$'\n\r']* ]] && return 1
     IFS=$' \t' read -ra PG_AP_WORDS <<< "$cmd"
     n=${#PG_AP_WORDS[@]}
     (( n >= 2 )) || return 1
-    if [[ ${PG_AP_WORDS[0]} == git ]]; then
-        i=1
-        if [[ ${PG_AP_WORDS[1]} == -C ]]; then
-            (( n >= 3 )) || return 1
-            w=${PG_AP_WORDS[2]}
-            if [[ ! $w =~ $p ]]; then PG_AP_RULE='-C path'; return 1; fi
-            # why: a -C that is no repo is the refusal, not an error to show
-            if ! git -C "$cwd" -C "$w" rev-parse --git-dir > /dev/null 2>&1; then PG_AP_RULE='-C path'; return 1; fi
-            if [[ $w == /* ]]; then PG_AP_D=$w; else PG_AP_D=$cwd/$w; fi
-            i=3
-        fi
-        [[ ${PG_AP_WORDS[i]:-} == push ]] || return 1
-        i=$((i + 1))
-        while (( i < n )); do
-            case ${PG_AP_WORDS[i]} in
-                -q|--quiet|-u|--set-upstream|--no-follow-tags|--recurse-submodules=no) i=$((i + 1)) ;;
-                *) break ;;
-            esac
-        done
-        (( i == n - 2 )) || return 1
-        [[ ${PG_AP_WORDS[i]} == origin && ${PG_AP_WORDS[i + 1]} == HEAD ]] || return 1
-        PG_AP_KIND=git
-        return 0
-    fi
     sdm=${PG_AP_WORDS[0]}
     [[ ${sdm##*/} == sdm.sh && ${PG_AP_WORDS[1]} == ship ]] || return 1
     if (( n == 4 )); then
@@ -1007,8 +1007,21 @@ autopilot_form() {
     real="$(readlink -f -- "$sdm")" || return 1
     live="$(readlink -f -- "${HOME:-}/.claude/skills/sole-dev-merge/scripts/sdm.sh")" || return 1
     [[ -n $real && -x $real && $real == "$live" ]] || return 1
+    # These switch off ship's own content scans; the session env reaches ship, so they ask.
+    if [[ -n ${SDM_PRIVATE_TERMS:-}${SDM_ALLOW_BINARY:-}${AA_MA_PRIVATE_TERMS:-} ]]; then
+        PG_AP_RULE='scan setting'
+        return 1
+    fi
+    # ship names the repo as owner/repo; gh adds GH_HOST, so another host would get the PR body.
+    if [[ -n ${GH_HOST:-} && $GH_HOST != github.com ]]; then
+        PG_AP_RULE='GH_HOST'
+        return 1
+    fi
+    if (( n == 4 )) && ! notes_ok "${PG_AP_WORDS[3]}" "$cwd"; then
+        PG_AP_RULE='notes path'
+        return 1
+    fi
     PG_AP_RULE=''
-    PG_AP_KIND=sdm
     return 0
 }
 
@@ -1024,11 +1037,14 @@ git_bool() {
     esac
 }
 
-# git_rules_ok <D> <has-no-follow-tags 0|1> <has-recurse-no 0|1> — rc 0 when git research rules
-# 1-6, the branch allowlist, origin/HEAD and rule 7 (push URL == fetch URL) hold in D (PG_AP_BRANCH
-# is the branch); rc 1 with PG_AP_RULE naming the failed rule ("origin/HEAD" when it is unset).
+# git_rules_ok <D> — rc 0 when the push `sdm.sh ship` makes (`--no-follow-tags
+# --recurse-submodules=no -u origin HEAD`) is safe to allow in D: the project repo, no
+# command-running config, a feature-prefixed branch that is not origin/HEAD's (whose target must
+# exist), no mirror or push refspec, push URL == fetch URL == the configured github.com URL, and no
+# unpushed change to CI config (PG_AP_BRANCH is the branch); rc 1 with PG_AP_RULE naming the failed
+# rule ("origin/HEAD" when it is unset or names a missing ref).
 git_rules_ok() {
-    local d="$1" nft="$2" rsn="$3" b def v urls pushurls rc dc pc
+    local d="$1" b def v urls pushurls cfg rc dc pc
     PG_AP_RULE='git read failed'
     # Only the session's project repo (security review 2026-12-22, maintainer decision): git runs
     # commands from a repo's own config on push, so a repo cloned from elsewhere never auto-pushes.
@@ -1057,9 +1073,14 @@ git_rules_ok() {
     b="$(git -C "$d" symbolic-ref --short -q HEAD)" || rc=$?
     case $rc in 0) ;; 1) PG_AP_RULE='detached HEAD'; return 1 ;; *) return 1 ;; esac
     PG_AP_BRANCH=$b
-    if [[ $b == +* || ! $b =~ ^[A-Za-z0-9._/-]+$ ]]; then PG_AP_RULE='branch name'; return 1; fi
+    # Feature prefixes only (effects audit 2026-12-23): develop, gh-pages, release/* and a default
+    # branch the local origin/HEAD no longer names are never auto-pushed.
+    if [[ ! $b =~ $PG_AP_BRANCH_RE ]]; then PG_AP_RULE='branch name'; return 1; fi
     rc=0
     def="$(git -C "$d" symbolic-ref --short -q refs/remotes/origin/HEAD)" || rc=$?
+    case $rc in 0) ;; 1) PG_AP_RULE='origin/HEAD'; return 1 ;; *) return 1 ;; esac
+    rc=0
+    git -C "$d" rev-parse -q --verify "refs/remotes/$def" > /dev/null || rc=$?
     case $rc in 0) ;; 1) PG_AP_RULE='origin/HEAD'; return 1 ;; *) return 1 ;; esac
     if [[ $b == "${def#origin/}" ]]; then PG_AP_RULE='default branch'; return 1; fi
     v="$(git_bool "$d" remote.origin.mirror)" || return 1
@@ -1067,16 +1088,6 @@ git_rules_ok() {
     rc=0
     v="$(git -C "$d" config --get-all remote.origin.push)" || rc=$?
     case $rc in 0) PG_AP_RULE='remote.origin.push'; return 1 ;; 1) ;; *) return 1 ;; esac
-    v="$(git_bool "$d" push.followTags)" || return 1
-    if [[ $v == true ]] && (( ! nft )); then PG_AP_RULE='push.followTags'; return 1; fi
-    if (( ! rsn )); then
-        rc=0
-        v="$(git -C "$d" config --get push.recurseSubmodules)" || rc=$?
-        case $rc in 0|1) ;; *) return 1 ;; esac
-        case ${v,,} in ''|no|check) ;; *) PG_AP_RULE='submodules'; return 1 ;; esac
-        v="$(git_bool "$d" submodule.recurse)" || return 1
-        if [[ $v == true ]]; then PG_AP_RULE='submodules'; return 1; fi
-    fi
     rc=0
     pushurls="$(git -C "$d" config --get-all remote.origin.pushurl)" || rc=$?
     case $rc in 0|1) ;; *) return 1 ;; esac
@@ -1084,6 +1095,19 @@ git_rules_ok() {
     urls="$(git -C "$d" remote get-url --all origin)" || return 1
     v="$(git -C "$d" remote get-url --push --all origin)" || return 1
     if [[ $urls == *$'\n'* || $v == *$'\n'* || $v != "$urls" ]]; then PG_AP_RULE='push URL'; return 1; fi
+    # The URL as configured, not rewritten (insteadOf), and on github.com: ship's PR goes there.
+    rc=0
+    cfg="$(git -C "$d" config --get-all remote.origin.url)" || rc=$?
+    case $rc in 0) ;; 1) PG_AP_RULE='origin URL'; return 1 ;; *) return 1 ;; esac
+    if [[ $cfg == *$'\n'* || $cfg != "$urls" ]]; then PG_AP_RULE='origin URL'; return 1; fi
+    case $cfg in
+        https://github.com/*|ssh://git@github.com/*|git@github.com:*) ;;
+        *) PG_AP_RULE='origin URL'; return 1 ;;
+    esac
+    # A pushed workflow or action runs on GitHub at once (effects audit 2026-12-23).
+    local -a ci=(.github/workflows .github/actions)
+    v="$(git -C "$d" log --no-show-signature --format= --name-only HEAD --not --remotes=origin -- "${ci[@]}")" || return 1
+    if [[ -n $v ]]; then PG_AP_RULE='CI config'; return 1; fi
     PG_AP_RULE=''
     return 0
 }
@@ -1097,10 +1121,10 @@ emit_allow() {
     pg_log info "allow: $msg: $PG_CMD"
 }
 
-# autopilot_decide <cwd> — the gated command in an Autopilot session: allow the two forms when
-# every rule holds; otherwise ask, the reason naming the allowed form.
+# autopilot_decide <cwd> — the gated command in an Autopilot session: allow the installed
+# `sdm.sh ship` when every rule holds; otherwise ask, the reason naming the allowed form.
 autopilot_decide() {
-    local cwd="${1-}" base="$PG_FORM publishes; confirm" f rc nft=0 rsn=0 w
+    local cwd="${1-}" base="$PG_FORM publishes; confirm" f rc
     rc=0
     settings_env_set "$cwd" || rc=$?
     case $rc in
@@ -1135,15 +1159,7 @@ autopilot_decide() {
             ;;
         *) return 2 ;;
     esac
-    if [[ $PG_AP_KIND == sdm ]]; then
-        nft=1 rsn=1
-    else
-        for w in "${PG_AP_WORDS[@]}"; do
-            [[ $w == --no-follow-tags ]] && nft=1
-            [[ $w == --recurse-submodules=no ]] && rsn=1
-        done
-    fi
-    if ! git_rules_ok "$PG_AP_D" "$nft" "$rsn"; then
+    if ! git_rules_ok "$PG_AP_D"; then
         if [[ $PG_AP_RULE == origin/HEAD ]]; then
             emit_ask "$base; autopilot: origin/HEAD unset; run git remote set-head origin -a; $PG_AP_ONLY" || return 2
         else
@@ -1151,11 +1167,7 @@ autopilot_decide() {
         fi
         return 0
     fi
-    if [[ $PG_AP_KIND == sdm ]]; then
-        emit_allow 'sdm.sh ship' "$PG_AP_BRANCH" || return 2
-    else
-        emit_allow 'git push' "$PG_AP_BRANCH" || return 2
-    fi
+    emit_allow 'sdm.sh ship' "$PG_AP_BRANCH" || return 2
 }
 
 # status_main — `--autopilot-status`: on | off | ignored <settings-file>, for session start. No

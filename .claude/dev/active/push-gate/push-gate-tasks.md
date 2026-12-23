@@ -263,7 +263,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: AFK. RED commit 7d22dfe7 (tests/ only; its message says 3.0a, the draft id). push-gate.bats: fixture origin https://github.com/o/r.git; SHIP constant; ap_on installs the sdm stub; every Autopilot rule row moved onto the ship form and passes on it (none vacuous); followTags/submodule rows allow for ship. New failing rows: plain git push forms ask naming sdm.sh ship; branch prefixes (develop, gh-pages, release/1.0, master, production, prototype/x ask; fix/ chore/ docs/ refactor/ test/ claude/ expt/ feature/ allow); origin/HEAD naming a missing ref asks (also on main); --notes allowed only in a 0700 mktemp dir under TMPDIR, regular, <= 65536 bytes (10 ask cases); SDM_PRIVATE_TERMS, SDM_ALLOW_BINARY, AA_MA_PRIVATE_TERMS ask; insteadOf, gitlab and local-path origins ask, SSH github allows; unpushed .github/workflows or .github/actions changes ask; session-start ON text. private_terms: credential hits in added lines and PR body (value masked, rule named), pypi names clean, fail closed without the forge patterns. bats 29 not ok of 292; pytest 3 failed.
 
 ### Sub-step 3.5: push-gate allow path hardened
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 3.4
 - Effort: 2.0 h
@@ -278,7 +278,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - `git rev-list HEAD --not --remotes=origin` touching `.github/workflows/` or `.github/actions/`: ask
   - session-start Autopilot ON line, hook header, CLAUDE.md bypass row, foundations row and CHANGELOG name the narrowed form; shellcheck clean; `bats --recursive tests/hooks/` and `uv run pytest` green
 - Artefacts: hook, session-start hook, docs
-- Result Log:
+- Result Log: 453db24d: Autopilot allows only installed sdm.sh ship [--notes P]; plain git push asks (reason names sdm.sh ship). New rules notes path, scan setting, GH_HOST, origin URL, CI config, origin/HEAD target, branch-name prefixes. 29 RED rows from 7d22dfe7 plus 2 GH_HOST rows (RED seen, then GREEN) pass; one outdated -C row now expects the only-ship ask. Full bats --recursive tests/hooks/ 1012 ok rc 0; pytest 4139 passed, 3 failed = the Step 3.6 RED rows in test_private_terms_range.py (expected). shellcheck clean. Effects audit of ship env: gh always -R SLUG (GH_REPO moot), GH_HOST closed, AA_MA_PLAN_DIR only a scanned path line, AA_MA_FOOTER_HELPER check-only, Bash-tool TMPDIR unset so mktemp -d makes /tmp/tmp.* (live check at 3.2). Plugin-surface golden gains hook:push-gate.sh -> skill:sole-dev-merge (ON_DISK).
 
 ### Sub-step 3.6: sdm.sh ship credential scan
 - Status: PENDING

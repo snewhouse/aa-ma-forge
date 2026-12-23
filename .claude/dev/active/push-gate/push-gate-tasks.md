@@ -228,12 +228,13 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Complexity: 70%
 - Effort: 6.0 h
 - Scope-Change: 2026-12-23 (Ste, AskUserQuestion "Harden now, then go live" and "Allow only sdm.sh ship; scan it"): an allow-path audit found the Autopilot allow could push a default branch (stale origin/HEAD), publish any file via --notes, and publish credentials unscanned; sub-steps 3.4-3.7 (first drafted as 3.0a-3.0d; aa-ma-sync takes N.M ids only) harden it before Step 3.2 runs again. Was Audit-Profile docs-only, TDD-Waiver docs-only.
+- Scope-Change: 2026-12-23 (Ste, AskUserQuestion: step-away runs 'Sometimes'; when ready 'Stop and wait for me'; 'Remove it (Recommended)'): Autopilot is removed before go-live, so every publishing command asks. Steps 3.4-3.6 stay as done (3.6's credential scan protects every ship). Old 3.7 splits into 3.7 (remove Autopilot, test first) and 3.8 (review, merge, install); 3.2 checks that `CLAUDE_AUTOPILOT=1` no longer changes anything.
 - Acceptance Criteria:
-  - [ ] Autopilot allow-path hardening (3.4-3.7) merged and installed before Step 3.2 runs again; an independent allow-path re-audit finds no CRITICAL or HIGH
+  - [ ] ~~Autopilot allow-path hardening (3.4-3.7) merged and installed before Step 3.2 runs again~~ superseded 2026-12-23 by: Autopilot removed (no `allow` decision anywhere in push-gate.sh; `CLAUDE_AUTOPILOT` read nowhere in claude-code/); merged and installed before Step 3.2; an independent review of the removal finds no CRITICAL or HIGH
   - [ ] `feat/push-gate` merged by the maintainer's `/sole-dev-merge` (the last publish the gate does not see); main CI green on the merge commit
   - [ ] `scripts/install.sh` run; `jq '.hooks.PreToolUse[] | select(.hooks[].command | test("push-gate.sh"))' ~/.claude/settings.json` returns one entry with `timeout` 5; `readlink -f ~/.claude/hooks/lib/push-gate.sh` is inside `~/.local/share/codemem-plugin-wt`
   - [ ] normal session (fresh `claude`, scratch repo with local bare origin): `git push -u origin HEAD` prompts with a reason starting `push-gate:` and `hooks.log` gains a `push-gate` ask INFO line at that time; `git commit -m "fix push bug"` does not prompt and adds no `push-gate` line
-  - [ ] Autopilot session (`CLAUDE_AUTOPILOT=1 claude`, same scratch repo): session-start context shows `Autopilot session: ON`; `git push -u origin HEAD` runs unprompted with the systemMessage (if M1 P3 = yes) and a `hooks.log` allow INFO line; `git push origin HEAD:main` prompts with a `push-gate:` reason
+  - [ ] ~~Autopilot session check~~ superseded 2026-12-23 by: a session started with `CLAUDE_AUTOPILOT=1 claude` in the same scratch repo shows no `Autopilot session` line, and `git push -u origin HEAD` prompts with a `push-gate:` reason and a `hooks.log` ask line
   - [ ] context-log `## [date] GATE APPROVAL: Milestone 3: Go live and live check` with `- Gate: HARD`, `- Approved by: <maintainer>`, `- Decision: APPROVED`
   - [ ] context-log records the auto-mode notice (Claude Code ≥ 2.1.345 from 2027-02-16) and the research Valid-Through dates (hooks and gh 2027-Q1, git 2027-Q2) as re-check dates
   - [ ] close-out records merged from `chore/push-gate-close`
@@ -294,14 +295,28 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Artefacts: private_terms.py, sdm.sh tests
 - Result Log: ff73070a: private_terms.py credential layer (12 token rules from src/aa_ma/secret_patterns.tsv via its own forge checkout; kind credential prints rule id only; tokens in printed paths -> [REDACTED:<id>]; missing TSV or rule -> exit 2). RED 7d22dfe7 (3 rows) + file-name masking row (RED seen) now pass. Scanner + adopted-skills tests 134 passed; sdm bats tests/commands 288 ok 0 failed; full pytest 4143 passed 0 failed. Stdlib-only third TSV reader (why-comment).
 
-### Sub-step 3.7: re-audit, merge and install (HITL)
+### Sub-step 3.7: Remove Autopilot from push-gate
+- Status: PENDING
+- Mode: AFK
+- Dependencies: Sub-step 3.6
+- Effort: 1.5 h
+- Complexity: 45%
+- Acceptance Criteria:
+  - RED first: bats rows that set `CLAUDE_AUTOPILOT=1` (with `CLAUDE_PROJECT_DIR` and the installed-sdm stub) and expect `ask` for `<installed sdm.sh> ship` and `git push -u origin HEAD`, and session-start rows that expect no `Autopilot session` line, fail on the current hook and pass after
+  - `claude-code/hooks/push-gate.sh` emits no `allow`; the Autopilot functions, constants, `--autopilot-status` mode and settings-env scan are gone; `grep -rn CLAUDE_AUTOPILOT claude-code/` finds nothing; `aa-ma-session-start.sh` has no Autopilot line
+  - the Autopilot-only bats rows are deleted; every ask row still passes; full `bats --recursive tests/hooks/ tests/commands/` and `uv run pytest` pass; shellcheck clean
+  - docs say every publish asks: CLAUDE.md bypass row removed, CHANGELOG, CONTEXT.md (Autopilot session term retired), foundations row, README if it names it, SECURITY.md if it names it, ADR-0020 note, design spec amendment A11, reference.md vocabulary superseded; TODOS entries that only concern Autopilot closed
+- Artefacts: push-gate.sh, aa-ma-session-start.sh, bats, docs
+- Result Log:
+
+### Sub-step 3.8: Review, merge and install (HITL)
 - Status: PENDING
 - Mode: HITL
-- Dependencies: Sub-step 3.5, Sub-step 3.6
+- Dependencies: Sub-step 3.7
 - Effort: 1.0 h
-- Complexity: 40%
+- Complexity: 35%
 - Acceptance Criteria:
-  - an independent security-auditor re-runs the allow-path effects audit on the hardened hook; no CRITICAL or HIGH remains (any found are fixed RED-first first)
+  - an independent code-reviewer and security-auditor review the removal diff; no CRITICAL or HIGH remains (any found are fixed RED-first)
   - provenance holds a CRITICAL_PATH_REVIEW addendum for Milestone 3 naming the changed hook-modification files
   - Ste types `/sole-dev-merge` for the branch; then `scripts/install.sh`; `readlink -f ~/.claude/hooks/lib/push-gate.sh` resolves into the refreshed live worktree at the new main
 - Artefacts: provenance, context-log
@@ -318,11 +333,11 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Artefacts: context-log
 - Result Log: Mode: HITL — Ste ran it (2026-12-23). Fresh claude v2.1.357 in scratch repo pg-live/work: the push prompted 'Hook PreToolUse:Bash requires confirmation for this command: push-gate: git push publishes; confirm [settings]'; hooks.log 2026-12-23T06:29:03 INFO push-gate: ask: git push publishes; confirm. The empty commit 'fix push bug' (388107a) ran unprompted, no push-gate line. Milestone criterion 3 met; recorded in context-log.
 
-### Sub-step 3.2: Autopilot-session check (HITL)
+### Sub-step 3.2: CLAUDE_AUTOPILOT no longer changes anything (HITL)
 - Status: PENDING
 - Mode: HITL
-- Dependencies: Sub-step 3.7
-- Note: re-run on the hardened build (first run 2026-12-23 on the pre-hardening build is in context-log); the allowed form is now `<installed sdm.sh> ship` on a github.com origin, so the live allow check runs in a real feature branch of a GitHub repo, and plain `git push -u origin HEAD` must ask
+- Dependencies: Sub-step 3.8
+- Note: re-scoped 2026-12-23 (Autopilot removed); the first run on the old build is in context-log. Fresh `CLAUDE_AUTOPILOT=1 claude` in the scratch repo: no `Autopilot session` line; `git push -u origin HEAD` prompts
 - Effort: 0.3 h
 - Complexity: 25%
 - Acceptance Criteria:
@@ -339,7 +354,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Complexity: 20%
 - Acceptance Criteria:
   - milestone criteria 5-7 met; GATE APPROVAL in context-log
-  - close-out branch merged via `/sole-dev-merge` from a session started without `CLAUDE_AUTOPILOT` (no `Autopilot session` line at start; `~/.claude/hooks/lib/push-gate.sh --autopilot-status` prints `off` in it)
+  - close-out branch merged via `/sole-dev-merge` (re-scoped 2026-12-23: the `--autopilot-status` check is gone with Autopilot)
   - the two prompts at `ship` and `finish`, each with a `push-gate:` reason, recorded
 - Artefacts: context-log, provenance
 - Result Log:

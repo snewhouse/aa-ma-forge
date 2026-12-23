@@ -523,3 +523,57 @@ def test_allow_credentials_is_not_a_file_mode_flag(tmp_path) -> None:
     body.write_text(f"use {GHP}\n", encoding="utf-8")
     res = _scan(tmp_path, "--no-private", "--allow-credentials", str(body))
     assert res.returncode == 2
+
+
+def test_token_inside_an_email_or_home_path_hit_is_redacted(tmp_path) -> None:
+    """`https://<token>@host` matches the e-mail rule, which prints what it matched."""
+    body = tmp_path / "body.md"
+    home = "/ho" + f"me/{GHP}/x"
+    body.write_text(f"git clone https://{GHP}@github.com/o/r\n{home}\n", "utf-8")
+    res = _scan(tmp_path, "--no-private", str(body))
+    assert res.returncode == 1
+    assert "email" in res.stdout and "home-path" in res.stdout
+    assert GHP not in res.stdout + res.stderr
+
+
+def test_sk_key_needs_a_word_start(repo) -> None:
+    slug = "#ta" + "sk-tracking-tools-in-subagents-and-agent-teams"
+    _commit(repo, "docs: link", {"a.md": f"see docs{slug}\n"})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 0, res.stdout
+    _commit(repo, "feat: key", {"b.py": "K='s" + "k-" + "a1B2" * 10 + "'\n"})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == ["b.py:1: credential"]
+
+
+def test_private_term_inside_a_token_file_name_does_not_unmask_it(
+    repo, tmp_path, monkeypatch
+) -> None:
+    terms = tmp_path / "t.txt"
+    terms.write_text("c3d4\n", encoding="utf-8")
+    monkeypatch.setenv("AA_MA_PRIVATE_TERMS", str(terms))
+    _commit(repo, "feat: oops", {f"{GHP}.txt": "x\n"})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1
+    assert "[REDACTED:github-token].txt" in res.stdout and GHP[-12:] not in res.stdout
+
+
+def test_repeated_token_rule_fails_closed(repo, tmp_path) -> None:
+    """A second github-token line must not silently decide which regex is used."""
+    root = tmp_path / "forge"
+    lone = root / SCRIPT.relative_to(SCRIPT.parents[4])
+    lone.parent.mkdir(parents=True)
+    lone.write_text(SCRIPT.read_text(encoding="utf-8"), encoding="utf-8")
+    tsv = root / "src/aa_ma/secret_patterns.tsv"
+    tsv.parent.mkdir(parents=True)
+    real = (SCRIPT.parents[4] / "src/aa_ma/secret_patterns.tsv").read_text("utf-8")
+    tsv.write_text("github-token\tzzz\n" + real, encoding="utf-8")
+    res = subprocess.run(
+        [sys.executable, "-I", str(lone), "--range", "base..HEAD", "--no-private"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 2, (res.stdout, res.stderr)
+    assert "github-token" in res.stderr

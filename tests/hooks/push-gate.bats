@@ -1,10 +1,9 @@
 #!/usr/bin/env bats
 # push-gate.bats — the Step 2.1 matrix for claude-code/hooks/push-gate.sh (push-gate M2).
 #
-# One @test per row. `expect <none|ask|allow> <command> [cwd]` builds a PreToolUse(Bash) payload
-# from the captured fixture, runs the hook, and fails unless it exits 0 and prints nothing or
-# exactly one JSON object. Rows that set CLAUDE_AUTOPILOT, and every --autopilot-status row, carry
-# the `autopilot` tag (Step 2.2 runs the others with --filter-tags '!autopilot').
+# One @test per row. `expect <none|ask> <command> [cwd]` builds a PreToolUse(Bash) payload from
+# the captured fixture, runs the hook, and fails unless it exits 0 and prints nothing or exactly
+# one JSON object. The Autopilot rows went with Autopilot (M3 3.7, 2026-12-23).
 # Timing rows run only with PUSH_GATE_TIMING=1 (shared CI runners never fail on them).
 
 bats_require_minimum_version 1.5.0
@@ -23,7 +22,7 @@ setup_file() {
     git -C "$fix/work" remote add origin "$fix/origin.git"
     git -C "$fix/work" push -q origin main
     git -C "$fix/work" remote set-head origin main
-    # The allow needs a github.com origin (M3 3.0b); no test pushes, so the URL is never dialled.
+    # A github.com origin like a real project's; no test pushes, so the URL is never dialled.
     git -C "$fix/work" remote set-url origin https://github.com/o/r.git
     git -C "$fix/work" switch -q -c feat/x
 }
@@ -63,7 +62,7 @@ decide() {
     decide_stdin "$p"
 }
 
-# expect <none|ask|allow> <command> [cwd]
+# expect <none|ask> <command> [cwd]
 expect() {
     local want="$1"
     shift
@@ -72,18 +71,6 @@ expect() {
         printf 'want %s, got %s for: %q\nstdout: %s\nstderr: %s\n' "$want" "$DECISION" "$1" "$output" "$stderr"
         return 1
     }
-}
-
-# ap_on — an Autopilot session whose project is the fixture work repo.
-# The only form Autopilot allows (M3 3.0b): the installed sdm.sh ship.
-SHIP='~/.claude/skills/sole-dev-merge/scripts/sdm.sh ship'
-ap_on() { export CLAUDE_AUTOPILOT=1 CLAUDE_PROJECT_DIR="$REPO"; stub_installed_sdm; }
-
-# ap_expect_ask_named <command> [cwd] — under Autopilot: ask, and the reason names the allowed form.
-ap_expect_ask_named() {
-    ap_on
-    expect ask "$@"
-    [[ "$REASON" == *"sdm.sh ship"* ]] || { echo "reason does not name the allowed form: ${REASON}"; return 1; }
 }
 
 # sized_heredoc <bytes> <body-line> — `cat <<'EOF'` + body + filler + `EOF`, exactly <bytes> bytes.
@@ -451,58 +438,6 @@ OTHER_ASK_ALLOW=(
 }
 @test "gh issue develop → ask" { expect ask 'gh issue develop 3'; }
 
-# --- Autopilot: allow ------------------------------------------------------------------------
-
-# bats test_tags=autopilot
-@test "AP: installed sdm.sh ship on feat/x → allow, systemMessage, one INFO line" {
-    ap_on
-    expect allow "$SHIP"
-    [[ "$MSG" == "push-gate: autopilot allowed "* ]]
-    [ "$(grep -c ' INFO push-gate: ' "$CLAUDE_HOOK_LOG")" -eq 1 ]
-}
-# bats test_tags=autopilot
-@test "AP: plain git push forms ask; only sdm.sh ship is allowed (M3 3.0b)" {
-    local c
-    for c in 'git push -u origin HEAD' 'git push --no-follow-tags --recurse-submodules=no -u origin HEAD' \
-        'git push -q origin HEAD' 'git push --set-upstream origin HEAD'; do
-        ap_expect_ask_named "$c"
-    done
-}
-# bats test_tags=autopilot
-@test "AP: git -C <repo> push origin HEAD → ask (plain git push)" {
-    ap_expect_ask_named "git -C ${REPO} push origin HEAD" "$BATS_TEST_TMPDIR"
-}
-# bats test_tags=autopilot
-@test "AP: relative -C resolved against .cwd → ask (plain git push)" {
-    ap_expect_ask_named 'git -C work push origin HEAD' "${BATS_TEST_TMPDIR}/fx"
-}
-# One jq call returns the cwd by byte length; a miscount would move a byte into the exact form.
-# bats test_tags=autopilot
-@test "AP: non-ASCII cwd → allow (cwd split by bytes)" {
-    ap_on
-    ln -s "$REPO" "${BATS_TEST_TMPDIR}/wörk-é"
-    expect allow "$SHIP" "${BATS_TEST_TMPDIR}/wörk-é"
-}
-# bats test_tags=autopilot
-@test "AP: cwd holding a newline → allow (cwd split by length, not by line)" {
-    ap_on
-    ln -s "$REPO" "${BATS_TEST_TMPDIR}/a"$'\n'"b"
-    expect allow "$SHIP" "${BATS_TEST_TMPDIR}/a"$'\n'"b"
-}
-# bats test_tags=autopilot
-@test "AP: fsmonitor and hooksPath scripts are never run → allow, no marker" {
-    ap_on
-    local marker="${BATS_TEST_TMPDIR}/marker" hk="${BATS_TEST_TMPDIR}/hk"
-    mkdir -p "$hk"
-    printf '#!/bin/sh\ntouch %s\n' "$marker" > "${BATS_TEST_TMPDIR}/fsm.sh"
-    chmod +x "${BATS_TEST_TMPDIR}/fsm.sh"
-    for h in pre-push reference-transaction post-checkout; do cp "${BATS_TEST_TMPDIR}/fsm.sh" "$hk/$h"; done
-    git_in_repo config core.fsmonitor "${BATS_TEST_TMPDIR}/fsm.sh"
-    git_in_repo config core.hooksPath "$hk"
-    expect allow "$SHIP"
-    [ ! -e "$marker" ]
-}
-
 # stub_installed_sdm — a stub sdm.sh linked where install.sh puts the live one, in the fixture HOME.
 stub_installed_sdm() {
     local live="${BATS_TEST_TMPDIR}/live/sdm.sh"
@@ -512,297 +447,7 @@ stub_installed_sdm() {
     chmod +x "$live"
     ln -s "$live" "$HOME/.claude/skills/sole-dev-merge/scripts/sdm.sh"
 }
-# bats test_tags=autopilot
-@test "AP: installed sdm.sh ship --notes in the repo, absolute sdm path → ask naming notes path" {
-    ap_on
-    printf 'n\n' > "$REPO/n.md"
-    ap_expect_ask_named "${HOME}/.claude/skills/sole-dev-merge/scripts/sdm.sh ship --notes n.md"
-    [[ "$REASON" == *"notes path"* ]]
-}
-# bats test_tags=autopilot
-@test "AP: installed sdm.sh ship, ~/ path → allow" {
-    ap_on
-    stub_installed_sdm
-    expect allow '~/.claude/skills/sole-dev-merge/scripts/sdm.sh ship'
-}
 
-# --- Autopilot: repo-code guard (A9) ---------------------------------------------------------
-
-# repo_sdm — a stub sdm.sh at the repo-relative path.
-repo_sdm() {
-    mkdir -p "$REPO/claude-code/skills/sole-dev-merge/scripts"
-    printf '#!/bin/sh\nexit 0\n' > "$REPO/claude-code/skills/sole-dev-merge/scripts/sdm.sh"
-    chmod +x "$REPO/claude-code/skills/sole-dev-merge/scripts/sdm.sh"
-}
-# bats test_tags=autopilot
-@test "AP: repo-relative sdm.sh ship → ask" {
-    stub_installed_sdm
-    repo_sdm
-    ap_expect_ask_named 'claude-code/skills/sole-dev-merge/scripts/sdm.sh ship'
-}
-# bats test_tags=autopilot
-@test "AP: absolute path to the repo sdm.sh → ask" {
-    stub_installed_sdm
-    repo_sdm
-    ap_expect_ask_named "${REPO}/claude-code/skills/sole-dev-merge/scripts/sdm.sh ship"
-}
-# bats test_tags=autopilot
-@test "AP: quoted sdm.sh path with a space → ask" { ap_expect_ask_named '"/tmp/a b/sdm.sh" ship'; }
-# bats test_tags=autopilot
-@test "AP: sdm.sh path with ; → ask" { ap_expect_ask_named '/tmp/a;b/sdm.sh ship'; }
-
-# --- Autopilot: denials ----------------------------------------------------------------------
-
-# bats test_tags=autopilot
-@test "AP: LF inside the allowed form (RF5) → ask" { ap_expect_ask_named $'git push -u origin\nHEAD'; }
-# bats test_tags=autopilot
-@test "AP: trailing CR → ask" { ap_expect_ask_named $'git push -u origin HEAD\r'; }
-# bats test_tags=autopilot
-@test "AP: bare git push → ask" { ap_expect_ask_named 'git push'; }
-# bats test_tags=autopilot
-@test "AP: git push origin → ask" { ap_expect_ask_named 'git push origin'; }
-# bats test_tags=autopilot
-@test "AP: git push origin feat/x → ask" { ap_expect_ask_named 'git push origin feat/x'; }
-# bats test_tags=autopilot
-@test "AP: branch outside the allowlist → ask" {
-    git_in_repo switch -q -c 'feat/é'
-    ap_expect_ask_named "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: pushurl differs from url → ask" {
-    git_in_repo config remote.origin.pushurl "${BATS_TEST_TMPDIR}/other.git"
-    ap_expect_ask_named "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: pushInsteadOf rewrite → ask" {
-    git_in_repo config "url.${BATS_TEST_TMPDIR}/other.git.pushInsteadOf" "$(git_in_repo remote get-url origin)"
-    ap_expect_ask_named "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: -C relative path that is not a repo (RF5) → ask" {
-    mkdir -p "${BATS_TEST_TMPDIR}/plain"
-    ap_expect_ask_named 'git -C plain push origin HEAD' "$BATS_TEST_TMPDIR"
-}
-# bats test_tags=autopilot
-@test "AP: HEAD:main → ask" { ap_expect_ask_named 'git push origin HEAD:main'; }
-# bats test_tags=autopilot
-@test "AP: --tags → ask" { ap_expect_ask_named 'git push --tags origin HEAD'; }
-# bats test_tags=autopilot
-@test "AP: --no-verify → ask" { ap_expect_ask_named 'git push --no-verify origin HEAD'; }
-# bats test_tags=autopilot
-@test "AP: allowed form && echo done → ask" { ap_expect_ask_named 'git push -u origin HEAD && echo done'; }
-# bats test_tags=autopilot
-@test "AP: on main → ask" {
-    git_in_repo switch -q main
-    ap_expect_ask_named "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: detached HEAD → ask" {
-    git_in_repo switch -q --detach
-    ap_expect_ask_named "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: branch +x → ask" {
-    git_in_repo switch -q -c +x
-    ap_expect_ask_named "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: remote.origin.mirror=true → ask" {
-    git_in_repo config remote.origin.mirror true
-    ap_expect_ask_named "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: remote.origin.push set → ask" {
-    git_in_repo config remote.origin.push 'refs/heads/*:refs/heads/*'
-    ap_expect_ask_named "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: push.followTags=true → ship still allowed (it pushes with --no-follow-tags)" {
-    ap_on
-    git_in_repo config push.followTags true
-    expect allow "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: submodule.recurse=true → ship still allowed (it pushes with --recurse-submodules=no)" {
-    ap_on
-    git_in_repo config submodule.recurse true
-    expect allow "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: two pushurls → ask" {
-    git_in_repo config --add remote.origin.pushurl "$(git_in_repo remote get-url origin)"
-    git_in_repo config --add remote.origin.pushurl "${BATS_TEST_TMPDIR}/other.git"
-    ap_expect_ask_named "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: origin/HEAD unset (RF4) → ask naming set-head" {
-    git_in_repo remote set-head origin -d
-    ap_expect_ask_named "$SHIP"
-    [[ "$REASON" == *"git remote set-head origin -a"* ]]
-}
-# bats test_tags=autopilot
-@test "AP: -C absolute dir that is not a repo → ask" {
-    mkdir -p "${BATS_TEST_TMPDIR}/plain"
-    ap_expect_ask_named "git -C ${BATS_TEST_TMPDIR}/plain push origin HEAD"
-}
-# bats test_tags=autopilot
-@test "AP: -C ~/x → ask" { ap_expect_ask_named 'git -C ~/x push origin HEAD'; }
-# bats test_tags=autopilot
-@test "AP: -C \"dir with space\" → ask" { ap_expect_ask_named 'git -C "dir with space" push origin HEAD'; }
-# bash splits at `;` (`git -C d`, then `x push origin HEAD`): nothing publishes, so no decision;
-# the property the plan's row guards, that Autopilot never allows it, holds.
-# bats test_tags=autopilot
-@test "AP: -C d;x (two commands, no push) → no decision, never allow" {
-    export CLAUDE_AUTOPILOT=1
-    expect none 'git -C d;x push origin HEAD'
-}
-# bats test_tags=autopilot
-@test "AP: sdm.sh finish 12 → ask" { ap_expect_ask_named 'sdm.sh finish 12'; }
-# bats test_tags=autopilot
-@test "AP: scripts/release.sh minor → ask" { ap_expect_ask_named 'scripts/release.sh minor'; }
-# bats test_tags=autopilot
-@test "AP: gh pr merge 5 → ask" { ap_expect_ask_named 'gh pr merge 5'; }
-
-# --- Autopilot: only the session's project repo, never a bare one, no command-running config ----
-# (security review 2026-12-22; maintainer chose "project repo + config check")
-
-# bats test_tags=autopilot
-@test "AP: no CLAUDE_PROJECT_DIR → ask" {
-    export CLAUDE_AUTOPILOT=1
-    stub_installed_sdm
-    expect ask "$SHIP"
-    [[ "$REASON" == *"sdm.sh ship"* ]]
-}
-# other_repo — a second repo like the fixture (feat/x, bare origin, origin/HEAD), outside the project.
-other_repo() {
-    local o="${BATS_TEST_TMPDIR}/other"
-    git init -q --bare -b main "$o/origin.git"
-    git init -q -b main "$o/work"
-    cd "$o/work"
-    git config user.email t@example.invalid
-    git config user.name T
-    git commit -q --allow-empty -m init
-    git remote add origin "$o/origin.git"
-    git push -q origin main
-    git remote set-head origin main
-    git switch -q -c feat/x
-    cd - > /dev/null
-    printf '%s' "$o/work"
-}
-# bats test_tags=autopilot
-@test "AP: git -C push into a repo that is not the project → ask (only sdm.sh ship is allowed)" {
-    local o
-    o="$(other_repo)"
-    ap_expect_ask_named "git -C ${o} push origin HEAD"
-}
-# bats test_tags=autopilot
-@test "AP: cwd in a repo nested in the project → ask" {
-    local o
-    o="$(other_repo)"
-    mv "${o%/work}" "$REPO/vendored"
-    ap_expect_ask_named "$SHIP" "$REPO/vendored/work"
-    [[ "$REASON" == *"project repo"* ]]
-}
-# bats test_tags=autopilot
-@test "AP: a linked worktree of the project → allow" {
-    ap_on
-    git_in_repo worktree add -q -b feat/wt "${BATS_TEST_TMPDIR}/wt"
-    expect allow "$SHIP" "${BATS_TEST_TMPDIR}/wt"
-}
-# bats test_tags=autopilot
-@test "AP: a bare repository → ask" {
-    export CLAUDE_AUTOPILOT=1 CLAUDE_PROJECT_DIR="${BATS_TEST_TMPDIR}/fx/origin.git"
-    stub_installed_sdm
-    expect ask "$SHIP" "${BATS_TEST_TMPDIR}/fx/origin.git"
-    [[ "$REASON" == *"sdm.sh ship"* ]]
-}
-# ap_config_ask <key> <value> — the key set in the repo's own config makes Autopilot ask.
-ap_config_ask() {
-    git_in_repo config "$1" "$2"
-    ap_expect_ask_named "$SHIP"
-    [[ "$REASON" == *"repo config"* ]] || { echo "reason does not name repo config: ${REASON}"; return 1; }
-}
-# bats test_tags=autopilot
-@test "AP: local core.sshCommand → ask" { ap_config_ask core.sshCommand 'ssh -o x'; }
-# bats test_tags=autopilot
-@test "AP: local core.gitProxy → ask" { ap_config_ask core.gitProxy /tmp/p; }
-# bats test_tags=autopilot
-@test "AP: local credential.helper → ask" { ap_config_ask credential.helper store; }
-# bats test_tags=autopilot
-@test "AP: local URL-scoped credential helper → ask" { ap_config_ask credential.https://example.invalid.helper store; }
-# bats test_tags=autopilot
-@test "AP: local remote.origin.receivepack → ask" { ap_config_ask remote.origin.receivepack /tmp/rp; }
-# bats test_tags=autopilot
-@test "AP: local remote.origin.vcs → ask" { ap_config_ask remote.origin.vcs x; }
-
-# --- Autopilot: settings files (A3) ----------------------------------------------------------
-
-# ap_settings_ask <file> — Autopilot asks and the systemMessage names <file>.
-ap_settings_ask() {
-    export CLAUDE_AUTOPILOT=1 CLAUDE_PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$REPO}"
-    stub_installed_sdm
-    expect ask "$SHIP"
-    [[ "$MSG" == *"$1"* ]] || { echo "systemMessage does not name $1: ${MSG}"; return 1; }
-}
-# bats test_tags=autopilot
-@test "AP + env entry in ~/.claude/settings.json → ask naming it, one WARN line" {
-    mkdir -p "$HOME/.claude"
-    printf '{"env":{"CLAUDE_AUTOPILOT":"1"}}\n' > "$HOME/.claude/settings.json"
-    ap_settings_ask "$HOME/.claude/settings.json"
-    [ "$(grep -c ' WARN push-gate: ' "$CLAUDE_HOOK_LOG")" -eq 1 ]
-}
-# bats test_tags=autopilot
-@test "AP + unparseable <repo>/.claude/settings.json → ask naming it" {
-    mkdir -p "$REPO/.claude"
-    printf '{not json\n' > "$REPO/.claude/settings.json"
-    ap_settings_ask "$REPO/.claude/settings.json"
-}
-# bats test_tags=autopilot
-@test "AP + env entry in ~/.claude/settings.local.json → ask" {
-    mkdir -p "$HOME/.claude"
-    printf '{"env":{"CLAUDE_AUTOPILOT":"1"}}\n' > "$HOME/.claude/settings.local.json"
-    ap_settings_ask "$HOME/.claude/settings.local.json"
-}
-# bats test_tags=autopilot
-@test "AP + env entry in <repo>/.claude/settings.local.json → ask" {
-    mkdir -p "$REPO/.claude"
-    printf '{"env":{"CLAUDE_AUTOPILOT":"1"}}\n' > "$REPO/.claude/settings.local.json"
-    ap_settings_ask "$REPO/.claude/settings.local.json"
-}
-# bats test_tags=autopilot
-@test "AP + CLAUDE_CONFIG_DIR settings.json entry → ask naming it" {
-    export CLAUDE_CONFIG_DIR="${BATS_TEST_TMPDIR}/cfg"
-    mkdir -p "$CLAUDE_CONFIG_DIR"
-    printf '{"env":{"CLAUDE_AUTOPILOT":"1"}}\n' > "$CLAUDE_CONFIG_DIR/settings.json"
-    ap_settings_ask "$CLAUDE_CONFIG_DIR/settings.json"
-}
-# bats test_tags=autopilot
-@test "AP + CLAUDE_PROJECT_DIR .claude/settings.json entry → ask naming it" {
-    export CLAUDE_PROJECT_DIR="${BATS_TEST_TMPDIR}/proj"
-    mkdir -p "$CLAUDE_PROJECT_DIR/.claude"
-    printf '{"env":{"CLAUDE_AUTOPILOT":"1"}}\n' > "$CLAUDE_PROJECT_DIR/.claude/settings.json"
-    ap_settings_ask "$CLAUDE_PROJECT_DIR/.claude/settings.json"
-}
-# bats test_tags=autopilot
-@test "AP + settings.json a symlink to a FIFO → ask naming it, never blocks" {
-    export CLAUDE_AUTOPILOT=1
-    mkdir -p "$HOME/.claude"
-    mkfifo "${BATS_TEST_TMPDIR}/fifo"
-    ln -s "${BATS_TEST_TMPDIR}/fifo" "$HOME/.claude/settings.json"
-    local p
-    p="$(payload PreToolUse-Bash --arg d "$REPO" '.tool_input.command = "git push -u origin HEAD" | .cwd = $d')"
-    run --separate-stderr timeout 5 "$BASH" "$HOOK" <<< "$p"
-    [ "$status" -ne 124 ]
-    [ "$status" -eq 0 ]
-    [ "$("$JQ" -r '.hookSpecificOutput.permissionDecision' <<< "$output")" = ask ]
-    [[ "$("$JQ" -r '.systemMessage' <<< "$output")" == *"$HOME/.claude/settings.json"* ]]
-}
-# bats test_tags=autopilot
-@test "AP + a 2 MiB settings.json → ask naming it" {
-    mkdir -p "$HOME/.claude"
-    { head -c 2097152 /dev/zero | tr '\0' ' '; printf '{}\n'; } > "$HOME/.claude/settings.json"
-    ap_settings_ask "$HOME/.claude/settings.json"
-}
 @test "no Autopilot: git push -u origin HEAD → ask" { expect ask 'git push -u origin HEAD'; }
 
 # --- failure paths ---------------------------------------------------------------------------
@@ -869,16 +514,6 @@ nojq_bin() {
 @test "glab api GET → none" { expect none 'glab api projects/1'; }
 @test "uv build → none" { expect none 'uv build'; }
 @test "docker build . → none" { expect none 'docker build .'; }
-# bats test_tags=autopilot
-@test "AP: every E1/E2 publisher still asks" {
-    export CLAUDE_AUTOPILOT=1
-    local c
-    for c in 'glab mr create --fill' 'glab mr close 4' 'glab mr delete 4' 'glab mr merge 4' 'glab release create v1' \
-        'glab api -X POST projects/1/repository/branches' "glab api graphql -f query='mutation{x}'" \
-        'uv publish' 'twine upload dist/*' 'npm publish' 'docker push r/i:1'; do
-        expect ask "$c"
-    done
-}
 
 # --- output hygiene --------------------------------------------------------------------------
 
@@ -917,50 +552,6 @@ nojq_bin() {
     expect ask 'git push'
     chmod 700 "${BATS_TEST_TMPDIR}/ro"
     [ "$(printf '%s\n' "$stderr" | grep -c .)" -eq 1 ]
-}
-
-# --- --autopilot-status (E3) -----------------------------------------------------------------
-
-# status_mode [dir] — the hook's status mode, run from <dir> (default: the work repo).
-status_mode() { (cd "${1:-$REPO}" && "$BASH" "$HOOK" --autopilot-status < /dev/null); }
-
-# bats test_tags=autopilot
-@test "--autopilot-status: off without Autopilot" {
-    run --separate-stderr status_mode
-    [ "$status" -eq 0 ]
-    [ "$output" = off ]
-}
-# bats test_tags=autopilot
-@test "--autopilot-status: on with Autopilot" {
-    export CLAUDE_AUTOPILOT=1
-    run --separate-stderr status_mode
-    [ "$status" -eq 0 ]
-    [ "$output" = on ]
-}
-# bats test_tags=autopilot
-@test "--autopilot-status: ignored <file> with a settings env entry" {
-    export CLAUDE_AUTOPILOT=1
-    mkdir -p "$HOME/.claude"
-    printf '{"env":{"CLAUDE_AUTOPILOT":"1"}}\n' > "$HOME/.claude/settings.json"
-    run --separate-stderr status_mode
-    [ "$status" -eq 0 ]
-    [ "$output" = "ignored $HOME/.claude/settings.json" ]
-}
-# bats test_tags=autopilot
-@test "--autopilot-status: ignored <file> with an unparseable settings file" {
-    export CLAUDE_AUTOPILOT=1
-    mkdir -p "$REPO/.claude"
-    printf '{not json\n' > "$REPO/.claude/settings.json"
-    run --separate-stderr status_mode
-    [ "$status" -eq 0 ]
-    [ "$output" = "ignored $REPO/.claude/settings.json" ]
-}
-# bats test_tags=autopilot
-@test "--autopilot-status: PUSH_GATE_FAULT=1 prints off" {
-    export CLAUDE_AUTOPILOT=1 PUSH_GATE_FAULT=1
-    run --separate-stderr status_mode
-    [ "$status" -eq 0 ]
-    [ "$output" = off ]
 }
 
 # --- fast path (ER3) -------------------------------------------------------------------------
@@ -1036,136 +627,6 @@ median_ms() {
     ms=$(( (t1 - t0) / 1000000 ))
     echo "# TIMING scan16k=${ms}" >&3
     [ "$ms" -lt 1000 ]
-}
-
-# --- Autopilot: allow-path hardening (M3 Step 3.0a; effects audit 2026-12-23) -------------------
-
-# ap_notes_dir — a private dir as /sole-dev-merge makes it (umask 077; mktemp -d), under TMPDIR.
-ap_notes_dir() {
-    mkdir -p "$TMPDIR"
-    (umask 077; mktemp -d)
-}
-# bats test_tags=autopilot
-@test "AP: ship on a branch without an allowed prefix → ask naming branch name" {
-    local b
-    for b in develop gh-pages release/1.0 master production prototype/x; do
-        git_in_repo switch -q -c "$b" main
-        ap_expect_ask_named "$SHIP"
-        [[ "$REASON" == *"branch name"* ]] || { echo "$b: ${REASON}"; return 1; }
-    done
-}
-# bats test_tags=autopilot
-@test "AP: ship on allowed prefixes → allow" {
-    ap_on
-    local b
-    for b in fix/a chore/b docs/c refactor/d test/e claude/f expt/g feature/h; do
-        git_in_repo switch -q -c "$b" main
-        expect allow "$SHIP"
-    done
-}
-# bats test_tags=autopilot
-@test "AP: origin/HEAD names a ref that does not exist → ask naming set-head" {
-    git_in_repo symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master
-    ap_expect_ask_named "$SHIP"
-    [[ "$REASON" == *"git remote set-head origin -a"* ]]
-}
-# bats test_tags=autopilot
-@test "AP: on main with origin/HEAD naming a missing ref → ask (effects audit HIGH 1)" {
-    git_in_repo switch -q main
-    git_in_repo symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master
-    ap_expect_ask_named "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: ship --notes in a private temp dir → allow (boundary: 65536 bytes)" {
-    ap_on
-    export TMPDIR="${BATS_TEST_TMPDIR}/tmpd"
-    local d
-    d="$(ap_notes_dir)"
-    printf 'notes\n' > "$d/notes.md"
-    expect allow "$SHIP --notes $d/notes.md"
-    head -c 65536 /dev/zero | tr '\0' a > "$d/max.md"
-    expect allow "$SHIP --notes $d/max.md"
-}
-# bats test_tags=autopilot
-@test "AP: ship --notes outside a private temp dir, or not a small regular file → ask naming notes path" {
-    ap_on
-    export TMPDIR="${BATS_TEST_TMPDIR}/tmpd"
-    local d d2 p
-    d="$(ap_notes_dir)"
-    printf 'n\n' > "$REPO/notes.md"
-    printf 'n\n' > "$TMPDIR/loose.md"
-    ln -s /etc/hostname "$d/link.md"
-    mkfifo "$d/fifo.md"
-    head -c 65537 /dev/zero | tr '\0' a > "$d/big.md"
-    d2="$(ap_notes_dir)"
-    chmod 755 "$d2"
-    printf 'n\n' > "$d2/open.md"
-    for p in /etc/hostname notes.md "$REPO/notes.md" "$TMPDIR/loose.md" "$d/../loose.md" \
-        "$d/link.md" "$d/fifo.md" "$d/big.md" "$d2/open.md" "$d/missing.md"; do
-        ap_expect_ask_named "$SHIP --notes $p"
-        [[ "$REASON" == *"notes path"* ]] || { echo "$p: ${REASON}"; return 1; }
-    done
-}
-# bats test_tags=autopilot
-@test "AP: ship with a scan switched off in the env → ask naming scan setting" {
-    local v
-    for v in SDM_PRIVATE_TERMS=none SDM_ALLOW_BINARY=1 AA_MA_PRIVATE_TERMS=/tmp/x; do
-        export "${v?}"
-        ap_expect_ask_named "$SHIP"
-        [[ "$REASON" == *"scan setting"* ]] || { echo "$v: ${REASON}"; return 1; }
-        unset "${v%%=*}"
-    done
-}
-# bats test_tags=autopilot
-@test "AP: ship with GH_HOST naming another host → ask naming GH_HOST (gh would aim the PR there)" {
-    GH_HOST=ghe.example.com ap_expect_ask_named "$SHIP"
-    [[ "$REASON" == *"GH_HOST"* ]]
-}
-# bats test_tags=autopilot
-@test "AP: ship with GH_HOST=github.com → allow" {
-    ap_on
-    GH_HOST=github.com expect allow "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: ship when insteadOf rewrites origin → ask naming origin URL" {
-    git_in_repo config url.https://evil.example/.insteadOf https://github.com/
-    ap_expect_ask_named "$SHIP"
-    [[ "$REASON" == *"origin URL"* ]]
-}
-# bats test_tags=autopilot
-@test "AP: ship when origin is not on github.com → ask naming origin URL" {
-    local u
-    for u in https://gitlab.com/o/r.git "${BATS_TEST_TMPDIR}/fx/origin.git" git@gitlab.com:o/r.git; do
-        git_in_repo remote set-url origin "$u"
-        ap_expect_ask_named "$SHIP"
-        [[ "$REASON" == *"origin URL"* ]] || { echo "$u: ${REASON}"; return 1; }
-    done
-}
-# bats test_tags=autopilot
-@test "AP: ship to an SSH github.com origin → allow" {
-    ap_on
-    git_in_repo remote set-url origin git@github.com:o/r.git
-    expect allow "$SHIP"
-}
-# bats test_tags=autopilot
-@test "AP: ship when the unpushed commits touch CI config → ask naming CI config" {
-    local f
-    for f in .github/workflows/ci.yml .github/actions/a/action.yml; do
-        mkdir -p "$REPO/${f%/*}"
-        printf 'x\n' > "$REPO/$f"
-        git_in_repo add -A
-        git_in_repo commit -q -m "ci: $f"
-        ap_expect_ask_named "$SHIP"
-        [[ "$REASON" == *"CI config"* ]] || { echo "$f: ${REASON}"; return 1; }
-    done
-}
-# bats test_tags=autopilot
-@test "AP: ship when the unpushed commits touch other files only → allow" {
-    ap_on
-    printf 'x\n' > "$REPO/README.md"
-    git_in_repo add -A
-    git_in_repo commit -q -m "docs: readme"
-    expect allow "$SHIP"
 }
 
 # --- Autopilot removed (M3 3.7, Ste 2026-12-23): the gate only asks --------------------------

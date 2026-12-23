@@ -44,7 +44,7 @@ def test_the_flag_is_never_spelled_any_other_way() -> None:
 def test_only_sole_dev_merge_may_set_false() -> None:
     """Only /sole-dev-merge opts in explicitly; its consent rests on the push gate (push-gate M2).
 
-    ``ship`` asks outside an Autopilot session and ``finish`` always asks, so a second skill
+    ``sdm.sh ship`` and ``sdm.sh finish`` always ask, so a second skill
     that sets ``false`` would need its own consent story.
     """
     got = {

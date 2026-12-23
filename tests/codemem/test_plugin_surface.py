@@ -99,6 +99,9 @@ def test_orphans_are_the_named_set_and_no_errors(surface) -> None:
         "aa-ma-execution",
         "complexity-router",
         "debugging-strategies",
+        # push-gate.sh is wired only by the install table: aa-ma-session-start.sh stopped
+        # naming it when Autopilot was removed (push-gate M3 3.7).
+        "push-gate.sh",
         # (aa-ma-session-end-dirty.sh left this set in code-conventions-impact 10.6:
         # aa-ma-impact-preedit.sh names it as the SessionEnd cleaner of its markers.)
         # (llm-output-safety left this set in M8.7: secops now points to it, as

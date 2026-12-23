@@ -37,6 +37,11 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - Live check: `jq '.hooks.PreToolUse[] | select(.hooks[].command | test("push-gate.sh"))' ~/.claude/settings.json` returns one entry with `timeout` 5. [valid: 2026-12-22]
 - Never add a `permissions.ask` rule matching `git push` (overrides the Autopilot allow; hooks research §4). Keep `soft_deny: Bash(git push:*)`. [valid: 2026-12-22]
 
+### SUPERSEDING FACT: Autopilot removed (M3 Step 3.7, spec A11)
+- Every fact in this file about Autopilot, the `allow` output, ask notices (`systemMessage` on a scanned ask), `--autopilot-status`, the `Autopilot session:` line, `CLAUDE_AUTOPILOT`, the settings-file check, the Git rules used for the allow, and the `autopilot …` reason strings is history: none of it is in the code. [valid: 2026-12-23]
+- Live contract: `push-gate.sh` prints nothing or one `ask`; reasons are `<form> publishes; confirm`, `jq unavailable or bad input; asking`, `internal error`. `emit_ask <reason>` is the only scanned decision; only the no-jq ask carries a `systemMessage`. [valid: 2026-12-23]
+- `private_terms.py` credential layer (Step 3.6): 12 token rules by id from `src/aa_ma/secret_patterns.tsv` in the script's own checkout; missing file or rule exits 2. [valid: 2026-12-23]
+
 ### Output forms (one JSON object at most; exit 0 always)
 - No decision: no stdout. [valid: 2026-12-22]
 - Ask: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"push-gate: <reason>"}}` [valid: 2026-12-22]
@@ -57,7 +62,7 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - `jq unavailable or bad input; asking` [valid: 2026-12-22]
 - `internal error` [valid: 2026-12-22]
 
-### Gated list (always ask; only the git push and `sdm.sh ship` forms have an Autopilot path)
+### Gated list (always ask)
 - git subcommand `push` or a push alias; dashed `git-push`; `sdm.sh ship|finish`; `release.sh`. [valid: 2026-12-22]
 - `gh pr (merge|close|update-branch|revert)`; `gh run rerun` (M2 §6.8, Ste); `gh repo (sync|create|edit|delete|rename|archive)`; `gh release (create|edit|upload|delete|delete-asset)`; `gh issue develop`; `gh workflow run`; `gh api` with non-GET method, field/input flag, or path `graphql`. [valid: 2026-12-22]
 - `glab mr (create|close|delete|del|merge|accept)`, `glab release (create|delete|upload)`, `glab repo (create|delete)`, `glab api` (non-GET, field/input/`--form`, `graphql`); confirmed at Step 2.1: `repo archive` dropped (it only downloads), `mr accept` added (context-log). [valid: 2026-12-22]

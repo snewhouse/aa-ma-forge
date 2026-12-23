@@ -7,10 +7,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
-- **Push gate and Autopilot sessions.** A new PreToolUse(Bash) hook, `claude-code/hooks/push-gate.sh`, asks before any command that publishes: `git push` (and push aliases), `sdm.sh ship|finish`, `release.sh`, the gh and glab subcommands that change a remote, `uv publish`, `twine upload`, `npm publish` and `docker push`. Start a session with `CLAUDE_AUTOPILOT=1` in its environment and, in the session's project repo only, the gate allows only the installed `sdm.sh ship`, the route that scans what it publishes, without a prompt: the branch needs a feature prefix (`feat/`, `fix/`, `chore/` …), `origin` must be on github.com, a `--notes` file must sit in a private temp folder, the scan overrides must be unset, and no unpushed commit may touch `.github/workflows` or `.github/actions`. A plain `git push`, merges, releases and every other publishing command still ask. The gate ignores `AA_MA_HOOKS_DISABLE`, and session start prints an `Autopilot session:` line when Autopilot is on. Hooks 10 → 11.
+- **Push gate.** A new PreToolUse(Bash) hook, `claude-code/hooks/push-gate.sh`, asks before any command that publishes: `git push` (and push aliases), `sdm.sh ship|finish`, `release.sh`, the gh and glab subcommands that change a remote, `uv publish`, `twine upload`, `npm publish` and `docker push`. It only ever asks, and it ignores `AA_MA_HOOKS_DISABLE`. Hooks 10 → 11.
 
 ### Security
-- **`/sole-dev-merge` consent rests on the push gate (closes the PR #118 consent MEDIUM).** The skill stays model-invocable, but `sdm.sh ship` now asks outside an Autopilot session and `sdm.sh finish` always asks; `tests/skills/test_model_invocation_list.py` accepts `disable-model-invocation: false` only for `sole-dev-merge`.
+- **`sdm.sh ship` refuses to publish credentials.** Its scan of the unpushed commits and the PR body now also applies the token rules of `src/aa_ma/secret_patterns.tsv` (AWS, GitHub, GitLab, PyPI, npm, `sk-`, Slack, Stripe, Google, JWT, private-key blocks). A hit ABORTs with nothing pushed and prints the rule id, never the value; missing patterns fail closed.
+- **`/sole-dev-merge` consent rests on the push gate (closes the PR #118 consent MEDIUM).** The skill stays model-invocable, but `sdm.sh ship` and `sdm.sh finish` now always ask; `tests/skills/test_model_invocation_list.py` accepts `disable-model-invocation: false` only for `sole-dev-merge`.
 
 ## v0.22.0 (2026-12-18)
 

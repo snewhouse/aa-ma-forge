@@ -63,7 +63,7 @@ uninstalled and reinstalled one converted command into a fake `HOME`, and an iso
   checks consent: that rests on the description, which says to run it only when the user asks
   to merge.
 
-  **Note 2026-12-22 (push-gate):** consent for `/sole-dev-merge` now rests on the push gate (`claude-code/hooks/push-gate.sh`): `sdm.sh ship` asks outside an Autopilot session, and `sdm.sh finish` always asks. The skill stays model-invocable; `tests/skills/test_model_invocation_list.py` accepts `disable-model-invocation: false` only for `sole-dev-merge`.
+  **Note 2026-12-22 (push-gate):** consent for `/sole-dev-merge` now rests on the push gate (`claude-code/hooks/push-gate.sh`): `sdm.sh ship` and `sdm.sh finish` always ask (the planned Autopilot exception was removed 2026-12-23, before any release). The skill stays model-invocable; `tests/skills/test_model_invocation_list.py` accepts `disable-model-invocation: false` only for `sole-dev-merge`.
 
   The other moved skills stay model-invocable, so `/execute-aa-ma-full` can delegate to
   `Skill(execute-aa-ma-milestone)`. `tests/skills/test_model_invocation_list.py` pins the set.

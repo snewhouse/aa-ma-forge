@@ -14,7 +14,7 @@ Two layers, because the forge is a public repo:
   An unreadable list, or one with no terms, fails closed (``TermsUnreadable``; exit 2).
 * **Credential layer** — the fixed-shape token rules (``_CREDENTIAL_IDS``) of the forge's one
   secret-pattern source, ``src/aa_ma/secret_patterns.tsv``, read from the checkout this script
-  lives in (push-gate M3: an Autopilot ``ship`` publishes unprompted). A hit is kind
+  lives in (push-gate M3: a pushed token cannot be taken back). A hit is kind
   ``credential`` and prints the rule id, never the value; a token in a printed path is shown as
   ``[REDACTED:<rule id>]``. A missing file or rule fails closed (``PatternsUnreadable``; exit 2):
   the scan cannot vouch without them.

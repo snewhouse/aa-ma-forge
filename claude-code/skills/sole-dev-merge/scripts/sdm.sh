@@ -167,7 +167,7 @@ sdm_privacy_scan() {
     [[ "$fetch_url" == "$push_url" ]] \
         || die "ship: origin pushes to a different URL than it fetches from (pushurl or pushInsteadOf); the private-terms scan cannot tell what the push publishes; nothing pushed"
     if [[ "${SDM_PRIVATE_TERMS:-}" == none ]]; then
-        say "ship: SDM_PRIVATE_TERMS=none — private layer skipped; home-path and e-mail checks still run"
+        say "ship: SDM_PRIVATE_TERMS=none — private layer skipped; home-path, e-mail and credential checks still run"
         nop=1 layer=skipped
     else
         terms="${AA_MA_PRIVATE_TERMS:-$HOME/.claude/private-terms.txt}"
@@ -420,9 +420,9 @@ cmd_help() {
 # ABORT: <cmd>: cannot read owner/repo from origin | ship/finish: origin's path is not <owner>/<repo>
 # STATUS: AUTH_REQUIRED — run gh auth login | ship: gh is not logged in; nothing pushed
 # ABORT: ship: private-terms list not found (<path>); set SDM_PRIVATE_TERMS=none to skip the private layer for this run | ship: no terms list at $AA_MA_PRIVATE_TERMS (default ~/.claude/private-terms.txt); nothing pushed
-# ABORT: ship: private-terms scan: <n> hit(s) — <commit> <path>:<line>: <kind> | ship: a commit about to be pushed adds a private term, home path or e-mail (in a line, file name or message), a private term in its author or committer, an added or changed binary file (kind binary: check it, then SDM_ALLOW_BINARY=1 for one run) or an LFS oid line (kind lfs: content not readable); nothing pushed, no PR call; rewrite the unpushed commits, then re-run
-# ABORT: ship: private-terms scan of the PR body: <n> hit(s) — <file>:<line>: <kind>: <text> | ship: the PR body (branch name, commit subjects, --notes, plan dir) holds a private term, home path or e-mail; nothing pushed, no PR call
-# ABORT: ship: private-terms scan failed (rc=<n>); nothing pushed | ship: the scanner could not vouch for the commits the push publishes (origin unreachable, git failure, unreadable or empty list, wrong layer state); fail closed
+# ABORT: ship: private-terms scan: <n> hit(s) — <commit> <path>:<line>: <kind> | ship: a commit about to be pushed adds a private term, home path, e-mail or credential (kind credential: a token shape; revoke a real one) (in a line, file name or message), a private term in its author or committer, an added or changed binary file (kind binary: check it, then SDM_ALLOW_BINARY=1 for one run) or an LFS oid line (kind lfs: content not readable); nothing pushed, no PR call; rewrite the unpushed commits, then re-run
+# ABORT: ship: private-terms scan of the PR body: <n> hit(s) — <file>:<line>: <kind>: <text> | ship: the PR body (branch name, commit subjects, --notes, plan dir) holds a private term, home path, e-mail or credential; nothing pushed, no PR call
+# ABORT: ship: private-terms scan failed (rc=<n>); nothing pushed | ship: the scanner could not vouch for the commits the push publishes (origin unreachable, git failure, unreadable or empty list, secret patterns missing, wrong layer state); fail closed
 # ABORT: ship: private-terms scan of the PR body failed (rc=<n>); nothing pushed | ship: as above, for the PR body
 # ABORT: ship: origin has more than one fetch or push URL; the private-terms scan reads one; nothing pushed | ship: remote.origin.url or pushurl is set more than once
 # ABORT: ship: python3 not found — the private-terms scan cannot run; nothing pushed | ship: the scanner needs python3

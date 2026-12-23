@@ -577,3 +577,15 @@ def test_repeated_token_rule_fails_closed(repo, tmp_path) -> None:
     )
     assert res.returncode == 2, (res.stdout, res.stderr)
     assert "github-token" in res.stderr
+
+
+@pytest.mark.parametrize(
+    "before",
+    ["\\n", "\\t", "%3D", "%20", "\\u003d", "\\x3d", "\x1b[0m", "\x1b[32m"],
+)
+def test_sk_key_directly_after_an_escape_is_a_hit(repo, before) -> None:
+    """The word-start rule must not read an escape's last character as a word."""
+    key = "s" + "k-" + "a1B2" * 10
+    _commit(repo, "feat: key", {"b.txt": f"KEY{before}{key}\n"})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == ["b.txt:1: credential"]

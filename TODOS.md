@@ -17,6 +17,12 @@
 - LOW: tests — no pypi-token row in tests/test_logsetup.py (positive, near-miss, parity); positive pypi test tokens use filler, not a real header shape (tests/analysis/test_secrets.py:149).
 **Why:** MEDIUM/LOW never restart a merge run (sole-dev-merge stop rule); triage them under the L-060 stop rule when picked up. **Effort:** S-M · **Priority:** P3
 
+### PR #145 review notes: credential scan, deferred LOW (2026-12-23)
+**What:** the /sole-dev-merge review of PR #145 (1 round, 0 CRITICAL/HIGH, 2 MEDIUM, 5 LOW). The two MEDIUMs (sk-key after an escape sequence; the PR-body ABORT showing one hit) and three LOWs are fixed on `chore/push-gate-close-2`. Still open in `claude-code/skills/sole-dev-merge/scripts/private_terms.py`:
+- LOW: redacting before masking can show the tail of a private term that a token match swallowed the start of (the hit still blocks) — `scan_range`.
+- LOW: file mode prints a private term when it is part of an e-mail address (`Hit.shown` does not know the terms; predates PR #145) — `Hit.shown`.
+**Why:** local output only, nothing is published. **Effort:** S · **Priority:** P3
+
 ### private_terms.py: LOW findings from the push-gate 3.8 review (2026-12-23)
 **What:** in `claude-code/skills/sole-dev-merge/scripts/private_terms.py`: an unpushed root commit is not scanned when `log.showRoot=false` (add `-c log.showRoot=true` to `_GIT`; pre-existing); the `jwt` rule is quadratic on a long line of repeated `ey` (over 20 s at 1 MB; a random 5 MB line takes 4.2 s) and only git calls have a timeout; the "no such path" error prints its argument unredacted (direct CLI only, `ship` cannot reach it).
 **Why:** each needs a rare setting or input and none publishes a secret in ordinary use. **Effort:** S · **Priority:** P3

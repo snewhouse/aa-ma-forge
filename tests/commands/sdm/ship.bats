@@ -939,6 +939,35 @@ commit_text() { echo "$1" > scan.txt; git add scan.txt; mkcommit "${2:-feat: sca
     [ "$(forge_feature)" = "$(git rev-parse HEAD)" ]
 }
 
+@test "credentials: ABORT lists every hit; SDM_ALLOW_CREDENTIALS=1 → pushed, each one named, no value shown" {
+    local k; k="ghp_""$(printf 'a%.0s' {1..36})"   # why: built, so this file holds no literal token
+    echo "A=$k" > one.txt; echo "B=$k" > two.txt; git add one.txt two.txt; mkcommit "test: samples"
+    ship
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan: 2 hit(s) — "*"one.txt:1: credential" ]]
+    [[ "$stderr" == *"two.txt:1: credential"* ]]
+    assert_no_push
+    SDM_ALLOW_CREDENTIALS=yes ship
+    [ "$status" -eq 1 ]
+    assert_no_push
+    SDM_ALLOW_CREDENTIALS=1 ship
+    [ "$status" -eq 0 ]
+    [[ "$stderr" == *"SDM_ALLOW_CREDENTIALS=1"* && "$stderr" == *"one.txt:1: credential"* && "$stderr" == *"two.txt:1: credential"* ]]
+    [[ "$output$stderr" != *"$k"* ]]
+    [ "$(forge_feature)" = "$(git rev-parse HEAD)" ]
+}
+
+@test "credentials: SDM_ALLOW_CREDENTIALS=1 does not cover the PR body → ABORT, nothing pushed" {
+    local k; k="ghp_""$(printf 'a%.0s' {1..36})"   # why: as above
+    echo x > x.txt; git add x.txt; mkcommit "feat: x"
+    echo "use $k" > "$BATS_TEST_TMPDIR/notes.md"
+    SDM_ALLOW_CREDENTIALS=1 ship --notes "$BATS_TEST_TMPDIR/notes.md"
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan of the PR body: 1 hit(s) — "*"credential: github-token" ]]
+    [[ "$output$stderr" != *"$k"* ]]
+    assert_no_push
+}
+
 @test "new: push.recurseSubmodules=on-demand → a submodule's unpushed commit is not pushed (security re-review)" {
     export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_1=protocol.file.allow GIT_CONFIG_VALUE_1=always
     local e="t""@t.invalid"   # why: built, so this file holds no literal e-mail (the push scan reads it)

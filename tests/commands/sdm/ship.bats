@@ -954,7 +954,20 @@ commit_text() { echo "$1" > scan.txt; git add scan.txt; mkcommit "${2:-feat: sca
     [ "$status" -eq 0 ]
     [[ "$stderr" == *"SDM_ALLOW_CREDENTIALS=1"* && "$stderr" == *"one.txt:1: credential"* && "$stderr" == *"two.txt:1: credential"* ]]
     [[ "$output$stderr" != *"$k"* ]]
+    [[ "$stderr" == *"2 credential hit(s) allowed"* && "$stderr" != *"scan clean"* ]]
     [ "$(forge_feature)" = "$(git rev-parse HEAD)" ]
+}
+
+@test "credentials: a PR-body ABORT lists every hit too" {
+    local k; k="ghp_""$(printf 'a%.0s' {1..36})"   # why: built, so this file holds no literal token
+    echo x > x.txt; git add x.txt; mkcommit "feat: x"
+    printf 'one %s\ntwo\nthree %s\n' "$k" "$k" > "$BATS_TEST_TMPDIR/notes.md"
+    ship --notes "$BATS_TEST_TMPDIR/notes.md"
+    [ "$status" -eq 1 ]
+    [[ "${lines[0]}" == "ABORT: ship: private-terms scan of the PR body: 2 hit(s) — "* ]]
+    [ "$(grep -c ': credential: github-token' <<< "$stderr")" -eq 2 ]
+    [[ "$output$stderr" != *"$k"* ]]
+    assert_no_push
 }
 
 @test "credentials: SDM_ALLOW_CREDENTIALS=1 does not cover the PR body → ABORT, nothing pushed" {

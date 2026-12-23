@@ -9,6 +9,16 @@
 **Why:** triage session 2026-11-11, after the archive check showed no open AA-MA plan. The run-evals nested-worktree item was listed here in error: it was fixed on 2026-10-29 (0b80d72a, clean checkout outside the repo) and re-verified 2026-12-06 with a real `.worktrees/*/evals` case, which the stubbed run never saw. **Effort:** varies · **Priority:** P1
 **Triage 2026-12-18:** the symlink-append, installed-lib and codemem git-isolation P1s are done (now under `## Completed`); the Stage D item was already there.
 
+### PR #144 review notes: push-gate merge, deferred MEDIUM/LOW (2026-12-23)
+**What:** the /sole-dev-merge review of PR #144 (2 rounds; the pypi-token MEDIUM was fixed before ship, 46ca271b). Still open, in `claude-code/hooks/push-gate.sh` unless named:
+- MEDIUM: ask lines log the whole command, so credentials outside `src/aa_ma/secret_patterns.tsv` stay in clear in the 0600 hooks.log (short password flags, Basic or token auth headers, user-only URL tokens) — :869, :909. Options: log the form, length and first word as `aa_ma_debug_cmd` does, or add log-only mask rules.
+- LOW: the Autopilot `sdm.sh ship --notes P` form accepts any readable path, and the PR-body scan checks private terms, not credentials — :995.
+- LOW: `glab ci run|retry`, `gh|glab repo fork`, npm publish abbreviations, `docker-compose` (v1) push, and `yarn|bun|hatch|pdm|flit publish`, `gem push`, `mvn deploy` get no decision and are not in the not-caught list — :15-29, :510-531.
+- LOW: `tee` is not a safe-data head, so a heredoc mentioning a push asks with a git push reason (fails safe) — :653.
+- LOW: the exact Autopilot form loses the allow for a trailing `2>&1` (asks, names the allowed form); record how often in M3 Step 3.2 — :987.
+- LOW: tests — no pypi-token row in tests/test_logsetup.py (positive, near-miss, parity); positive pypi test tokens use filler, not a real header shape (tests/analysis/test_secrets.py:149).
+**Why:** MEDIUM/LOW never restart a merge run (sole-dev-merge stop rule); triage them under the L-060 stop rule when picked up. **Effort:** S-M · **Priority:** P3
+
 ### Merge and install at every code milestone, not once per plan (Ste, 2026-12-22)
 **What:** wire into `/execute-aa-ma-milestone` (§8-§10, `claude-code/skills/execute-aa-ma-milestone/`) and `/aa-ma-plan` (milestone templates) that a code milestone ends with the maintainer typing `/sole-dev-merge`, then `scripts/install.sh` (which refreshes the ADR-0025 live worktree to main), so the next milestone runs on the hooks and rules just built. Add a dated note to ADR-0025 (Step N.0 becomes per milestone). Also warn at milestone boundaries and session start when the live worktree is behind `origin/main` (found 2026-12-22: live at b043056e while main held #142 and #143).
 **Why:** Ste: "install at milestones also so that changes we make are actually used". Under ADR-0025 only merged code is live, so per-plan merging leaves a plan's own hooks unused until its end; push-gate M2's commit-signature behaviour and the #143 race fix were both untested live for that reason. **Effort:** M · **Priority:** P2

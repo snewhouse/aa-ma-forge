@@ -238,7 +238,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - [ ] `uv run pytest` passes on `chore/push-gate-close` (fence 3)
 
 ### Sub-step 3.0: Merge and install (HITL)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: None
 - Effort: 0.4 h
@@ -247,7 +247,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - the maintainer types `/sole-dev-merge` for `feat/push-gate`; then `git switch main && git pull --ff-only`, `scripts/install.sh`, `git switch -c chore/push-gate-close`
   - Result Log records the PR number, merge SHA, main CI result and the `jq`/`readlink` checks (milestone criteria 1-2)
 - Artefacts: provenance
-- Result Log:
+- Result Log: Mode: HITL — Ste typed /sole-dev-merge (2026-12-22). PR #144 (https://github.com/snewhouse/aa-ma-forge/pull/144) merged by rebase; main at 38b8be82; main CI on 38b8be82: Security Scanning success, CodeQL success. Merge review 2 rounds: round 1 0 CRITICAL/0 HIGH/2 MEDIUM/6 LOW; the pypi-token false-positive MEDIUM fixed before ship (RED aed2a28e, fix 46ca271b, Ste's choice); round 2 0/0/0/2 LOW; the rest in TODOS 'PR #144 review notes'. sdm check OK twice (no auto-fix commit). reports/ kept uncommitted via .git/info/exclude (Ste's choice). scripts/install.sh rc 0: live worktree codemem-plugin-wt -> main 38b8be82; Linked ~/.claude/hooks/lib/push-gate.sh; Registered PreToolUse [push-gate.sh]. Checks: jq select(push-gate.sh) on ~/.claude/settings.json -> 1 entry, timeout 5, matcher Bash; readlink -f ~/.claude/hooks/lib/push-gate.sh -> ~/.local/share/codemem-plugin-wt/claude-code/hooks/push-gate.sh (milestone criteria 1-2). Branch chore/push-gate-close cut from main.
 
 ### Sub-step 3.1: Normal-session check (HITL)
 - Status: PENDING

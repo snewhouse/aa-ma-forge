@@ -38,7 +38,7 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - Never add a `permissions.ask` rule matching `git push` (overrides the Autopilot allow; hooks research §4). Keep `soft_deny: Bash(git push:*)`. [valid: 2026-12-22]
 
 ### SUPERSEDING FACT: Autopilot removed (M3 Step 3.7, spec A11)
-- Every fact in this file about Autopilot, the `allow` output, ask notices (`systemMessage` on a scanned ask), `--autopilot-status`, the `Autopilot session:` line, `CLAUDE_AUTOPILOT`, the settings-file check, the Git rules used for the allow, and the `autopilot …` reason strings is history: none of it is in the code. [valid: 2026-12-23]
+- Every fact in this file about Autopilot, the `allow` output, ask notices (`systemMessage` on a scanned ask), `--autopilot-status`, the `Autopilot session:` line, `CLAUDE_AUTOPILOT`, the settings-file check, the Git rules used for the allow, the `autopilot …` reason strings and the ban on a `permissions.ask` rule for `git push` is history: none of it is in the code. [valid: 2026-12-23]
 - Live contract: `push-gate.sh` prints nothing or one `ask`; reasons are `<form> publishes; confirm`, `jq unavailable or bad input; asking`, `internal error`. `emit_ask <reason>` is the only scanned decision; only the no-jq ask carries a `systemMessage`. [valid: 2026-12-23]
 - `private_terms.py` credential layer (Step 3.6): 12 token rules by id from `src/aa_ma/secret_patterns.tsv` in the script's own checkout; missing file or rule exits 2. [valid: 2026-12-23]
 

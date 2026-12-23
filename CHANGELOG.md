@@ -10,7 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Push gate.** A new PreToolUse(Bash) hook, `claude-code/hooks/push-gate.sh`, asks before any command that publishes: `git push` (and push aliases), `sdm.sh ship|finish`, `release.sh`, the gh and glab subcommands that change a remote, `uv publish`, `twine upload`, `npm publish` and `docker push`. It only ever asks, and it ignores `AA_MA_HOOKS_DISABLE`. Hooks 10 → 11.
 
 ### Security
-- **`sdm.sh ship` refuses to publish credentials.** Its scan of the unpushed commits and the PR body now also applies the token rules of `src/aa_ma/secret_patterns.tsv` (AWS, GitHub, GitLab, PyPI, npm, `sk-`, Slack, Stripe, Google, JWT, private-key blocks). A hit ABORTs with nothing pushed and prints the rule id, never the value; missing patterns fail closed.
+- **`sdm.sh ship` refuses to publish credentials.** Its scan of the unpushed commits and the PR body now also applies the token rules of `src/aa_ma/secret_patterns.tsv` (AWS, GitHub, GitLab, PyPI, npm, `sk-`, Slack, Stripe, Google, JWT, private-key blocks). A hit ABORTs with nothing pushed and prints the rule id, never the value; missing patterns fail closed. The rules see shapes only, so for sample keys you have checked, `SDM_ALLOW_CREDENTIALS=1` lets credential hits in the commits (not the PR body) through for one run and names each one. An ABORT now lists every hit on stderr, not just the first.
 - **`/sole-dev-merge` consent rests on the push gate (closes the PR #118 consent MEDIUM).** The skill stays model-invocable, but `sdm.sh ship` and `sdm.sh finish` now always ask; `tests/skills/test_model_invocation_list.py` accepts `disable-model-invocation: false` only for `sole-dev-merge`.
 
 ## v0.22.0 (2026-12-18)

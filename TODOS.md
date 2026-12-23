@@ -17,6 +17,10 @@
 - LOW: tests — no pypi-token row in tests/test_logsetup.py (positive, near-miss, parity); positive pypi test tokens use filler, not a real header shape (tests/analysis/test_secrets.py:149).
 **Why:** MEDIUM/LOW never restart a merge run (sole-dev-merge stop rule); triage them under the L-060 stop rule when picked up. **Effort:** S-M · **Priority:** P3
 
+### private_terms.py: LOW findings from the push-gate 3.8 review (2026-12-23)
+**What:** in `claude-code/skills/sole-dev-merge/scripts/private_terms.py`: an unpushed root commit is not scanned when `log.showRoot=false` (add `-c log.showRoot=true` to `_GIT`; pre-existing); the `jwt` rule is quadratic on a long line of repeated `ey` (over 20 s at 1 MB; a random 5 MB line takes 4.2 s) and only git calls have a timeout; the "no such path" error prints its argument unredacted (direct CLI only, `ship` cannot reach it).
+**Why:** each needs a rare setting or input and none publishes a secret in ordinary use. **Effort:** S · **Priority:** P3
+
 ### Merge and install at every code milestone, not once per plan (Ste, 2026-12-22)
 **What:** wire into `/execute-aa-ma-milestone` (§8-§10, `claude-code/skills/execute-aa-ma-milestone/`) and `/aa-ma-plan` (milestone templates) that a code milestone ends with the maintainer typing `/sole-dev-merge`, then `scripts/install.sh` (which refreshes the ADR-0025 live worktree to main), so the next milestone runs on the hooks and rules just built. Add a dated note to ADR-0025 (Step N.0 becomes per milestone). Also warn at milestone boundaries and session start when the live worktree is behind `origin/main` (found 2026-12-22: live at b043056e while main held #142 and #143).
 **Why:** Ste: "install at milestones also so that changes we make are actually used". Under ADR-0025 only merged code is live, so per-plan merging leaves a plan's own hooks unused until its end; push-gate M2's commit-signature behaviour and the #143 race fix were both untested live for that reason. **Effort:** M · **Priority:** P2

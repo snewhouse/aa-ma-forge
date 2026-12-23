@@ -491,3 +491,14 @@ def test_missing_secret_patterns_fail_closed(repo, tmp_path) -> None:
         check=False,
     )
     assert res.returncode == 2, (res.returncode, res.stdout, res.stderr)
+
+
+def test_credential_in_a_file_name_is_masked_in_the_hit(repo) -> None:
+    """A hit prints the path; a token in a file name must not reach the log."""
+    _commit(repo, "feat: oops", {f"{GHP}.txt": "nothing\n"})
+    res = _scan(repo, "--range", "base..HEAD")
+    assert res.returncode == 1, res.stderr
+    assert GHP not in res.stdout
+    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == [
+        "[REDACTED:github-token].txt:name: credential"
+    ]

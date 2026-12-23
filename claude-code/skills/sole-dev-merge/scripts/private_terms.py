@@ -12,6 +12,12 @@ Two layers, because the forge is a public repo:
   When the list is absent (CI), the layer is skipped: one stderr line says so and the
   CLI summary reads ``private=skipped``, so a skip is never mistaken for a clean scan.
   An unreadable list, or one with no terms, fails closed (``TermsUnreadable``; exit 2).
+* **Credential layer** — the fixed-shape token rules (``_CREDENTIAL_IDS``) of the forge's one
+  secret-pattern source, ``src/aa_ma/secret_patterns.tsv``, read from the checkout this script
+  lives in (push-gate M3: an Autopilot ``ship`` publishes unprompted). A hit is kind
+  ``credential`` and prints the rule id, never the value; a token in a printed path is shown as
+  ``[REDACTED:<rule id>]``. A missing file or rule fails closed (``PatternsUnreadable``; exit 2):
+  the scan cannot vouch without them.
 
 Three CLI modes; stdlib only, so ``sdm.sh`` can run it with ``python3 -I`` in any repo.
 ``--no-private`` skips the private layer in each (the caller says so); the public layer
@@ -44,13 +50,14 @@ Lines already on the base are never read. Each hit prints as
 hit has line ``name``, and messages and identities have paths ``(message)`` and
 ``(identity)``. Then ``hits=N commits=M private=active|skipped``.
 
-Exit 0 clean, 1 on any hit, 2 on a usage error, a missing path, a git failure or an
-unreadable terms list.
+Exit 0 clean, 1 on any hit, 2 on a usage error, a missing path, a git failure, an
+unreadable terms list or unreadable secret patterns.
 """
 
 # ruff: noqa: T201  # why: a CLI — hits go to stdout, diagnostics to stderr
 from __future__ import annotations
 
+import functools
 import os
 import re
 import subprocess
@@ -85,10 +92,23 @@ _REMOTE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 # --no-replace-objects: refs/replace would show the scan other content than the push sends.
 _GIT = ("git", "--no-replace-objects", "-c", "core.quotePath=false")
 _GIT_TIMEOUT_S = 120  # one git call; a stalled git must fail the scan, not hang ship
+# The token rules only: the generic key=value rules would flag ordinary code and docs.
+_CREDENTIAL_IDS = (
+    "aws-access-key", "github-token", "github-pat", "gitlab-token", "pypi-token",
+    "npm-token", "sk-key", "slack-token", "stripe-key", "google-api-key", "jwt",
+    "private-key-block",
+)  # fmt: skip
+_FORGE_DEPTH = (
+    4  # scripts/ -> sole-dev-merge/ -> skills/ -> claude-code/ -> the forge root
+)
 
 
 class TermsUnreadable(Exception):
     """The private terms list exists but cannot be read; never treated as empty."""
+
+
+class PatternsUnreadable(Exception):
+    """The forge secret patterns are missing or malformed; the scan cannot vouch for credentials."""
 
 
 class GitFailed(Exception):
@@ -105,12 +125,14 @@ class Hit:
 
     path: Path
     line: int
-    kind: str  # home-path | email | nickname | private
+    kind: (
+        str  # home-path | email | nickname | private | credential (term = the rule id)
+    )
     term: str = field(repr=False, compare=False)
 
     @property
     def shown(self) -> str:
-        """The text safe to print: a private term is masked as ``<private>``."""
+        """The text safe to print: a private term masked, a credential's rule id only."""
         return "<private>" if self.kind == "private" else self.term
 
 
@@ -143,6 +165,67 @@ def _load_terms() -> list[str] | None:
     return terms
 
 
+def _patterns_path() -> Path | None:
+    # why: resolve() — sdm.sh runs the installed copy through a symlink into the forge checkout
+    here = Path(__file__).resolve()
+    return (
+        here.parents[_FORGE_DEPTH] / "src" / "aa_ma" / "secret_patterns.tsv"
+        if len(here.parents) > _FORGE_DEPTH
+        else None
+    )
+
+
+@functools.cache
+def _credential_rules() -> tuple[tuple[str, re.Pattern[str]], ...]:
+    """``(rule id, regex)`` for each of ``_CREDENTIAL_IDS``, from the forge TSV.
+
+    why: a third reader of the TSV (after aa-ma-log.sh and aa_ma.logsetup) — this script is
+    stdlib-only and runs with ``python3 -I`` in any repo, so it cannot import aa_ma. Same
+    format rules: ``#`` and blank lines skipped, else exactly one tab and a non-empty regex.
+    """
+    path = _patterns_path()
+    if path is None or not path.is_file():
+        raise PatternsUnreadable(
+            "private-terms: forge secret_patterns.tsv not found beside this script's checkout"
+        )
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise PatternsUnreadable(
+            f"private-terms: secret_patterns.tsv unreadable ({exc.__class__.__name__})"
+        ) from exc
+    rules: dict[str, str] = {}
+    for n, ln in enumerate(lines, start=1):
+        if not ln.strip() or ln.startswith("#"):
+            continue
+        rid, sep, rx = ln.partition("\t")
+        if not sep or not rx or "\t" in rx:
+            raise PatternsUnreadable(
+                f"private-terms: secret_patterns.tsv line {n} malformed"
+            )
+        rules.setdefault(
+            rid, rx
+        )  # an id may repeat (generic-env); the token ids do not
+    missing = [r for r in _CREDENTIAL_IDS if r not in rules]
+    if missing:
+        raise PatternsUnreadable(
+            f"private-terms: secret_patterns.tsv lacks {', '.join(missing)}"
+        )
+    try:
+        return tuple((r, re.compile(rules[r])) for r in _CREDENTIAL_IDS)
+    except re.error as exc:
+        raise PatternsUnreadable(
+            f"private-terms: secret_patterns.tsv regex error ({exc})"
+        ) from exc
+
+
+def _redact(text: str) -> str:
+    """``text`` with every credential match replaced by ``[REDACTED:<rule id>]``."""
+    for rid, rx in _credential_rules():
+        text = rx.sub(f"[REDACTED:{rid}]", text)
+    return text
+
+
 def _line_hits(
     line: str, terms: Iterable[str], *, nickname: bool
 ) -> list[tuple[str, str]]:
@@ -153,6 +236,8 @@ def _line_hits(
         found += [("nickname", m.group()) for m in _NICKNAME_RE.finditer(line)]
     low = line.lower()
     found += [("private", t) for t in terms if t in low]
+    for rid, rx in _credential_rules():
+        found += [("credential", rid) for _ in rx.finditer(line)]
     return found
 
 
@@ -348,7 +433,7 @@ def scan_range(
     ).split()
     tl = terms or []
     out = [
-        f"{sha[:_SHA_SHOWN]} {_mask(path, tl)}:{where}: {kind}"
+        f"{sha[:_SHA_SHOWN]} {_redact(_mask(path, tl))}:{where}: {kind}"
         for sha in commits
         for path, where, kind in _commit_hits(sha, tl, allow_binary=allow_binary)
     ]
@@ -388,10 +473,11 @@ def _main_range(argv: list[str]) -> int:
         return 2
     mode, arg = rest
     try:
+        _credential_rules()  # fail closed before any git call
         terms = None if "--no-private" in argv else _load_terms()
         revs = _RANGE_MODES[mode][1](arg)
         hits, commits = scan_range(revs, terms, allow_binary="--allow-binary" in argv)
-    except (TermsUnreadable, GitFailed) as exc:
+    except (TermsUnreadable, PatternsUnreadable, GitFailed) as exc:
         msg = str(exc)
         print(
             msg if msg.startswith("private-terms:") else f"private-terms: {msg}",
@@ -425,14 +511,15 @@ def main(argv: list[str]) -> int:
         )
         return 2
     try:
+        _credential_rules()
         terms = None if no_private else _load_terms()
-    except TermsUnreadable as exc:
+    except (TermsUnreadable, PatternsUnreadable) as exc:
         print(exc, file=sys.stderr)
         return 2
     hits = _scan(paths, terms, nickname=nick)
     for h in hits:
-        # why: Hit.shown masks a private term, so CI logs cannot leak it.
-        print(f"{h.path}:{h.line}: {h.kind}: {h.shown}")
+        # why: Hit.shown masks a private term or credential, so CI logs cannot leak it.
+        print(f"{_redact(str(h.path))}:{h.line}: {h.kind}: {h.shown}")
     print(_summary(len(hits), terms))
     return 1 if hits else 0
 

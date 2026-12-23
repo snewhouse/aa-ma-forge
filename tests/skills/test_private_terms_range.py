@@ -502,3 +502,24 @@ def test_credential_in_a_file_name_is_masked_in_the_hit(repo) -> None:
     assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == [
         "[REDACTED:github-token].txt:name: credential"
     ]
+
+
+def test_allow_credentials_lets_only_credentials_through_and_lists_them(repo) -> None:
+    """Ste 2026-12-23: a one-run override for keys checked to be fake; nothing is hidden."""
+    _commit(repo, "test: sample", {"a.py": f"A = '{GHP}'\n", "b.py": f"B = '{AKIA}'\n"})
+    res = _scan(repo, "--range", "base..HEAD", "--allow-credentials")
+    assert res.returncode == 0, res.stdout
+    assert "a.py:1: credential" in res.stderr and "b.py:1: credential" in res.stderr
+    assert GHP not in res.stderr + res.stdout and AKIA not in res.stderr + res.stdout
+    _commit(repo, "docs: path", {"c.md": f"see {HOME_PATH}\n"})
+    res = _scan(repo, "--range", "base..HEAD", "--allow-credentials")
+    assert res.returncode == 1
+    assert [h.split(" ", 1)[1] for h in _hits(res.stdout)] == ["c.md:1: home-path"]
+
+
+def test_allow_credentials_is_not_a_file_mode_flag(tmp_path) -> None:
+    """The PR body has no override: the flag reads as a missing path, exit 2."""
+    body = tmp_path / "body.md"
+    body.write_text(f"use {GHP}\n", encoding="utf-8")
+    res = _scan(tmp_path, "--no-private", "--allow-credentials", str(body))
+    assert res.returncode == 2

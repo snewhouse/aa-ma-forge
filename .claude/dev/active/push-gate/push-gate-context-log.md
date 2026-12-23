@@ -234,3 +234,7 @@ The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode
 - Decision (Ste, relaying a side-agent note): "yes add a one-time override for keys you've checked are fake". Built as `SDM_ALLOW_CREDENTIALS=1` on `sdm.sh ship`: one run, commits only, each hit let through is named on stderr. The PR body has no override (edit the notes instead). An ABORT now lists every hit, so an override is never set on the first one alone. The push gate still asks, and shows the variable in the command.
 - Reviews of 38b8be82..53380b98: code-reviewer 0 CRITICAL / 0 HIGH / 2 MEDIUM / 4 LOW; security-auditor 0 / 0 / 2 / 5. Fixed RED-first in f1f70f9b: token printed through an e-mail or home-path hit, `sk-key` matching slugs (`task-…`), lost cwd byte-split coverage, mask order, repeated TSV rule, alias through `git -C`, leftover scaffolding, stale docs. Filed in TODOS: showRoot, `jwt` cost, "no such path" echo.
 - f1f70f9b itself is not yet independently reviewed; `/sole-dev-merge` Step 2 reviews the whole branch.
+
+## [2026-12-23] Step 3.2: false prompts, measured
+- `hooks.log`, 2026-12-23 00:35 to 18:26: 54 asks. 5 plain publishing commands; 17 heredoc or script text; 13 commit or sync messages; 19 other (multi-command scripts, scratch repos, greps; not classified). Includes subagent calls and 3 direct hook tests. Listed as shapes, not one by one, in the TODOS entry "push-gate: too many false prompts".
+- Decision (Ste): gitleaks goes into `sdm.sh ship` as new scope after push-gate closes (TODOS, P2).

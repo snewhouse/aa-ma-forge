@@ -250,7 +250,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: HITL — Ste typed /sole-dev-merge (2026-12-22). PR #144 (https://github.com/snewhouse/aa-ma-forge/pull/144) merged by rebase; main at 38b8be82; main CI on 38b8be82: Security Scanning success, CodeQL success. Merge review 2 rounds: round 1 0 CRITICAL/0 HIGH/2 MEDIUM/6 LOW; the pypi-token false-positive MEDIUM fixed before ship (RED aed2a28e, fix 46ca271b, Ste's choice); round 2 0/0/0/2 LOW; the rest in TODOS 'PR #144 review notes'. sdm check OK twice (no auto-fix commit). reports/ kept uncommitted via .git/info/exclude (Ste's choice). scripts/install.sh rc 0: live worktree codemem-plugin-wt -> main 38b8be82; Linked ~/.claude/hooks/lib/push-gate.sh; Registered PreToolUse [push-gate.sh]. Checks: jq select(push-gate.sh) on ~/.claude/settings.json -> 1 entry, timeout 5, matcher Bash; readlink -f ~/.claude/hooks/lib/push-gate.sh -> ~/.local/share/codemem-plugin-wt/claude-code/hooks/push-gate.sh (milestone criteria 1-2). Branch chore/push-gate-close cut from main.
 
 ### Sub-step 3.1: Normal-session check (HITL)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 3.0
 - Effort: 0.2 h
@@ -258,7 +258,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Acceptance Criteria:
   - milestone criterion 3 recorded in context-log with the prompt text seen
 - Artefacts: context-log
-- Result Log:
+- Result Log: Mode: HITL — Ste ran it (2026-12-23). Fresh claude v2.1.357 in scratch repo pg-live/work: the push prompted 'Hook PreToolUse:Bash requires confirmation for this command: push-gate: git push publishes; confirm [settings]'; hooks.log 2026-12-23T06:29:03 INFO push-gate: ask: git push publishes; confirm. The empty commit 'fix push bug' (388107a) ran unprompted, no push-gate line. Milestone criterion 3 met; recorded in context-log.
 
 ### Sub-step 3.2: Autopilot-session check (HITL)
 - Status: PENDING

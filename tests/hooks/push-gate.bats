@@ -22,8 +22,6 @@ setup_file() {
     git -C "$fix/work" remote add origin "$fix/origin.git"
     git -C "$fix/work" push -q origin main
     git -C "$fix/work" remote set-head origin main
-    # A github.com origin like a real project's; no test pushes, so the URL is never dialled.
-    git -C "$fix/work" remote set-url origin https://github.com/o/r.git
     git -C "$fix/work" switch -q -c feat/x
 }
 
@@ -40,19 +38,16 @@ setup() {
     REPO="${BATS_TEST_TMPDIR}/fx/work"
 }
 
-# decide_stdin <stdin> [hook args...] — run the hook; set DECISION (none|ask|allow), REASON, MSG.
+# decide_stdin <stdin> — run the hook; set DECISION (none, or the decision printed) and REASON.
 decide_stdin() {
-    local in="$1"
-    shift
-    run --separate-stderr "$BASH" "$HOOK" "$@" <<< "$in"
+    run --separate-stderr "$BASH" "$HOOK" <<< "$1"
     [ "$status" -eq 0 ] || { echo "hook exit ${status}; stderr: ${stderr}"; return 1; }
-    DECISION=none REASON='' MSG=''
+    DECISION=none REASON=''
     [ -n "$output" ] || return 0
     [ "$(printf '%s' "$output" | "$JQ" -s 'length' 2>/dev/null)" = 1 ] \
         || { echo "stdout is not exactly one JSON object: ${output}"; return 1; }
     DECISION="$("$JQ" -r '.hookSpecificOutput.permissionDecision // "invalid"' <<< "$output")"
     REASON="$("$JQ" -r '.hookSpecificOutput.permissionDecisionReason // ""' <<< "$output")"
-    MSG="$("$JQ" -r '.systemMessage // ""' <<< "$output")"
 }
 
 # decide <command> [cwd] — the fixture payload with this command and cwd (default: the work repo).
@@ -178,6 +173,22 @@ OTHER_ASK_ALLOW=(
 @test "repo alias pu=push: git pu → ask" {
     git_in_repo config alias.pu push
     expect ask 'git pu'
+}
+# One jq call returns the cwd by byte length: a miscount moves bytes between cwd and command, and
+# the alias is then not found (the rows that covered this went with Autopilot; 3.8 review).
+@test "repo alias in a non-ASCII cwd → ask (cwd split by bytes)" {
+    git_in_repo config alias.pu push
+    ln -s "$REPO" "${BATS_TEST_TMPDIR}/wörk-é"
+    expect ask 'git pu' "${BATS_TEST_TMPDIR}/wörk-é"
+}
+@test "repo alias in a cwd holding a newline → ask (split by length, not by line)" {
+    git_in_repo config alias.pu push
+    ln -s "$REPO" "${BATS_TEST_TMPDIR}/a"$'\n'"b"
+    expect ask 'git pu' "${BATS_TEST_TMPDIR}/a"$'\n'"b"
+}
+@test "repo alias reached through git -C <dir> → ask" {
+    git_in_repo config alias.pu push
+    expect ask "git -C ${REPO} pu" "$BATS_TEST_TMPDIR"
 }
 @test "repo alias st=status: git st → none" {
     git_in_repo config alias.st status
@@ -441,7 +452,6 @@ OTHER_ASK_ALLOW=(
 # stub_installed_sdm — a stub sdm.sh linked where install.sh puts the live one, in the fixture HOME.
 stub_installed_sdm() {
     local live="${BATS_TEST_TMPDIR}/live/sdm.sh"
-    [[ -L "$HOME/.claude/skills/sole-dev-merge/scripts/sdm.sh" ]] && return 0
     mkdir -p "${live%/*}" "$HOME/.claude/skills/sole-dev-merge/scripts"
     printf '#!/bin/sh\nexit 0\n' > "$live"
     chmod +x "$live"

@@ -1,6 +1,6 @@
-"""Private-terms scanner: keep private names, home paths and e-mails out of a public repo.
+"""Private-terms scanner: keep private names, home paths, e-mails and tokens out of a public repo.
 
-Two layers, because the forge is a public repo:
+Three layers, because the forge is a public repo:
 
 * **Public layer** — regexes for home-directory paths and e-mail addresses, plus,
   only when ``nickname=True``, the maintainer's nickname used as an addressee. The
@@ -15,9 +15,11 @@ Two layers, because the forge is a public repo:
 * **Credential layer** — the fixed-shape token rules (``_CREDENTIAL_IDS``) of the forge's one
   secret-pattern source, ``src/aa_ma/secret_patterns.tsv``, read from the checkout this script
   lives in (push-gate M3: a pushed token cannot be taken back). A hit is kind
-  ``credential`` and prints the rule id, never the value; a token in a printed path is shown as
+  ``credential`` and never prints the value (file mode adds the rule id); a token in a printed path is shown as
   ``[REDACTED:<rule id>]``. A missing file or rule fails closed (``PatternsUnreadable``; exit 2):
-  the scan cannot vouch without them.
+  the scan cannot vouch without them. The rules see shapes only, so a sample key hits too:
+  ``--allow-credentials`` (range modes only) lets credential hits through once the operator has
+  checked them, and names each one on stderr.
 
 Three CLI modes; stdlib only, so ``sdm.sh`` can run it with ``python3 -I`` in any repo.
 ``--no-private`` skips the private layer in each (the caller says so); the public layer
@@ -132,8 +134,11 @@ class Hit:
 
     @property
     def shown(self) -> str:
-        """The text safe to print: a private term masked, a credential's rule id only."""
-        return "<private>" if self.kind == "private" else self.term
+        """The text safe to print: a private term masked, a credential's rule id only.
+
+        why: an e-mail or home-path match can hold a token (``https://<token>@host``).
+        """
+        return "<private>" if self.kind == "private" else _redact(self.term)
 
 
 def _terms_path() -> Path:
@@ -203,14 +208,19 @@ def _credential_rules() -> tuple[tuple[str, re.Pattern[str]], ...]:
             raise PatternsUnreadable(
                 f"private-terms: secret_patterns.tsv line {n} malformed"
             )
-        rules.setdefault(
-            rid, rx
-        )  # an id may repeat (generic-env); the token ids do not
+        if rid in _CREDENTIAL_IDS and rid in rules:
+            raise PatternsUnreadable(
+                f"private-terms: secret_patterns.tsv repeats {rid} (line {n})"
+            )
+        rules.setdefault(rid, rx)  # other ids may repeat (generic-env)
     missing = [r for r in _CREDENTIAL_IDS if r not in rules]
     if missing:
         raise PatternsUnreadable(
             f"private-terms: secret_patterns.tsv lacks {', '.join(missing)}"
         )
+    # why: "sk-" also ends "task-", so a long slug would match; the TSV cannot say this, as
+    # bash reads it too and has no lookbehind.
+    rules["sk-key"] = f"(?<![0-9A-Za-z])(?:{rules['sk-key']})"
     try:
         return tuple((r, re.compile(rules[r])) for r in _CREDENTIAL_IDS)
     except re.error as exc:
@@ -433,7 +443,7 @@ def scan_range(
     ).split()
     tl = terms or []
     out = [
-        f"{sha[:_SHA_SHOWN]} {_redact(_mask(path, tl))}:{where}: {kind}"
+        f"{sha[:_SHA_SHOWN]} {_mask(_redact(path), tl)}:{where}: {kind}"
         for sha in commits
         for path, where, kind in _commit_hits(sha, tl, allow_binary=allow_binary)
     ]
@@ -462,12 +472,12 @@ _RANGE_MODES = {
 
 
 def _main_range(argv: list[str]) -> int:
-    flags = {"--no-private", "--allow-binary"}
+    flags = {"--no-private", "--allow-binary", "--allow-credentials"}
     rest = [a for a in argv if a not in flags]
     if len(rest) != 2 or not _RANGE_MODES[rest[0]][0](rest[1]):
         print(
             "private-terms: usage: private_terms.py (--range BASE..HEAD | --unpushed REMOTE)"
-            " [--no-private] [--allow-binary]",
+            " [--no-private] [--allow-binary] [--allow-credentials]",
             file=sys.stderr,
         )
         return 2
@@ -484,6 +494,12 @@ def _main_range(argv: list[str]) -> int:
             file=sys.stderr,
         )
         return 2
+    if "--allow-credentials" in argv:
+        # every range hit line ends with its kind
+        allowed = [h for h in hits if h.endswith(": credential")]
+        hits = [h for h in hits if not h.endswith(": credential")]
+        for h in allowed:
+            print(f"private-terms: allowed: {h}", file=sys.stderr)
     for h in hits:
         print(h)
     print(_summary(len(hits), terms, commits))

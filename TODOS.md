@@ -17,6 +17,10 @@
 - LOW: tests — no pypi-token row in tests/test_logsetup.py (positive, near-miss, parity); positive pypi test tokens use filler, not a real header shape (tests/analysis/test_secrets.py:149).
 **Why:** MEDIUM/LOW never restart a merge run (sole-dev-merge stop rule); triage them under the L-060 stop rule when picked up. **Effort:** S-M · **Priority:** P3
 
+### Run gitleaks in `sdm.sh ship` (Ste, 2026-12-23)
+**What:** `sdm.sh ship` also runs gitleaks, redacted, over the unpushed commits (and the PR body), in every repo where `/sole-dev-merge` is used. Decide: a missing binary fails closed or warns; whether `SDM_ALLOW_CREDENTIALS=1` covers its hits; whether it replaces the 12 token rules in `private_terms.py` or sits beside them; how a repo's own `.gitleaks.toml` or `.gitleaksignore` is treated (a cloned repo must not be able to switch the scan off).
+**Why:** the token rules skip `password = "…"` and generic API keys by design; gitleaks 8.18.0 caught both in a probe on 2026-12-23 (it missed a login in a `postgres://` URL). No sign was found that gitleaks runs automatically in Ste's other local repos. A plain `git push` stays uncovered either way: that needs a per-repo hook. **Effort:** M · **Priority:** P2
+
 ### PR #145 review notes: credential scan, deferred LOW (2026-12-23)
 **What:** the /sole-dev-merge review of PR #145 (1 round, 0 CRITICAL/HIGH, 2 MEDIUM, 5 LOW). The two MEDIUMs (sk-key after an escape sequence; the PR-body ABORT showing one hit) and three LOWs are fixed on `chore/push-gate-close-2`. Still open in `claude-code/skills/sole-dev-merge/scripts/private_terms.py`:
 - LOW: redacting before masking can show the tail of a private term that a token match swallowed the start of (the hit still blocks) — `scan_range`.

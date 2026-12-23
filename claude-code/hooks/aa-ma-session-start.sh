@@ -41,7 +41,7 @@ if [[ -f "${SCRIPT_DIR}/push-gate.sh" ]]; then
     # why: a failed or missing status run means "no line"; its stderr is not session context
     _aa_ma_autopilot="$(bash "${SCRIPT_DIR}/push-gate.sh" --autopilot-status < /dev/null 2> /dev/null)" || _aa_ma_autopilot=""
     case "${_aa_ma_autopilot}" in
-        on) printf '%s\n' 'Autopilot session: ON — plain pushes use git push -u origin HEAD; merges and releases still ask' ;;
+        on) printf '%s\n' 'Autopilot session: ON — sdm.sh ship runs unprompted on a feature branch; plain git push, merges and releases still ask' ;;
         "ignored "*) printf 'Autopilot session: IGNORED — CLAUDE_AUTOPILOT is set in, or could not be read from, %s\n' "${_aa_ma_autopilot#ignored }" ;;
         *) ;;
     esac

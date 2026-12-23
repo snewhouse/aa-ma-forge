@@ -166,7 +166,7 @@ _Avoid_: "one more review round" after round 2; "fix it while we're here" for a 
 ### Session safety (added 2026-12-21, push-gate grill)
 
 **Push gate**:
-The check that stands between Claude and anything that publishes work: a push, a PR merge, a release. Outside an **Autopilot session** every such action waits for the user; inside one, only a plain push of the current feature branch goes ahead unasked. A seatbelt against accidental publishing, not a barrier against a model working around it.
+The check that stands between Claude and anything that publishes work: a push, a PR merge, a release. Outside an **Autopilot session** every such action waits for the user; inside one, only the merge script's ship step, which checks what it publishes, goes ahead unasked, and only for a feature branch. A seatbelt against accidental publishing, not a barrier against a model working around it.
 _Avoid_: "push guard" (say gate), "push hook" (names the mechanism, not the role).
 
 **Autopilot session**:
@@ -204,7 +204,7 @@ _Avoid_: "auto mode" (that is Claude Code's permission mode, which decides promp
 - **"adopt wayfinder"** was ambiguous between forking files and borrowing the concept. Resolved: charting is an **Adaptation**, not an Adoption.
 - **"best-effort"** (2026-10-15) was used for `/sole-dev-merge` Stage B's check-conventions step even though it exited 2 ("no diff source") before checking anything, on every run since 2026-10-08. Resolved: a **Best-effort step** runs and reports its rc; one that cannot run is a bug (forge L-051).
 
-- **"autopilot" vs "auto mode"** (2026-12-21): both mean "Claude acts without asking", but auto mode is Claude Code's classifier-run permission mode and an **Autopilot session** is the user's start-time choice to let feature-branch pushes through the **Push gate**. Resolved: distinct terms; one session can be both, either or neither.
+- **"autopilot" vs "auto mode"** (2026-12-21): both mean "Claude acts without asking", but auto mode is Claude Code's classifier-run permission mode and an **Autopilot session** is the user's start-time choice to let Claude ship feature branches through the **Push gate**. Resolved: distinct terms; one session can be both, either or neither.
 
 ## Provenance
 

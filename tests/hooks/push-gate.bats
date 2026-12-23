@@ -690,11 +690,10 @@ other_repo() {
     printf '%s' "$o/work"
 }
 # bats test_tags=autopilot
-@test "AP: -C into a repo that is not the project → ask" {
+@test "AP: git -C push into a repo that is not the project → ask (only sdm.sh ship is allowed)" {
     local o
     o="$(other_repo)"
     ap_expect_ask_named "git -C ${o} push origin HEAD"
-    [[ "$REASON" == *"project repo"* ]]
 }
 # bats test_tags=autopilot
 @test "AP: cwd in a repo nested in the project → ask" {
@@ -1116,6 +1115,16 @@ ap_notes_dir() {
         [[ "$REASON" == *"scan setting"* ]] || { echo "$v: ${REASON}"; return 1; }
         unset "${v%%=*}"
     done
+}
+# bats test_tags=autopilot
+@test "AP: ship with GH_HOST naming another host → ask naming GH_HOST (gh would aim the PR there)" {
+    GH_HOST=ghe.example.com ap_expect_ask_named "$SHIP"
+    [[ "$REASON" == *"GH_HOST"* ]]
+}
+# bats test_tags=autopilot
+@test "AP: ship with GH_HOST=github.com → allow" {
+    ap_on
+    GH_HOST=github.com expect allow "$SHIP"
 }
 # bats test_tags=autopilot
 @test "AP: ship when insteadOf rewrites origin → ask naming origin URL" {

@@ -296,7 +296,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: ff73070a: private_terms.py credential layer (12 token rules from src/aa_ma/secret_patterns.tsv via its own forge checkout; kind credential prints rule id only; tokens in printed paths -> [REDACTED:<id>]; missing TSV or rule -> exit 2). RED 7d22dfe7 (3 rows) + file-name masking row (RED seen) now pass. Scanner + adopted-skills tests 134 passed; sdm bats tests/commands 288 ok 0 failed; full pytest 4143 passed 0 failed. Stdlib-only third TSV reader (why-comment).
 
 ### Sub-step 3.7: Remove Autopilot from push-gate
-- Status: PENDING
+- Status: COMPLETE
 - Mode: AFK
 - Dependencies: Sub-step 3.6
 - Effort: 1.5 h
@@ -307,7 +307,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - the Autopilot-only bats rows are deleted; every ask row still passes; full `bats --recursive tests/hooks/ tests/commands/` and `uv run pytest` pass; shellcheck clean
   - docs say every publish asks: CLAUDE.md bypass row removed, CHANGELOG, CONTEXT.md (Autopilot session term retired), foundations row, README if it names it, SECURITY.md if it names it, ADR-0020 note, design spec amendment A11, reference.md vocabulary superseded; TODOS entries that only concern Autopilot closed
 - Artefacts: push-gate.sh, aa-ma-session-start.sh, bats, docs
-- Result Log:
+- Result Log: Mode: AFK — auto-dispatched. RED 7758196a (3 rows failed: ship asks, no allow path, no session line), GREEN 4cd0abc8, docs + dead code 9adfb53a; 3aecd3b2 narrowed one over-broad assertion. push-gate.sh 1284 -> 954 lines; emits only ask or nothing; grep -rn CLAUDE_AUTOPILOT claude-code/ finds nothing. aa-ma-session-start.sh equals 3ff9c0d9. Autopilot-only bats rows deleted. Final tree: bats --recursive tests/hooks/ tests/commands/ 1216 ok rc 0; uv run pytest 4143 passed rc 0; shellcheck clean; lint-views render PASS. First full pytest caught push-gate.sh missing from the named orphan set (fixed with reason). README.md and SECURITY.md do not name Autopilot. Docs per criterion, spec A11, reference superseding block, two Autopilot TODOS items closed.
 
 ### Sub-step 3.8: Review, merge and install (HITL)
 - Status: PENDING

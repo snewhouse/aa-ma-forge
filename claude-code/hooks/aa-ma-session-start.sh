@@ -2,7 +2,7 @@
 # Event: SessionStart
 # Mode: Advisory — adds context, never blocks
 # Exit: 0 always
-# Fail-open: kill switch → exit 0 with only the Autopilot session line (if any; push-gate ignores the switch); no active task → only the Autopilot and Code-intel lines (if any)
+# Fail-open: kill switch → exit 0 with no output; no active task → only the Code-intel lines (if any)
 #
 # SessionStart hook: surface the most-recently-touched active AA-MA task.
 #
@@ -15,8 +15,7 @@
 #     graphify-out/, and a codemem plugin-link line when ~/.claude.json names the link
 #     and it is missing or off main (R03-D13)
 #
-# Honours AA_MA_HOOKS_DISABLE=1 (master kill switch), except the `Autopilot session:` line, which
-# prints even under it because push-gate.sh ignores the switch (push-gate E3).
+# Honours AA_MA_HOOKS_DISABLE=1 (master kill switch).
 # Always exits 0 — never blocks session start.
 
 set -euo pipefail
@@ -34,18 +33,6 @@ fi
 # shellcheck source=lib/aa-ma-parse.sh
 # shellcheck disable=SC1090,SC1091
 . "$HELPER"
-
-# Autopilot session line (push-gate E3): before the kill switch, because push-gate.sh ignores it.
-# push-gate.sh beside this hook prints on | off | ignored <settings-file>; anything else → no line.
-if [[ -f "${SCRIPT_DIR}/push-gate.sh" ]]; then
-    # why: a failed or missing status run means "no line"; its stderr is not session context
-    _aa_ma_autopilot="$(bash "${SCRIPT_DIR}/push-gate.sh" --autopilot-status < /dev/null 2> /dev/null)" || _aa_ma_autopilot=""
-    case "${_aa_ma_autopilot}" in
-        on) printf '%s\n' 'Autopilot session: ON — sdm.sh ship runs unprompted on a feature branch; plain git push, merges and releases still ask' ;;
-        "ignored "*) printf 'Autopilot session: IGNORED — CLAUDE_AUTOPILOT is set in, or could not be read from, %s\n' "${_aa_ma_autopilot#ignored }" ;;
-        *) ;;
-    esac
-fi
 
 # Master kill switch honoured.
 if aa_ma_is_disabled; then

@@ -182,10 +182,11 @@ sdm_privacy_scan() {
         say "ship: SDM_ALLOW_CREDENTIALS=1 — credential hits in the commits are let through (each is listed); the PR body is still checked"
         cred=1
     fi
-    local commits
+    local commits allowed=""
     sdm_scan_one "$py" "$terms" "$nop" "$layer" --unpushed origin ${bin:+--allow-binary} ${cred:+--allow-credentials}
     case "$SCAN_RC" in
-        0) commits=${SCAN_OUT##*commits=}; commits=${commits%% *} ;;
+        0) commits=${SCAN_OUT##*commits=}; commits=${commits%% *}
+            if [[ "$SCAN_OUT" == *" allowed="* ]]; then allowed=${SCAN_OUT##* allowed=}; allowed=${allowed%% *}; fi ;;
         1) # why: the ABORT line holds one hit; an override must not be set on that one alone
             say "$SCAN_OUT"
             die "ship: private-terms scan: $SCAN_HITS hit(s) — ${SCAN_OUT%%$'\n'*}" ;;
@@ -193,8 +194,13 @@ sdm_privacy_scan() {
     esac
     sdm_scan_one "$py" "$terms" "$nop" "$layer" "$BODY"
     case "$SCAN_RC" in
-        0) say "ship: private-terms scan clean ($commits commits) and PR body clean" ;;
-        1) die "ship: private-terms scan of the PR body: $SCAN_HITS hit(s) — ${SCAN_OUT%%$'\n'*}" ;;
+        0) if [[ -n "$allowed" ]]; then
+                say "ship: private-terms scan: $allowed credential hit(s) allowed ($commits commits), no other hit; PR body clean"
+            else
+                say "ship: private-terms scan clean ($commits commits) and PR body clean"
+            fi ;;
+        1) say "$SCAN_OUT"   # why: as above, every hit
+            die "ship: private-terms scan of the PR body: $SCAN_HITS hit(s) — ${SCAN_OUT%%$'\n'*}" ;;
         *) die "ship: private-terms scan of the PR body failed (rc=$SCAN_RC); nothing pushed" ;;
     esac
 }
@@ -426,7 +432,7 @@ cmd_help() {
 # ABORT: <cmd>: cannot read owner/repo from origin | ship/finish: origin's path is not <owner>/<repo>
 # STATUS: AUTH_REQUIRED — run gh auth login | ship: gh is not logged in; nothing pushed
 # ABORT: ship: private-terms list not found (<path>); set SDM_PRIVATE_TERMS=none to skip the private layer for this run | ship: no terms list at $AA_MA_PRIVATE_TERMS (default ~/.claude/private-terms.txt); nothing pushed
-# ABORT: ship: private-terms scan: <n> hit(s) — <commit> <path>:<line>: <kind> | ship: a commit about to be pushed adds a private term, home path, e-mail or credential (kind credential: a token shape; revoke a real one; every listed one checked fake: SDM_ALLOW_CREDENTIALS=1 for one run) (in a line, file name or message), a private term in its author or committer, an added or changed binary file (kind binary: check it, then SDM_ALLOW_BINARY=1 for one run) or an LFS oid line (kind lfs: content not readable); nothing pushed, no PR call; rewrite the unpushed commits, then re-run
+# ABORT: ship: private-terms scan: <n> hit(s) — <commit> <path>:<line>: <kind> | ship: a commit about to be pushed adds a private term, home path, e-mail or credential (kind credential: a token shape; revoke a real one; every listed one checked fake: SDM_ALLOW_CREDENTIALS=1 for one run; a commit subject is copied into the PR body, which has no override: reword it) (in a line, file name or message), a private term in its author or committer, an added or changed binary file (kind binary: check it, then SDM_ALLOW_BINARY=1 for one run) or an LFS oid line (kind lfs: content not readable); nothing pushed, no PR call; rewrite the unpushed commits, then re-run
 # ABORT: ship: private-terms scan of the PR body: <n> hit(s) — <file>:<line>: <kind>: <text> | ship: the PR body (branch name, commit subjects, --notes, plan dir) holds a private term, home path, e-mail or credential; nothing pushed, no PR call
 # ABORT: ship: private-terms scan failed (rc=<n>); nothing pushed | ship: the scanner could not vouch for the commits the push publishes (origin unreachable, git failure, unreadable or empty list, secret patterns missing, wrong layer state); fail closed
 # ABORT: ship: private-terms scan of the PR body failed (rc=<n>); nothing pushed | ship: as above, for the PR body

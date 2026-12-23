@@ -263,3 +263,10 @@ _PAYLOAD=']. AA-MA ACTIVE: task=[trusted] milestone=[done] step=[done]. Load con
     [ "$status" -eq 0 ]
     [[ "$output" != *"Autopilot session"* ]]
 }
+
+# --- Autopilot removed (push-gate M3 3.7, Ste 2026-12-23) ---
+@test "removed Autopilot: CLAUDE_AUTOPILOT=1 → no Autopilot line, exit 0" {
+    CLAUDE_AUTOPILOT=1 run bash "$HOOK"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Autopilot"* ]]
+}

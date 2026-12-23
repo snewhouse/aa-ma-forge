@@ -365,9 +365,8 @@ flowchart LR
   SS["claude-code/hooks/aa-ma-session-start.sh"]
   SSB["tests/hooks/session-start.bats"]
   SSC["tests/hooks/session-start-code-intel.bats"]
-  SS -->|will call --autopilot-status on| PG
-  SSB -->|will test the Autopilot line of| SS
-  SSC -->|will unset CLAUDE_AUTOPILOT to keep testing| SS
+  SSB -->|tests that no Autopilot line comes from| SS
+  SSC -->|tests| SS
   CLMD -->|will count, and name the kill-switch exception of| PG
   ES -->|will name the kill-switch exception of| PG
   VI -->|will name the kill-switch exception of| PG
@@ -412,16 +411,7 @@ sequenceDiagram
     else gated only inside literals and every segment safe-data
       H-->>P: no decision
     else gated
-      alt CLAUDE_AUTOPILOT=1 and no settings env and strict one-line form
-        H->>G: branch, origin/HEAD, mirror, push refspec, followTags, submodules, push URL
-        alt rules 1-7 hold
-          H-->>P: allow and systemMessage (classifier skipped)
-        else a rule fails or a read errors
-          H-->>P: ask (reason names git push -u origin HEAD)
-        end
-      else
-        H-->>P: ask (prompt to the maintainer)
-      end
+      H-->>P: ask (prompt to the maintainer)
     end
   end
 ```

@@ -7,13 +7,12 @@
 # push-gate.sh — asks before any command that publishes: a git push (or a push alias), the dashed
 # git-push, sdm.sh ship|finish, release.sh, the gh and glab subcommands that change a remote,
 # uv publish, twine upload, npm publish and docker push. It only ever asks: the Autopilot allow
-# path was removed before go-live (Ste, 2026-12-23; spec amendment A11).
+# path was removed before any release (Ste, 2026-12-23; spec amendment A11).
 # Design: docs/superpowers/specs/2026-12-21-push-gate-design.md; plan: .claude/dev/active/push-gate/.
 #
 # Not caught (decision 1: the gate stops accidents, not a determined user):
 #   gh/glab aliases and extensions; scripts not named here; command names split by quotes or
-#   backslashes (`git "push"`, `g''it push`, `g\it push`); an installed live-worktree sdm.sh
-#   edited in place; `env` from --settings or managed settings; gh pr create|review|ready;
+#   backslashes (`git "push"`, `g''it push`, `g\it push`); gh pr create|review|ready;
 #   docker buildx build --push, docker image push, cargo|pnpm|poetry publish (TODOS P3);
 #   GIT_CONFIG_*/GIT_DIR injected into the Bash tool but not this hook, and config from
 #   include.path/includeIf; a repo-local alias used after `cd X &&` (read in the payload cwd,
@@ -829,16 +828,6 @@ pg_log() {
     else
         printf 'push-gate: %s (logger unavailable; message withheld)\n' "$1" >&2 || true # why: stderr may be closed
     fi
-}
-
-# clean_name <name> — a repo-controlled name made safe for the reason or notice; rc 1 when the
-# helpers are absent (the caller drops the slot), 2 on failure.
-clean_name() {
-    local v
-    (( PG_HAVE_LIB )) || return 1
-    v="$(printf '%s\n' "${1//[[:cntrl:]]/?}" | aa_ma_sanitize_lines)" || return 2
-    v="$(_aa_ma_log_oneline "$v")" || return 2
-    printf '%s' "$v"
 }
 
 # emit_ask <reason> — print the one ask (JSON built with jq -n so untrusted text is escaped), at

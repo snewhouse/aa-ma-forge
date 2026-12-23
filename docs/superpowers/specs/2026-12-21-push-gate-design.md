@@ -1,6 +1,6 @@
 # Push gate: design (short)
 
-Date: 2026-12-21 · Owner: Ste · Status: approved by Ste 2026-12-21 · Glossary: **Push gate**, **Autopilot session** (`CONTEXT.md`)
+Date: 2026-12-21 · Owner: Ste · Status: approved by Ste 2026-12-21 · Glossary: **Push gate** (`CONTEXT.md`) · **Read A11 first: Autopilot was removed; the gate only asks**
 
 ## Intent
 
@@ -110,6 +110,12 @@ Research files: `docs/research/push-gate-claude-code-pretooluse-semantics.md`,
   on github.com; no unpushed commit touching `.github/workflows` or `.github/actions`. `sdm.sh ship` scans
   for credentials as well as private terms (M3 Step 3.6). Source: the allow-path effects audit (context-log
   2026-12-23).
+- **A11 (supersedes every Autopilot part: decisions 3, 4 and 9, A1, A3, A7, A9, A10, V2, V3 and the
+  Autopilot goals; Ste, 2026-12-23):** Autopilot is removed before any release (PR #144 merged it; no tag holds it). The hook emits `ask` or no
+  decision, never `allow`; `CLAUDE_AUTOPILOT`, `--autopilot-status` and the session-start line are gone.
+  Reason: the allow path was the only part that could be less safe than no hook, two reviews in one day
+  found gaps in it, and Ste wants a finished session to stop and wait. The credential scan in `sdm.sh ship`
+  stays.
 - **V1-V3 (plan verification, Phase 4.5, 2026-12-22; approved by the maintainer):**
   - V1 (crash path): an `EXIT` trap with a `DECIDED` flag, `inherit_errexit`, and predicates returning
     0/1/2 (2 = could not tell, which asks) replace the `ERR` trap of the Eng review (ER4), which probes showed

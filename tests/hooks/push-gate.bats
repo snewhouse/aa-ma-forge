@@ -448,7 +448,7 @@ stub_installed_sdm() {
     ln -s "$live" "$HOME/.claude/skills/sole-dev-merge/scripts/sdm.sh"
 }
 
-@test "no Autopilot: git push -u origin HEAD → ask" { expect ask 'git push -u origin HEAD'; }
+@test "git push -u origin HEAD → ask" { expect ask 'git push -u origin HEAD'; }
 
 # --- failure paths ---------------------------------------------------------------------------
 

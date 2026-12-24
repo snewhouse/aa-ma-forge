@@ -261,3 +261,11 @@ The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode
 - (4) Criteria wording corrected in tasks.md (branch names, scratch repo).
 - Also: line numbers in the PR #144 TODOS entry replaced by function names; the file had shrunk.
 - Order of the close-out: the `ship` and `finish` prompts can only be recorded after the merge, so Step 3.3 and the milestone are marked COMPLETE on the archive branch, never before they are true.
+
+## [2026-12-24] GATE APPROVAL: Milestone 3: Go live and live check
+- Gate: HARD
+- Approved by: Ste (AskUserQuestion, "Approve (Recommended)")
+- Criteria verified: 7/9 before the approval; this entry is the eighth; the ninth (close-out merge) follows
+- Condition: the milestone is marked COMPLETE only after the close-out merge, a fresh install and both prompts recorded
+- Known weakness accepted: about 46 of 54 prompts on 2026-12-23 were false (TODOS, P2)
+- Decision: APPROVED

@@ -269,3 +269,15 @@ The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode
 - Condition: the milestone is marked COMPLETE only after the close-out merge, a fresh install and both prompts recorded
 - Known weakness accepted: about 46 of 54 prompts on 2026-12-23 were false (TODOS, P2)
 - Decision: APPROVED
+
+## [2026-12-24] Step 3.3: close-out merged and installed; both prompts recorded
+- Ste typed `/sole-dev-merge` for chore/push-gate-close-2. Review round 1: 0 CRITICAL, 0 HIGH, 1 MEDIUM, 1 LOW (TODOS, PR #150 entry). PR #150 merged by rebase: main ac01ed8d; Security Scanning and CodeQL green on it; the remote branch is gone.
+- The two prompts, each `ask` from the live hook in this session and each approved by Ste: `push-gate: sdm.sh ship publishes; confirm` (hooks.log 2026-12-24T09:36:06) and `push-gate: sdm.sh finish publishes; confirm` (09:43:37). First real use of the gate on the last step of its own plan.
+- `scripts/install.sh` rc 0: the live worktree is at ac01ed8d, private_terms.py and sdm.sh live are identical to main, one push-gate entry in settings.json.
+
+## [2026-12-24] Milestone Completion: Milestone 3: Go live and live check
+- Status: COMPLETE (Ste approved at the HARD gate, on condition of the merge, install and both prompts; all three met)
+- Key outcome: the push gate is live and asks before every publishing command, with no way to switch it to allow. `ship` also scans for credentials.
+- Artifacts: claude-code/hooks/push-gate.sh, claude-code/skills/sole-dev-merge/scripts/{private_terms.py,sdm.sh}, their tests, docs; PRs #144, #145, #150.
+- Tests: pytest 4,161 passed; bats 1,222 ok.
+- Open (TODOS): false prompts (P2), gitleaks in ship (P2), smaller items (P3).

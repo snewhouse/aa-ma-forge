@@ -239,7 +239,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - [x] `scripts/install.sh` run; `jq '.hooks.PreToolUse[] | select(.hooks[].command | test("push-gate.sh"))' ~/.claude/settings.json` returns one entry with `timeout` 5; `readlink -f ~/.claude/hooks/lib/push-gate.sh` is inside `~/.local/share/codemem-plugin-wt`
   - [x] normal session (fresh `claude`, scratch repo with local bare origin): `git push -u origin HEAD` prompts with a reason starting `push-gate:` and `hooks.log` gains a `push-gate` ask INFO line at that time; `git commit -m "fix push bug"` does not prompt and adds no `push-gate` line
   - [x] ~~Autopilot session check~~ superseded 2026-12-23 by: a session started with `CLAUDE_AUTOPILOT=1 claude` in the same scratch repo (rebuilt as `pg-live2`) shows no `Autopilot session` line, and `git push -u origin HEAD` prompts with a `push-gate:` reason and a `hooks.log` ask line
-  - [ ] context-log `## [date] GATE APPROVAL: Milestone 3: Go live and live check` with `- Gate: HARD`, `- Approved by: <maintainer>`, `- Decision: APPROVED`
+  - [x] context-log `## [date] GATE APPROVAL: Milestone 3: Go live and live check` with `- Gate: HARD`, `- Approved by: <maintainer>`, `- Decision: APPROVED`
   - [x] context-log records the auto-mode notice (Claude Code ≥ 2.1.345 from 2027-02-16) and the research Valid-Through dates (hooks and gh 2027-Q1, git 2027-Q2) as re-check dates
   - [ ] close-out records merged from `chore/push-gate-close` (merged 2026-12-23 as PR #145) and `chore/push-gate-close-2` (the final close-out; wording corrected 2026-12-24)
   - [x] `uv run pytest` passes on `chore/push-gate-close-2` (fence 3; was `chore/push-gate-close`)

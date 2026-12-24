@@ -104,7 +104,7 @@ _CREDENTIAL_IDS = (
 # whose last character looks like one: \n, %3D, \u003d, \x3d, or an ANSI colour such as ESC[32m.
 _SK_START = (
     r"(?:(?<![0-9A-Za-z])|(?<=\\[nrtbf])|(?<=%[0-9A-Fa-f]{2})|(?<=\\u[0-9A-Fa-f]{4})"
-    r"|(?<=\\x[0-9A-Fa-f]{2})|(?<=\[[0-9]m)|(?<=[\[;][0-9]{2}m))"
+    r"|(?<=\\x[0-9A-Fa-f]{2})|(?<=[\[;][0-9]m)|(?<=[\[;][0-9]{2}m)|(?<=[\[;][0-9]{3}m))"
 )
 _FORGE_DEPTH = (
     4  # scripts/ -> sole-dev-merge/ -> skills/ -> claude-code/ -> the forge root

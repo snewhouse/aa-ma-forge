@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-24 14:43 -->
+<!-- Plan: push-gate - COMPLETE -->
+<!-- Total Milestones: 3 | Duration: 2026-12-22 to 2026-12-24 -->
+
 # push-gate Tasks (HTP)
 
 _Hierarchical Task Planning roadmap. plan.md is the authority for every criterion (Global Constraints, Review Focus RF1-RF5, the Step 2.1 matrix and each milestone's `#### Contract`); this file tracks state. RED commits are made by hand (tests only, L-082) with the Result Log via `aa-ma-sync push-gate <N.M> --aa-ma-only --result …`; every other step syncs with `aa-ma-sync push-gate <N.M> --result "<evidence>" -m "<message>"`._

@@ -1,7 +1,7 @@
 # Which refs does a candidate `git push` publish, and can a hook know that without touching the network?
 
 **Created:** 2026-12-21
-**Author:** aa-ma-researcher (Claude), for push-gate (`.claude/dev/active/push-gate/`, design `docs/superpowers/specs/2026-12-21-push-gate-design.md`)
+**Author:** aa-ma-researcher (Claude), for push-gate (`.claude/dev/completed/push-gate/`, design `docs/superpowers/specs/2026-12-21-push-gate-design.md`)
 **Reviewed-Through-Date:** 2026-12-21 (local git 2.53.0 and its man pages; git-scm.com git-push page "last updated in 2.55.0"; git source tag v2.53.0)
 **Valid-Through:** 2027-Q2 (invalidated by a git upgrade that changes push refspec mapping, `push.default` semantics or the default value, e.g. a Git 3.0 release; re-run the scratch scenarios after any git upgrade)
 **Sources:**

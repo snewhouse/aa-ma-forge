@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-24 14:43 -->
+<!-- Plan: push-gate - COMPLETE -->
+<!-- Total Milestones: 3 | Duration: 2026-12-22 to 2026-12-24 -->
+
 # push-gate Reference
 
 Test-Command: uv run pytest

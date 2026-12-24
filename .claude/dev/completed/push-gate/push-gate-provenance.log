@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-24 14:43 -->
+<!-- Plan: push-gate - COMPLETE -->
+<!-- Total Milestones: 3 | Duration: 2026-12-22 to 2026-12-24 -->
+
 # push-gate Provenance Log
 
 [2026-12-22T09:31:00Z] Task initialized via /aa-ma-plan
@@ -76,3 +80,4 @@
 [2026-12-24T09:32:46+00:00] CHECKPOINT — ActiveStep: 3.3 (gate approved) — NextAction: "Ste types /sole-dev-merge on chore/push-gate-close-2; record ship and finish prompts; install; COMPLETE and archive on a new branch" — ContextLoaded: tasks, context-log — TokenUsage: post-compact
 [2026-12-24T11:28:21+00:00] STEP COMPLETE — 3.3 — DONE 2026-12-24: Ste approved the HARD gate; PR #150 merged by rebase, main ac01ed8d, CI green; installed (live worktree ac01ed8d). Both merge prompts recorded with push-gate reasons (hooks.log 09:36:06 and 09:43:37).
 [2026-12-24T11:28:22+00:00] MILESTONE COMPLETE — Milestone 3 — Commit: 0ef3a9a1 — Criteria: 9/9 verified
+[2026-12-24T14:43:56+00:00] CLOSE-OUT MERGED — Milestone 3: Go live and live check — chore/push-gate-close-2 merged as PR #150 → main ac01ed8d; main CI Security Scanning + Push on main success; install.sh exit 0, live worktree at ac01ed8d. Plan PRs: #144 (M1, M2), #145 and #150 (M3); commit IDs above are pre-merge, the rebase merges gave them new IDs on main.

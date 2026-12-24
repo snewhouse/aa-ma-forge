@@ -8,7 +8,7 @@
 # git-push, sdm.sh ship|finish, release.sh, the gh and glab subcommands that change a remote,
 # uv publish, twine upload, npm publish and docker push. It only ever asks: the Autopilot allow
 # path was removed before any release (Ste, 2026-12-23; spec amendment A11).
-# Design: docs/superpowers/specs/2026-12-21-push-gate-design.md; plan: .claude/dev/active/push-gate/.
+# Design: docs/superpowers/specs/2026-12-21-push-gate-design.md; plan: .claude/dev/completed/push-gate/.
 #
 # Not caught (decision 1: the gate stops accidents, not a determined user):
 #   gh/glab aliases and extensions; scripts not named here; command names split by quotes or

@@ -1,3 +1,7 @@
+<!-- ARCHIVED: 2026-12-24 14:43 -->
+<!-- Plan: push-gate - COMPLETE -->
+<!-- Total Milestones: 3 | Duration: 2026-12-22 to 2026-12-24 -->
+
 # push-gate Plan
 
 **Objective:** A settings-level PreToolUse(Bash) hook that makes every publishing command (push, merge, release) ask, deterministically, except a plain feature-branch push in an Autopilot session.

@@ -1,7 +1,7 @@
 # How does a settings-level PreToolUse Bash hook behave in Claude Code (output, failures, auto mode, precedence, environment)?
 
 **Created:** 2026-12-21
-**Author:** aa-ma-researcher (Claude), for push-gate plan (`.claude/dev/active/push-gate/`)
+**Author:** aa-ma-researcher (Claude), for push-gate plan (`.claude/dev/completed/push-gate/`)
 **Reviewed-Through-Date:** 2026-12-21 (official docs fetched this day; changelog head = 2.1.353, Dec 18 2026; installed CLI 2.1.353)
 **Valid-Through:** 2027-Q1 (invalidated by any Claude Code release that changes hook decision control, `onFailure`, auto-mode hook handling or settings `env` reload; note the Feb 16 2027 auto-mode server-side review change flagged in permission-modes)
 **Sources:**

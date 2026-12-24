@@ -33,6 +33,10 @@
 **What:** `ship` titles a new PR with the last commit's subject cut to `PR_TITLE_MAX` (70) characters (`claude-code/skills/sole-dev-merge/scripts/sdm.sh`, the `gh pr create` call; ADR-0008). So the push-gate PR, #144, is "fix(secrets): anchor the pypi-token rule on the real token prefix" and #129 is "chore(plan): deps-and-hardening M1 double-check pointer"; after an auto-fix commit it is `chore(scope): pre-PR auto-fixes`. Add `ship --title "<text>"`, keep today's title as the default, run the private-terms scan over it as for the PR body, and have SKILL.md Step 3 pass one. Decide whether a re-run on an open PR updates the title.
 **Why:** the PR list is the quickest history of the repo and these titles mislead. **Effort:** S · **Priority:** P3
 
+### `test_impact_verified.bats`: one unexplained failure under load (2026-12-24)
+**What:** "a derived Critical-Path without its review → exit 1 naming the file" failed once in a full parallel run (exit 1 as expected, but the output did not name the file), then passed alone, in 18 repeats six at a time, and in the next full run. Cause not found: the test does not print `$output` on failure. Make the assertion print it, so the next failure explains itself.
+**Why:** a fence test that fails now and then teaches us to re-run instead of read. **Effort:** S · **Priority:** P3
+
 ### PR #150 review notes: credential scan misses a key split by colour codes (2026-12-24)
 **What:** the /sole-dev-merge review of PR #150 (1 round, 0 CRITICAL/HIGH, 1 MEDIUM, 1 LOW; the LOW was a wording fix, done). MEDIUM: `grep --color=always` with a pattern that matches only part of a key puts colour codes inside it, so `claude-code/skills/sole-dev-merge/scripts/private_terms.py` misses it; the other token rules should split the same way (by reading, not probed). Fix: strip terminal sequences from a line before matching, which also closes the rarer escapes in the PR #145 entry below and lets the colour alternatives in `_SK_START` go.
 **Why:** needs forced colour output holding a real key to be committed. **Effort:** S · **Priority:** P3

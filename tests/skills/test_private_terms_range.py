@@ -593,6 +593,7 @@ def test_repeated_token_rule_fails_closed(repo, tmp_path) -> None:
         "\x1b[0;1m",
         "\x1b[1;32m",
         "\x1b[38;5;196m",
+        "\x1b[01;31m\x1b[K",
     ],
 )
 def test_sk_key_directly_after_an_escape_is_a_hit(repo, before) -> None:

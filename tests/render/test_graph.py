@@ -48,7 +48,7 @@ def _repo(tmp_path: Path, *, version: int = 3) -> Path:
     for name in ("a", "b", "c"):
         (tmp_path / f"{name}.py").write_text(f"# {name}\n")
     db = _resolve_db_path(tmp_path)
-    db.parent.mkdir()
+    db.parent.mkdir(parents=True)
     conn = sqlite3.connect(db)
     conn.executescript(_DDL + (_DDL_V3 if version >= 3 else ""))
     for fid, name in enumerate(("a", "b", "c"), start=1):

@@ -74,6 +74,6 @@ previous_report: <relative path | none>
 <!-- Items the user explicitly accepts as-is, one per line:
      `- <finding title> — accepted by <name> <date>: <reason> (cites: <repo-relative path>[, <path>…] | none)`
      A later run does not re-raise them unless a cited path changed since this report's `commit`
-     (`git diff --quiet <commit> -- <paths>`). Use `(cites: none)` for items tied to no file. -->
+     (`git diff --quiet <commit> -- <paths>`: only exit 0 means unchanged). Use `(cites: none)` for items tied to no file. -->
 - none
 ````

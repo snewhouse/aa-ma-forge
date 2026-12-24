@@ -201,3 +201,18 @@ def test_please_proceed_describes_stage_then_check() -> None:
     text = _skill_text("please-proceed")
     assert "runs the repo's checks, stages" not in text
     assert "stages files by name, runs the repo's checks" in text
+
+
+def test_double_check_unknown_diff_result_is_not_unchanged() -> None:
+    """`git diff --quiet` exits 128 when the cited commit is missing: not a pass."""
+    step = next(
+        line
+        for line in _skill_text("double-check").splitlines()
+        if line.startswith("4. **Previous report:**")
+    )
+    template = (
+        SKILLS_DIR / "double-check" / "references" / "report-template.md"
+    ).read_text(encoding="utf-8")
+    assert "only exit 0 means unchanged" in step
+    assert "any other exit" in step and "could not check" in step
+    assert "only exit 0 means unchanged" in " ".join(template.split())

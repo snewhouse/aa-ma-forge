@@ -223,7 +223,8 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Impact-Explained: tests/commands/sdm/ship.bats — PR #145 review follow-up (Step 3.8, commit 81218a29): tests for the two sdm.sh changes
 - Impact-Explained: tests/skills/test_private_terms_range.py — PR #145 review follow-up (Step 3.8, commit 81218a29): tests for the sk- change
 - Impact-Explained: reports/audit-2026-12-21.md — untracked audit report the maintainer said to keep uncommitted (2026-12-21); not part of this plan's change
-- Status: ACTIVE
+- Status: COMPLETE
+- Result Log: COMPLETE 2026-12-24: PRs #144, #145 and #150 merged and installed (main ac01ed8d); 9/9 criteria; the gate asks before every publishing command.
 - Dependencies: Milestone 2
 - Gate: HARD
 - Audit-Profile: full

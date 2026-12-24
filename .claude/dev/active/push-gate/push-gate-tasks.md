@@ -218,7 +218,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 ---
 
 ## Milestone 3: Go live and live check
-- Impact-Explained: claude-code/skills/sole-dev-merge/scripts/private_terms.py — PR #145 review follow-up (Step 3.8, commit 81218a29): sk- keys are caught straight after an escape; the summary counts allowed hits
+- Impact-Explained: claude-code/skills/sole-dev-merge/scripts/private_terms.py — PR #145 review follow-up (Step 3.8, commit 81218a29; M3 boundary fixes 2b46db2e, ef9d1368): sk- keys are caught straight after an escape; the summary counts allowed hits
 - Impact-Explained: claude-code/skills/sole-dev-merge/scripts/sdm.sh — PR #145 review follow-up (Step 3.8, commit 81218a29): a PR-body ABORT lists every hit; a run with allowed hits no longer says clean
 - Impact-Explained: tests/commands/sdm/ship.bats — PR #145 review follow-up (Step 3.8, commit 81218a29): tests for the two sdm.sh changes
 - Impact-Explained: tests/skills/test_private_terms_range.py — PR #145 review follow-up (Step 3.8, commit 81218a29): tests for the sk- change
@@ -234,15 +234,15 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Scope-Change: 2026-12-23 (Ste, AskUserQuestion "Harden now, then go live" and "Allow only sdm.sh ship; scan it"): an allow-path audit found the Autopilot allow could push a default branch (stale origin/HEAD), publish any file via --notes, and publish credentials unscanned; sub-steps 3.4-3.7 (first drafted as 3.0a-3.0d; aa-ma-sync takes N.M ids only) harden it before Step 3.2 runs again. Was Audit-Profile docs-only, TDD-Waiver docs-only.
 - Scope-Change: 2026-12-23 (Ste, AskUserQuestion: step-away runs 'Sometimes'; when ready 'Stop and wait for me'; 'Remove it (Recommended)'): Autopilot is removed before go-live, so every publishing command asks. Steps 3.4-3.6 stay as done (3.6's credential scan protects every ship). Old 3.7 splits into 3.7 (remove Autopilot, test first) and 3.8 (review, merge, install); 3.2 checks that `CLAUDE_AUTOPILOT=1` no longer changes anything.
 - Acceptance Criteria:
-  - [ ] ~~Autopilot allow-path hardening (3.4-3.7) merged and installed before Step 3.2 runs again~~ superseded 2026-12-23 by: Autopilot removed (no `allow` decision anywhere in push-gate.sh; `CLAUDE_AUTOPILOT` read nowhere in claude-code/); merged and installed before Step 3.2; an independent review of the removal finds no CRITICAL or HIGH
-  - [ ] `feat/push-gate` merged by the maintainer's `/sole-dev-merge` (the last publish the gate does not see); main CI green on the merge commit
-  - [ ] `scripts/install.sh` run; `jq '.hooks.PreToolUse[] | select(.hooks[].command | test("push-gate.sh"))' ~/.claude/settings.json` returns one entry with `timeout` 5; `readlink -f ~/.claude/hooks/lib/push-gate.sh` is inside `~/.local/share/codemem-plugin-wt`
-  - [ ] normal session (fresh `claude`, scratch repo with local bare origin): `git push -u origin HEAD` prompts with a reason starting `push-gate:` and `hooks.log` gains a `push-gate` ask INFO line at that time; `git commit -m "fix push bug"` does not prompt and adds no `push-gate` line
-  - [ ] ~~Autopilot session check~~ superseded 2026-12-23 by: a session started with `CLAUDE_AUTOPILOT=1 claude` in the same scratch repo (rebuilt as `pg-live2`) shows no `Autopilot session` line, and `git push -u origin HEAD` prompts with a `push-gate:` reason and a `hooks.log` ask line
+  - [x] ~~Autopilot allow-path hardening (3.4-3.7) merged and installed before Step 3.2 runs again~~ superseded 2026-12-23 by: Autopilot removed (no `allow` decision anywhere in push-gate.sh; `CLAUDE_AUTOPILOT` read nowhere in claude-code/); merged and installed before Step 3.2; an independent review of the removal finds no CRITICAL or HIGH
+  - [x] `feat/push-gate` merged by the maintainer's `/sole-dev-merge` (the last publish the gate does not see); main CI green on the merge commit
+  - [x] `scripts/install.sh` run; `jq '.hooks.PreToolUse[] | select(.hooks[].command | test("push-gate.sh"))' ~/.claude/settings.json` returns one entry with `timeout` 5; `readlink -f ~/.claude/hooks/lib/push-gate.sh` is inside `~/.local/share/codemem-plugin-wt`
+  - [x] normal session (fresh `claude`, scratch repo with local bare origin): `git push -u origin HEAD` prompts with a reason starting `push-gate:` and `hooks.log` gains a `push-gate` ask INFO line at that time; `git commit -m "fix push bug"` does not prompt and adds no `push-gate` line
+  - [x] ~~Autopilot session check~~ superseded 2026-12-23 by: a session started with `CLAUDE_AUTOPILOT=1 claude` in the same scratch repo (rebuilt as `pg-live2`) shows no `Autopilot session` line, and `git push -u origin HEAD` prompts with a `push-gate:` reason and a `hooks.log` ask line
   - [ ] context-log `## [date] GATE APPROVAL: Milestone 3: Go live and live check` with `- Gate: HARD`, `- Approved by: <maintainer>`, `- Decision: APPROVED`
-  - [ ] context-log records the auto-mode notice (Claude Code ≥ 2.1.345 from 2027-02-16) and the research Valid-Through dates (hooks and gh 2027-Q1, git 2027-Q2) as re-check dates
+  - [x] context-log records the auto-mode notice (Claude Code ≥ 2.1.345 from 2027-02-16) and the research Valid-Through dates (hooks and gh 2027-Q1, git 2027-Q2) as re-check dates
   - [ ] close-out records merged from `chore/push-gate-close` (merged 2026-12-23 as PR #145) and `chore/push-gate-close-2` (the final close-out; wording corrected 2026-12-24)
-  - [ ] `uv run pytest` passes on `chore/push-gate-close-2` (fence 3; was `chore/push-gate-close`)
+  - [x] `uv run pytest` passes on `chore/push-gate-close-2` (fence 3; was `chore/push-gate-close`)
 
 ### Sub-step 3.0: Merge and install (HITL)
 - Status: COMPLETE
@@ -333,7 +333,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Effort: 0.2 h
 - Complexity: 20%
 - Acceptance Criteria:
-  - milestone criterion 3 recorded in context-log with the prompt text seen
+  - milestone criterion 4 recorded in context-log with the prompt text seen
 - Artefacts: context-log
 - Result Log: Mode: HITL — Ste ran it (2026-12-23). Fresh claude v2.1.357 in scratch repo pg-live/work: the push prompted 'Hook PreToolUse:Bash requires confirmation for this command: push-gate: git push publishes; confirm [settings]'; hooks.log 2026-12-23T06:29:03 INFO push-gate: ask: git push publishes; confirm. The empty commit 'fix push bug' (388107a) ran unprompted, no push-gate line. Milestone criterion 3 met; recorded in context-log.
 
@@ -345,10 +345,10 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Effort: 0.3 h
 - Complexity: 25%
 - Acceptance Criteria:
-  - milestone criterion 4 recorded with the `hooks.log` line
+  - milestone criterion 5 recorded with the `hooks.log` line
   - context-log says "false prompts: none seen" or lists each, and each listed one is a TODOS entry; with none, the Milestone 3 block gains `- Impact-Explained: TODOS.md — no false prompt seen at Step 3.2`
 - Artefacts: context-log, hooks.log excerpt
-- Result Log: PASS 2026-12-24: a CLAUDE_AUTOPILOT=1 session (Claude Code 2.1.358, auto mode) showed no Autopilot session line; the branch publish asked twice with a push-gate reason (one approved, one rejected); hooks.log 09:14:11 and 09:14:35. False prompts: 54 asks measured 2026-12-23, listed by shape in TODOS.
+- Result Log: PASS 2026-12-24: a CLAUDE_AUTOPILOT=1 session (Claude Code 2.1.358, auto mode) showed no Autopilot session line; the branch publish asked twice with a push-gate reason (one approved, one rejected); hooks.log 09:14:11 and 09:14:35. False prompts: 46 of 54 asks on 2026-12-23, listed by shape in TODOS.
 
 ### Sub-step 3.3: HARD gate and close-out (HITL)
 - Status: PENDING
@@ -357,7 +357,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Effort: 0.3 h
 - Complexity: 20%
 - Acceptance Criteria:
-  - milestone criteria 5-7 met; GATE APPROVAL in context-log
+  - milestone criteria 6-9 met; GATE APPROVAL in context-log
   - close-out branch merged via `/sole-dev-merge` (re-scoped 2026-12-23: the `--autopilot-status` check is gone with Autopilot)
   - the two prompts at `ship` and `finish`, each with a `push-gate:` reason, recorded
 - Artefacts: context-log, provenance

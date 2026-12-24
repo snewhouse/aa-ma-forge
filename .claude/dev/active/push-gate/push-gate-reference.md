@@ -9,7 +9,7 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 ### Branches and commits
 - Work branch `feat/push-gate`, cut from main `b043056e`; holds `132cf1a5` (design spec + CONTEXT.md glossary terms) and `05f5274a` (Phase 3 research + amendments A1-A6). [valid: 2026-12-22]
 - Prototype branch `prototype/push-gate` (M1, from `feat/push-gate`, never pushed, never merged). [valid: 2026-12-22]
-- Close-out branch `chore/push-gate-close` (M3 records, cut after the Step 3.0 merge). [valid: 2026-12-22]
+- Close-out branches: `chore/push-gate-close` (merged 2026-12-23 as PR #145) and `chore/push-gate-close-2` (the final close-out, cut from 09279054). [valid: 2026-12-24]
 - Commit signature (last footer line): `[AA-MA Plan] push-gate .claude/dev/active/push-gate` [valid: 2026-12-22]
 - Sync forms: `aa-ma-sync push-gate <N.M> --result "<evidence>" -m "<message>"` (ADR-0029); RED commits by hand, then `aa-ma-sync push-gate <N.M> --aa-ma-only --result …`. [valid: 2026-12-22]
 
@@ -145,7 +145,7 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 ### M1 live findings (Claude Code 2.1.355, auto mode, `--settings` hook)
 - A settings PreToolUse(Bash) `ask` raises the permission dialog in auto mode, shown as `Hook PreToolUse:Bash requires confirmation for this command:` then `<permissionDecisionReason> [settings]`; Claude Code appends ` [settings]`. [valid: 2026-12-22]
 - A settings PreToolUse(Bash) `allow` skips the auto-mode classifier despite `soft_deny Bash(git push:*)`: the push ran with no prompt. [valid: 2026-12-22]
-- The allow showed as `PreToolUse:Bash says: <text>` in the transcript; which of `permissionDecisionReason` / `systemMessage` rendered is open (the prototype sent the same text in both; M3 Step 3.2 settles it). [valid: 2026-12-22]
+- The allow showed as `PreToolUse:Bash says: <text>` in the transcript; which of `permissionDecisionReason` / `systemMessage` rendered was open; the first Step 3.2 run (2026-12-23) showed the systemMessage. Historical: the hook no longer allows anything. [valid: 2026-12-23]
 - Prototype: local branch `prototype/push-gate` @3813ecf8, never pushed. [valid: 2026-12-22]
 
 ### M2 boundary facts (2026-12-22)
@@ -159,6 +159,6 @@ _These are non-negotiable facts extracted from the plan, the design spec and the
 - Medians after M2 (PUSH_GATE_TIMING=1): fast=16 heredoc3k=50 pytest=20 scan16k=173 ms at 6ed8275a (after the last hook change, fafc8b85); worst case at the 16384-byte cap ~1 s (TODOS speed entry). [valid: 2026-12-22]
 - The installed hooks (`~/.claude/hooks/lib/*.sh`) currently link into `~/.local/share/codemem-plugin-wt`, not this checkout; its commit-signature hook accepts only a signature in the command text (`-F` messages are refused), so commits here use `-m` with the signature as the last `-m`. Step 3.0's install decides what push-gate links to. [valid: 2026-12-22]
 
-_Last Updated: 2026-12-22_
+_Last Updated: 2026-12-24_
 
 Architecture View: see plan.md §13

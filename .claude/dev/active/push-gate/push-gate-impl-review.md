@@ -125,3 +125,44 @@ Triage under plan decision 1 (accident-only) and the L-060 stop rule: reproduce,
 
 ## Follow-up
 - TODOS "push-gate: §6.8 review INFO deferred": named limits, hook-list name test, derived cap values in tests, publisher list in 4 places, header timeout duplicate, local origin/HEAD.
+
+---
+
+# Impl Review Report: push-gate / Milestone 3
+Generated: 2026-12-24T09:21:06+00:00 | Audit-Profile: full | Budget: normal
+
+## Summary
+- CRITICAL: 0 findings (0 accepted, 0 disputed, 0 deferred)
+- WARNING: 3 findings (2 distinct; both fixed at ef9d1368)
+- INFO: 9 findings
+- Overall: PASS_WITH_WARNINGS
+
+Window: 09279054 (merge-base with origin/main) .. 10cdef2d. The milestone's earlier code was reviewed
+before it merged: Step 3.8 (code-reviewer 0/0/2/4, security-auditor 0/0/2/5) and PR #145 round 1 (0/0/2/5).
+
+## Code Review (code-reviewer agent)
+- [WARNING] an sk- key highlighted by `grep --color=always` (`ESC[01;31m ESC[K` before it) is not a hit — private_terms.py `_SK_START`. Fixed RED-first at ef9d1368.
+- [WARNING] the module docstring lacked the new `allowed=K` key. Fixed at ef9d1368.
+- [INFO] ×4: the four UNPREDICTED files are missed impact of the PR #145 follow-up, not scope creep; each has an Impact-Explained line.
+- `sdm.sh` is the only parser of the summary line; a run with allowed credential hits cannot be reported as clean.
+
+## Security (security-auditor agent)
+- [WARNING] the same `grep --color` gap. Fixed at ef9d1368.
+- [INFO] rarer escapes before a key are missed. Filed in TODOS (PR #145 notes).
+- [INFO] `%desk-…` and `\xdesk-…` slugs of 32+ characters are false hits (a block, never a leak). Filed with it.
+- No unredacted token in the new output; the override cannot let a hit through unseen; the PR body never gets the override.
+
+## TDD Sequence (tdd-sequence-auditor agent)
+### Verdict: PASS
+- 69a5ddd0 (tests) before 81218a29; ccc9a4b8 (tests) before 2b46db2e. The §6.8 fix ef9d1368 also has its RED commit as direct parent.
+
+## External Library Evidence (context7-evidence-auditor agent)
+- No new dependency and no major version bump: nothing required.
+
+## Future-Proofing (future-proofing-auditor agent)
+- [INFO] "12 token rules" in TODOS.md would go stale. Fixed.
+- [INFO] the fake-token builder appears three times in ship.bats. Acknowledged.
+- [INFO] the `_summary` docstring's "sdm.sh parses every key" is true today and not pinned by a test. Acknowledged.
+
+## User Override Decisions
+None: no CRITICAL finding.

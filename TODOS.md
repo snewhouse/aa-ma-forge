@@ -38,7 +38,7 @@
 **Why:** a fence test that fails now and then teaches us to re-run instead of read. **Effort:** S · **Priority:** P3
 
 ### PR #150 review notes: credential scan misses a key split by colour codes (2026-12-24)
-**What:** the /sole-dev-merge review of PR #150 (1 round, 0 CRITICAL/HIGH, 1 MEDIUM, 1 LOW; the LOW was a wording fix, done). MEDIUM: `grep --color=always` with a pattern that matches only part of a key puts colour codes inside it, so `claude-code/skills/sole-dev-merge/scripts/private_terms.py` misses it; the other token rules should split the same way (by reading, not probed). Fix: strip terminal sequences from a line before matching, which also closes the rarer escapes in the PR #145 entry below and lets the colour alternatives in `_SK_START` go.
+**What:** the /sole-dev-merge review of PR #150 (1 round, 0 CRITICAL/HIGH, 1 MEDIUM, 1 LOW; the LOW was a wording fix, done). MEDIUM: `grep --color=always` with a pattern that matches only part of a key puts colour codes inside it, so `claude-code/skills/sole-dev-merge/scripts/private_terms.py` misses it; the other token rules should split the same way (by reading, not probed). Fix: strip terminal sequences from a line before matching, which also closes the terminal-sequence misses in the PR #145 entry below (not its text encodings: `%253D`, `=3D`, octal) and lets the colour alternatives in `_SK_START` go.
 **Why:** needs forced colour output holding a real key to be committed. **Effort:** S · **Priority:** P3
 
 ### PR #145 review notes: credential scan, deferred LOW (2026-12-23)

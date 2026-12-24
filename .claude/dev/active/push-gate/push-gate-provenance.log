@@ -75,3 +75,4 @@
 [2026-12-24T09:29:27+00:00] VALIDATOR §7.2.5 — Milestone 3: Go live and live check — WARNINGS_BUT_USABLE, 6 warnings, all back-filled; criteria 1-5, 7 and 9 ticked; 6 and 8 wait for the approval and the merge
 [2026-12-24T09:32:46+00:00] CHECKPOINT — ActiveStep: 3.3 (gate approved) — NextAction: "Ste types /sole-dev-merge on chore/push-gate-close-2; record ship and finish prompts; install; COMPLETE and archive on a new branch" — ContextLoaded: tasks, context-log — TokenUsage: post-compact
 [2026-12-24T11:28:21+00:00] STEP COMPLETE — 3.3 — DONE 2026-12-24: Ste approved the HARD gate; PR #150 merged by rebase, main ac01ed8d, CI green; installed (live worktree ac01ed8d). Both merge prompts recorded with push-gate reasons (hooks.log 09:36:06 and 09:43:37).
+[2026-12-24T11:28:22+00:00] MILESTONE COMPLETE — Milestone 3 — Commit: 0ef3a9a1 — Criteria: 9/9 verified

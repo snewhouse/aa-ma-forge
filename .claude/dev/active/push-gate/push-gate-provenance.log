@@ -70,3 +70,6 @@
 [2026-12-24T09:27:52+00:00] IMPACT NOTE — Milestone 3: Go live and live check — IMPACT_VERIFIED above covers 09279054..HEAD only; 38b8be82..09279054 (PR #145) is evidenced by the Step 3.8 and PR #145 reviews, see context-log 2026-12-24
 [2026-12-24T092437Z] DOUBLE_CHECK — status=Partially verified effort=standard report=.claude/reports/double-check/2026-12-24T092437Z-push-gate-milestone-3.md
 [2026-12-24T09:28:18+00:00] CODE_INTEL_REFRESH — Milestone 3: Go live and live check — codemem=0d4cf9468165ddcc5ab66b3028fed714654e6780 graphify=0d4cf9468165ddcc5ab66b3028fed714654e6780
+[2026-12-24T09:29:27+00:00] CORRECTION — the Step 3.2 STEP COMPLETE line's "False prompts: 54 asks" is all asks; 8 were correct and 46 false (context-log 2026-12-24)
+[2026-12-24T09:29:27+00:00] M3 boundary fix commits: 81218a29 (PR #145 follow-up), 2b46db2e (§6.6), ef9d1368 (§6.8)
+[2026-12-24T09:29:27+00:00] VALIDATOR §7.2.5 — Milestone 3: Go live and live check — WARNINGS_BUT_USABLE, 6 warnings, all back-filled; criteria 1-5, 7 and 9 ticked; 6 and 8 wait for the approval and the merge

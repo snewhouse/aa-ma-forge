@@ -246,3 +246,9 @@ The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode
 - hooks.log: `2026-12-24T09:14:11+00:00 INFO push-gate: ask: git push publishes; confirm: git push -u origin HEAD` and the same at 09:14:35.
 - False prompts: listed by shape in the 2026-12-23 entry above and in the TODOS entry "push-gate: too many false prompts". None in this session.
 - The session was launched as `CLAUDE_AUTOPILOT=1 claude` (last entry in the shell history; the process had exited before its environment could be read).
+
+## [2026-12-24] Re-check dates for the gate's assumptions (milestone criterion 7)
+- 2027-02-16: the docs' notice that auto mode needs Claude Code ≥ 2.1.345 takes effect (installed: 2.1.358, so already met). Re-read the permission-modes page then.
+- 2027-Q1: `docs/research/push-gate-claude-code-pretooluse-semantics.md` and `docs/research/push-gate-gh-publishing-subcommands.md` reach their Valid-Through (the gh file sooner if gh leaves 2.46.0).
+- 2027-Q2: `docs/research/push-gate-git-push-target-resolution.md` reaches its Valid-Through.
+- What to re-check: a settings-level `ask` still reaches the prompt in auto mode (repeat Step 3.1 or 3.2 in a scratch repo), and any new gh or glab command that publishes is in the gate's pattern.

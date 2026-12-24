@@ -218,6 +218,10 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 ---
 
 ## Milestone 3: Go live and live check
+- Impact-Explained: claude-code/skills/sole-dev-merge/scripts/private_terms.py — PR #145 review follow-up (Step 3.8, commit 81218a29): sk- keys are caught straight after an escape; the summary counts allowed hits
+- Impact-Explained: claude-code/skills/sole-dev-merge/scripts/sdm.sh — PR #145 review follow-up (Step 3.8, commit 81218a29): a PR-body ABORT lists every hit; a run with allowed hits no longer says clean
+- Impact-Explained: tests/commands/sdm/ship.bats — PR #145 review follow-up (Step 3.8, commit 81218a29): tests for the two sdm.sh changes
+- Impact-Explained: tests/skills/test_private_terms_range.py — PR #145 review follow-up (Step 3.8, commit 81218a29): tests for the sk- change
 - Impact-Explained: reports/audit-2026-12-21.md — untracked audit report the maintainer said to keep uncommitted (2026-12-21); not part of this plan's change
 - Status: ACTIVE
 - Dependencies: Milestone 2

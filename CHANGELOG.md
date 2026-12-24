@@ -13,6 +13,9 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **`sdm.sh ship` refuses to publish credentials.** Its scan of the unpushed commits and the PR body now also applies the token rules of `src/aa_ma/secret_patterns.tsv` (AWS, GitHub, GitLab, PyPI, npm, `sk-`, Slack, Stripe, Google, JWT, private-key blocks). A hit ABORTs with nothing pushed and prints the rule id, never the value; missing patterns fail closed. The rules see shapes only, so for sample keys you have checked, `SDM_ALLOW_CREDENTIALS=1` lets credential hits in the commits (not the PR body) through for one run and names each one. An ABORT now lists every hit on stderr, not just the first.
 - **`/sole-dev-merge` consent rests on the push gate (closes the PR #118 consent MEDIUM).** The skill stays model-invocable, but `sdm.sh ship` and `sdm.sh finish` now always ask; `tests/skills/test_model_invocation_list.py` accepts `disable-model-invocation: false` only for `sole-dev-merge`.
 
+### Fixed
+- **`/double-check` no longer keeps an accepted item closed when it could not check it.** Step 7.4 named only `git diff --quiet` exit 1 as changed, so exit 128 (the previous report's commit is missing, e.g. after a rebase or in a shallow clone) could pass as unchanged. Only exit 0 now counts as unchanged; any other failure re-raises the item as Unverified with git's error.
+
 ## v0.22.0 (2026-12-18)
 
 ### Security

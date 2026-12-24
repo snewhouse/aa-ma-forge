@@ -22,13 +22,14 @@
 **Why:** each false prompt trains the user to click yes, which is how the gate fails. Prefer simpler parsing to more parsing (L-060), and use the differential fuzz test. **Effort:** M · **Priority:** P2
 
 ### Run gitleaks in `sdm.sh ship` (Ste, 2026-12-23)
-**What:** `sdm.sh ship` also runs gitleaks, redacted, over the unpushed commits (and the PR body), in every repo where `/sole-dev-merge` is used. Decide: a missing binary fails closed or warns; whether `SDM_ALLOW_CREDENTIALS=1` covers its hits; whether it replaces the 12 token rules in `private_terms.py` or sits beside them; how a repo's own `.gitleaks.toml` or `.gitleaksignore` is treated (a cloned repo must not be able to switch the scan off).
+**What:** `sdm.sh ship` also runs gitleaks, redacted, over the unpushed commits (and the PR body), in every repo where `/sole-dev-merge` is used. Decide: a missing binary fails closed or warns; whether `SDM_ALLOW_CREDENTIALS=1` covers its hits; whether it replaces the token rules in `private_terms.py` or sits beside them; how a repo's own `.gitleaks.toml` or `.gitleaksignore` is treated (a cloned repo must not be able to switch the scan off).
 **Why:** the token rules skip `password = "…"` and generic API keys by design; gitleaks 8.18.0 caught both in a probe on 2026-12-23 (it missed a login in a `postgres://` URL). No sign was found that gitleaks runs automatically in Ste's other local repos. A plain `git push` stays uncovered either way: that needs a per-repo hook. **Effort:** M · **Priority:** P2
 
 ### PR #145 review notes: credential scan, deferred LOW (2026-12-23)
 **What:** the /sole-dev-merge review of PR #145 (1 round, 0 CRITICAL/HIGH, 2 MEDIUM, 5 LOW). The two MEDIUMs (sk-key after an escape sequence; the PR-body ABORT showing one hit) and three LOWs are fixed on `chore/push-gate-close-2`. Still open in `claude-code/skills/sole-dev-merge/scripts/private_terms.py`:
 - LOW: redacting before masking can show the tail of a private term that a token match swallowed the start of (the hit still blocks) — `scan_range`.
 - LOW: file mode prints a private term when it is part of an e-mail address (`Hit.shown` does not know the terms; predates PR #145) — `Hit.shown`.
+- LOW (M3 §6.8): an sk- key glued straight after a rarer escape is missed (`ESC[m`, `ESC[0K`, `ESC(B`, colon-style colours, `%253D`, `=3D`, octal); `%desk-…` and `\xdesk-…` slugs of 32+ characters are false hits. If one ever bites, strip terminal sequences from the line before matching rather than adding alternatives — `_SK_START`.
 **Why:** local output only, nothing is published. **Effort:** S · **Priority:** P3
 
 ### private_terms.py: LOW findings from the push-gate 3.8 review (2026-12-23)

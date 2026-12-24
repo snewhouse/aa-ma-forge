@@ -334,7 +334,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: Mode: HITL — Ste ran it (2026-12-23). Fresh claude v2.1.357 in scratch repo pg-live/work: the push prompted 'Hook PreToolUse:Bash requires confirmation for this command: push-gate: git push publishes; confirm [settings]'; hooks.log 2026-12-23T06:29:03 INFO push-gate: ask: git push publishes; confirm. The empty commit 'fix push bug' (388107a) ran unprompted, no push-gate line. Milestone criterion 3 met; recorded in context-log.
 
 ### Sub-step 3.2: CLAUDE_AUTOPILOT no longer changes anything (HITL)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 3.8
 - Note: re-scoped 2026-12-23 (Autopilot removed); the first run on the old build is in context-log. Fresh `CLAUDE_AUTOPILOT=1 claude` in the scratch repo: no `Autopilot session` line; `git push -u origin HEAD` prompts
@@ -344,7 +344,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - milestone criterion 4 recorded with the `hooks.log` line
   - context-log says "false prompts: none seen" or lists each, and each listed one is a TODOS entry; with none, the Milestone 3 block gains `- Impact-Explained: TODOS.md — no false prompt seen at Step 3.2`
 - Artefacts: context-log, hooks.log excerpt
-- Result Log:
+- Result Log: PASS 2026-12-24: a CLAUDE_AUTOPILOT=1 session (Claude Code 2.1.358, auto mode) showed no Autopilot session line; the branch publish asked twice with a push-gate reason (one approved, one rejected); hooks.log 09:14:11 and 09:14:35. False prompts: 54 asks measured 2026-12-23, listed by shape in TODOS.
 
 ### Sub-step 3.3: HARD gate and close-out (HITL)
 - Status: PENDING

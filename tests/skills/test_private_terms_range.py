@@ -581,7 +581,19 @@ def test_repeated_token_rule_fails_closed(repo, tmp_path) -> None:
 
 @pytest.mark.parametrize(
     "before",
-    ["\\n", "\\t", "%3D", "%20", "\\u003d", "\\x3d", "\x1b[0m", "\x1b[32m"],
+    [
+        "\\n",
+        "\\t",
+        "%3D",
+        "%20",
+        "\\u003d",
+        "\\x3d",
+        "\x1b[0m",
+        "\x1b[32m",
+        "\x1b[0;1m",
+        "\x1b[1;32m",
+        "\x1b[38;5;196m",
+    ],
 )
 def test_sk_key_directly_after_an_escape_is_a_hit(repo, before) -> None:
     """The word-start rule must not read an escape's last character as a word."""

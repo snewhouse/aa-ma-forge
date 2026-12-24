@@ -252,3 +252,12 @@ The maintainer asked for a deterministic push/merge gate, plus an Autopilot mode
 - 2027-Q1: `docs/research/push-gate-claude-code-pretooluse-semantics.md` and `docs/research/push-gate-gh-publishing-subcommands.md` reach their Valid-Through (the gh file sooner if gh leaves 2.46.0).
 - 2027-Q2: `docs/research/push-gate-git-push-target-resolution.md` reaches its Valid-Through.
 - What to re-check: a settings-level `ask` still reaches the prompt in auto mode (repeat Step 3.1 or 3.2 in a scratch repo), and any new gh or glab command that publishes is in the gate's pattern.
+
+## [2026-12-24] Double-check before the gate: four evidence gaps closed
+- A fresh reviewer found no false record and no criterion failing on substance. Gaps and answers:
+- (1) Step 3.1's no-prompt commit case had run only on the build before PR #145. Repeated on the live hook (09279054) with a hook event: `git commit -m "fix push bug"` → rc 0, no output, no new push-gate log line; `git push -u origin HEAD` → ask, one new line. A direct hook call, not a new Claude session.
+- (2) False prompts: the 19 left unclassified on 2026-12-23 are now read. One rule over all 54 (this replaces the 5/17/13/19 split): 8 correct asks (06:07:02, 06:29:03, 06:33:54, 11:59:52 x3, 12:01:30, 12:08:06; the three at 11:59:52 are direct hook tests); 21 heredocs and 14 commit or sync messages (sorted by rule, not each read); 8 test scripts with publishers as quoted arguments (06:23:07, 06:27:05, 06:28:02, 06:29:28, 06:34:20, 11:40:35, 11:59:35, 18:17:57); 3 searches (06:36:59, 06:46:16, 11:30:46). All four false shapes are in the TODOS entry.
+- (3) Fence 4's window starts at 09279054, so it covers only the follow-up. The milestone's first part, 38b8be82..09279054 (PR #145), changed 22 files outside .claude/dev: two hooks, three sole-dev-merge files, six test files besides fixtures, and docs; nothing under src/ or packages/, so no public API change. Its impact evidence is Step 3.8's review (1,656 old/new hook comparisons; the only change is ask instead of allow under CLAUDE_AUTOPILOT=1), session-start identical to 3ff9c0d9, the full suites, and PR #145's CI.
+- (4) Criteria wording corrected in tasks.md (branch names, scratch repo).
+- Also: line numbers in the PR #144 TODOS entry replaced by function names; the file had shrunk.
+- Order of the close-out: the `ship` and `finish` prompts can only be recorded after the merge, so Step 3.3 and the milestone are marked COMPLETE on the archive branch, never before they are true.

@@ -241,7 +241,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - [x] ~~Autopilot session check~~ superseded 2026-12-23 by: a session started with `CLAUDE_AUTOPILOT=1 claude` in the same scratch repo (rebuilt as `pg-live2`) shows no `Autopilot session` line, and `git push -u origin HEAD` prompts with a `push-gate:` reason and a `hooks.log` ask line
   - [x] context-log `## [date] GATE APPROVAL: Milestone 3: Go live and live check` with `- Gate: HARD`, `- Approved by: <maintainer>`, `- Decision: APPROVED`
   - [x] context-log records the auto-mode notice (Claude Code ≥ 2.1.345 from 2027-02-16) and the research Valid-Through dates (hooks and gh 2027-Q1, git 2027-Q2) as re-check dates
-  - [ ] close-out records merged from `chore/push-gate-close` (merged 2026-12-23 as PR #145) and `chore/push-gate-close-2` (the final close-out; wording corrected 2026-12-24)
+  - [x] close-out records merged from `chore/push-gate-close` (merged 2026-12-23 as PR #145) and `chore/push-gate-close-2` (the final close-out; wording corrected 2026-12-24)
   - [x] `uv run pytest` passes on `chore/push-gate-close-2` (fence 3; was `chore/push-gate-close`)
 
 ### Sub-step 3.0: Merge and install (HITL)
@@ -351,7 +351,7 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
 - Result Log: PASS 2026-12-24: a CLAUDE_AUTOPILOT=1 session (Claude Code 2.1.358, auto mode) showed no Autopilot session line; the branch publish asked twice with a push-gate reason (one approved, one rejected); hooks.log 09:14:11 and 09:14:35. False prompts: 46 of 54 asks on 2026-12-23, listed by shape in TODOS.
 
 ### Sub-step 3.3: HARD gate and close-out (HITL)
-- Status: PENDING
+- Status: COMPLETE
 - Mode: HITL
 - Dependencies: Sub-step 3.2
 - Effort: 0.3 h
@@ -361,4 +361,4 @@ _Hierarchical Task Planning roadmap. plan.md is the authority for every criterio
   - close-out branch merged via `/sole-dev-merge` (re-scoped 2026-12-23: the `--autopilot-status` check is gone with Autopilot)
   - the two prompts at `ship` and `finish`, each with a `push-gate:` reason, recorded
 - Artefacts: context-log, provenance
-- Result Log:
+- Result Log: DONE 2026-12-24: Ste approved the HARD gate; PR #150 merged by rebase, main ac01ed8d, CI green; installed (live worktree ac01ed8d). Both merge prompts recorded with push-gate reasons (hooks.log 09:36:06 and 09:43:37).

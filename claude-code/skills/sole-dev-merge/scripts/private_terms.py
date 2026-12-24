@@ -50,7 +50,7 @@ added Git LFS ``oid`` line (kind ``lfs``; the content behind it is uploaded unre
 Lines already on the base are never read. Each hit prints as
 ``<commit> <path>:<line>: <kind>`` with any private term in the path masked; a file-name
 hit has line ``name``, and messages and identities have paths ``(message)`` and
-``(identity)``. Then ``hits=N commits=M private=active|skipped``.
+``(identity)``. Then ``hits=N commits=M [allowed=K] private=active|skipped``.
 
 Exit 0 clean, 1 on any hit, 2 on a usage error, a missing path, a git failure, an
 unreadable terms list or unreadable secret patterns.
@@ -101,10 +101,11 @@ _CREDENTIAL_IDS = (
     "private-key-block",
 )  # fmt: skip
 # Where an sk- key may start: not inside a word ("task-..." slugs), but straight after an escape
-# whose last character looks like one: \n, %3D, \u003d, \x3d, or an ANSI colour such as ESC[32m.
+# whose last character looks like one: \n, %3D, \u003d, \x3d, an ANSI colour such as
+# ESC[32m, or the ESC[K that grep --color writes before a match.
 _SK_START = (
     r"(?:(?<![0-9A-Za-z])|(?<=\\[nrtbf])|(?<=%[0-9A-Fa-f]{2})|(?<=\\u[0-9A-Fa-f]{4})"
-    r"|(?<=\\x[0-9A-Fa-f]{2})|(?<=[\[;][0-9]m)|(?<=[\[;][0-9]{2}m)|(?<=[\[;][0-9]{3}m))"
+    r"|(?<=\\x[0-9A-Fa-f]{2})|(?<=[\[;][0-9]m)|(?<=[\[;][0-9]{2}m)|(?<=[\[;][0-9]{3}m)|(?<=\[K))"
 )
 _FORGE_DEPTH = (
     4  # scripts/ -> sole-dev-merge/ -> skills/ -> claude-code/ -> the forge root
